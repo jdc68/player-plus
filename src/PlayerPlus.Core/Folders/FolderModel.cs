@@ -1,0 +1,243 @@
+using System.Diagnostics;
+using PlayerPlus.Core.Formats;
+
+namespace PlayerPlus.Core.Folders;
+
+public sealed class FolderModel : IDisposable
+{
+    // the first rows go out early, the rest follow in batches
+    private const int BatchSize = 512;
+    private static readonly TimeSpan BatchTime = TimeSpan.FromMilliseconds(50);
+
+    private readonly Lock gate = new();
+    private readonly SynchronizationContext? context;
+    private HashSet<string> paths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> removedWhileLoading = new(StringComparer.OrdinalIgnoreCase);
+    private FolderEntry[] all = [];
+    private volatile FolderEntry[] items = [];
+    private MediaKind? filter;
+    private FileSystemWatcher? watcher;
+    private bool loaded;
+    private bool disposed;
+
+    public FolderModel(string folder, bool recursive = false, SynchronizationContext? context = null)
+    {
+        Folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        Recursive = recursive;
+        this.context = context;
+    }
+
+    // raised on the context given to the constructor, inline without one
+    public event EventHandler? Changed;
+
+    public string Folder { get; }
+
+    public bool Recursive { get; }
+
+    public bool IsLoaded => loaded;
+
+    public IReadOnlyList<FolderEntry> Items => items;
+
+    // null shows every kind
+    public MediaKind? Filter
+    {
+        get => filter;
+        set
+        {
+            lock (gate)
+            {
+                if (filter == value) return;
+                filter = value;
+                items = Filtered();
+            }
+            Raise();
+        }
+    }
+
+    public int IndexOf(string path)
+    {
+        var list = items;
+        for (var i = 0; i < list.Length; i++)
+        {
+            if (string.Equals(list[i].Path, path, StringComparison.OrdinalIgnoreCase)) return i;
+        }
+        return -1;
+    }
+
+    public Task LoadAsync(CancellationToken cancel = default) => Task.Run(() => Load(cancel), cancel);
+
+    public void Dispose()
+    {
+        FileSystemWatcher? w;
+        lock (gate)
+        {
+            disposed = true;
+            w = watcher;
+        }
+        w?.Dispose();
+    }
+
+    private void Load(CancellationToken cancel)
+    {
+        Watch();
+        var batch = new List<FolderEntry>();
+        var clock = Stopwatch.StartNew();
+        foreach (var entry in MediaFolder.Scan(Folder, Recursive))
+        {
+            cancel.ThrowIfCancellationRequested();
+            batch.Add(entry);
+            if (batch.Count < BatchSize && clock.Elapsed < BatchTime) continue;
+            Merge(batch);
+            batch = [];
+            clock.Restart();
+        }
+        Merge(batch);
+        lock (gate)
+        {
+            loaded = true;
+            removedWhileLoading.Clear();
+        }
+        Raise();
+    }
+
+    private void Watch()
+    {
+        var w = new FileSystemWatcher
+        {
+            IncludeSubdirectories = Recursive,
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName,
+            InternalBufferSize = 64 * 1024,
+        };
+        w.Created += (_, e) => Added(e.FullPath);
+        w.Deleted += (_, e) => Removed(e.FullPath);
+        w.Renamed += (_, e) =>
+        {
+            Removed(e.OldFullPath);
+            Added(e.FullPath);
+        };
+        // events were lost, only a fresh scan is reliable
+        w.Error += (_, _) => Rescan();
+        lock (gate)
+        {
+            if (disposed)
+            {
+                w.Dispose();
+                return;
+            }
+            watcher = w;
+        }
+        try
+        {
+            w.Path = Folder;
+            w.EnableRaisingEvents = true;
+        }
+        catch (Exception e) when (e is IOException or ArgumentException or PlatformNotSupportedException)
+        {
+            // some network shares can't be watched: the list just stays as scanned
+        }
+    }
+
+    private void Added(string path)
+    {
+        lock (gate) removedWhileLoading.Remove(path);
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            if ((attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) return;
+            if ((attributes & FileAttributes.Directory) != 0)
+            {
+                if (Recursive) Merge(MediaFolder.Scan(path, true).ToList());
+                return;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        var kind = MediaFormats.KindOf(path);
+        if (MediaFormats.IsPlayable(kind)) Merge([new FolderEntry(path, kind)]);
+    }
+
+    private void Removed(string path)
+    {
+        var under = Path.TrimEndingDirectorySeparator(path) + Path.DirectorySeparatorChar;
+        lock (gate)
+        {
+            if (!loaded) removedWhileLoading.Add(path);
+            var kept = new List<FolderEntry>(all.Length);
+            foreach (var e in all)
+            {
+                if (string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase)
+                    || e.Path.StartsWith(under, StringComparison.OrdinalIgnoreCase))
+                    paths.Remove(e.Path);
+                else
+                    kept.Add(e);
+            }
+            if (kept.Count == all.Length) return;
+            all = [.. kept];
+            items = Filtered();
+        }
+        Raise();
+    }
+
+    private void Rescan()
+    {
+        List<FolderEntry> fresh;
+        try
+        {
+            fresh = MediaFolder.Scan(Folder, Recursive).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            fresh = [];
+        }
+        fresh.Sort(ByPath);
+        lock (gate)
+        {
+            if (disposed) return;
+            paths = new HashSet<string>(fresh.Select(e => e.Path), StringComparer.OrdinalIgnoreCase);
+            all = [.. fresh];
+            items = Filtered();
+        }
+        Raise();
+    }
+
+    private void Merge(List<FolderEntry> batch)
+    {
+        if (batch.Count == 0) return;
+        batch.Sort(ByPath);
+        lock (gate)
+        {
+            if (disposed) return;
+            var fresh = batch.FindAll(e => !removedWhileLoading.Contains(e.Path) && paths.Add(e.Path));
+            if (fresh.Count == 0) return;
+            all = MergeSorted(all, fresh);
+            items = Filtered();
+        }
+        Raise();
+    }
+
+    private static FolderEntry[] MergeSorted(FolderEntry[] a, List<FolderEntry> b)
+    {
+        var result = new FolderEntry[a.Length + b.Count];
+        int i = 0, j = 0, k = 0;
+        while (i < a.Length && j < b.Count)
+            result[k++] = ByPath(a[i], b[j]) <= 0 ? a[i++] : b[j++];
+        while (i < a.Length) result[k++] = a[i++];
+        while (j < b.Count) result[k++] = b[j++];
+        return result;
+    }
+
+    private static int ByPath(FolderEntry a, FolderEntry b) => MediaFolder.NameOrder(a.Path, b.Path);
+
+    private FolderEntry[] Filtered() => filter is { } kind ? Array.FindAll(all, e => e.Kind == kind) : all;
+
+    private void Raise()
+    {
+        if (context != null)
+            context.Post(_ => Changed?.Invoke(this, EventArgs.Empty), null);
+        else
+            Changed?.Invoke(this, EventArgs.Empty);
+    }
+}

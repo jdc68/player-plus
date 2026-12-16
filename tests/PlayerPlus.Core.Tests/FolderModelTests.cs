@@ -1,0 +1,144 @@
+using System.Diagnostics;
+using PlayerPlus.Core.Folders;
+using PlayerPlus.Core.Formats;
+using Xunit.Abstractions;
+
+namespace PlayerPlus.Core.Tests;
+
+public sealed class FolderModelTests(ITestOutputHelper output) : IDisposable
+{
+    private readonly string root = Directory.CreateTempSubdirectory("pp-folder-").FullName;
+
+    public void Dispose() => Directory.Delete(root, true);
+
+    [Fact]
+    public async Task Media_files_in_Explorer_order()
+    {
+        Touch("10.jpg", "2.jpg", "1.jpg", "img 10.png", "Img 1.png", "img 2.png", "b.mp4", "a.MP3", "notes.txt", "clip.srt");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        Assert.True(model.IsLoaded);
+        Assert.Equal(["1.jpg", "2.jpg", "10.jpg", "a.MP3", "b.mp4", "Img 1.png", "img 2.png", "img 10.png"], Names(model));
+    }
+
+    [Fact]
+    public async Task Filter_keeps_one_kind()
+    {
+        Touch("a.jpg", "b.mp4", "c.flac", "d.png", "e.mkv");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        model.Filter = MediaKind.Photo;
+        Assert.Equal(["a.jpg", "d.png"], Names(model));
+        model.Filter = MediaKind.Video;
+        Assert.Equal(["b.mp4", "e.mkv"], Names(model));
+        model.Filter = MediaKind.Audio;
+        Assert.Equal(["c.flac"], Names(model));
+        model.Filter = null;
+        Assert.Equal(5, model.Items.Count);
+        Assert.Equal(3, model.IndexOf(Path.Combine(root, "D.PNG")));
+    }
+
+    [Fact]
+    public async Task Hidden_files_are_skipped()
+    {
+        Touch("a.jpg", "b.jpg");
+        File.SetAttributes(Path.Combine(root, "b.jpg"), FileAttributes.Hidden);
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        Assert.Equal(["a.jpg"], Names(model));
+    }
+
+    [Fact]
+    public async Task Files_appear_and_disappear_live()
+    {
+        Touch("a.jpg");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        Touch("b.mp4");
+        await Eventually(() => Names(model).SequenceEqual(["a.jpg", "b.mp4"]));
+        File.Delete(Path.Combine(root, "a.jpg"));
+        await Eventually(() => Names(model).SequenceEqual(["b.mp4"]));
+        File.Move(Path.Combine(root, "b.mp4"), Path.Combine(root, "b.txt"));
+        await Eventually(() => model.Items.Count == 0);
+        File.Move(Path.Combine(root, "b.txt"), Path.Combine(root, "c.png"));
+        await Eventually(() => Names(model).SequenceEqual(["c.png"]));
+    }
+
+    [Fact]
+    public async Task Recursive_takes_subfolders()
+    {
+        Touch("a.jpg", @"sub\b.jpg", @"sub\deeper\c.mp4");
+        using (var flat = new FolderModel(root))
+        {
+            await flat.LoadAsync();
+            Assert.Equal(["a.jpg"], Names(flat));
+        }
+
+        using var deep = new FolderModel(root, recursive: true);
+        await deep.LoadAsync();
+        Assert.Equal(["a.jpg", "b.jpg", "c.mp4"], Names(deep));
+
+        Directory.Delete(Path.Combine(root, "sub"), true);
+        await Eventually(() => Names(deep).SequenceEqual(["a.jpg"]));
+    }
+
+    [Fact]
+    public void Sibling_skips_folders_without_media()
+    {
+        Touch(@"1\a.jpg", @"2\a.jpg", @"10\a.mp3", @"empty\notes.txt", @"zz\a.jpg");
+        File.SetAttributes(Path.Combine(root, "zz"), FileAttributes.Directory | FileAttributes.Hidden);
+
+        Assert.Equal(Path.Combine(root, "10"), MediaFolder.Sibling(Path.Combine(root, "2"), 1));
+        Assert.Equal(Path.Combine(root, "1"), MediaFolder.Sibling(Path.Combine(root, "2") + @"\", -1));
+        Assert.Null(MediaFolder.Sibling(Path.Combine(root, "1"), -1));
+        Assert.Null(MediaFolder.Sibling(Path.Combine(root, "10"), 1));
+    }
+
+    [Fact]
+    public async Task Ten_thousand_files()
+    {
+        for (var i = 0; i < 10_000; i++)
+            File.Create(Path.Combine(root, $"IMG_{i}.jpg")).Dispose();
+
+        using var model = new FolderModel(root);
+        var clock = Stopwatch.StartNew();
+        var first = TimeSpan.Zero;
+        model.Changed += (_, _) =>
+        {
+            if (first == TimeSpan.Zero) first = clock.Elapsed;
+        };
+        await model.LoadAsync();
+        output.WriteLine($"first rows {first.TotalMilliseconds:F1} ms, all {clock.Elapsed.TotalMilliseconds:F1} ms");
+
+        Assert.Equal(10_000, model.Items.Count);
+        Assert.Equal("IMG_0.jpg", model.Items[0].Name);
+        Assert.Equal("IMG_9.jpg", model.Items[9].Name);
+        Assert.Equal("IMG_10.jpg", model.Items[10].Name);
+        Assert.Equal("IMG_9999.jpg", model.Items[^1].Name);
+    }
+
+    private void Touch(params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var path = Path.Combine(root, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, []);
+        }
+    }
+
+    private static string[] Names(FolderModel model) => model.Items.Select(e => e.Name).ToArray();
+
+    private static async Task Eventually(Func<bool> condition)
+    {
+        for (var clock = Stopwatch.StartNew(); clock.Elapsed < TimeSpan.FromSeconds(5); await Task.Delay(20))
+        {
+            if (condition()) return;
+        }
+        Assert.Fail("condition not met in 5 s");
+    }
+}

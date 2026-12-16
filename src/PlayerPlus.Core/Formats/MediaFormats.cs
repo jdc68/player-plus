@@ -28,8 +28,15 @@ public static class MediaFormats
             ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf",
         ]));
 
-    public static MediaKind KindOf(string path) =>
-        Extensions.TryGetValue(Path.GetExtension(path), out var kind) ? kind : MediaKind.Unknown;
+    private static readonly Dictionary<string, MediaKind>.AlternateLookup<ReadOnlySpan<char>> SpanLookup =
+        ((Dictionary<string, MediaKind>)Extensions).GetAlternateLookup<ReadOnlySpan<char>>();
+
+    public static MediaKind KindOf(string path) => KindOf(path.AsSpan());
+
+    public static MediaKind KindOf(ReadOnlySpan<char> path) =>
+        SpanLookup.TryGetValue(Path.GetExtension(path), out var kind) ? kind : MediaKind.Unknown;
+
+    public static bool IsPlayable(MediaKind kind) => kind is MediaKind.Photo or MediaKind.Video or MediaKind.Audio;
 
     private static Dictionary<string, MediaKind> Build(params (MediaKind Kind, string[] Extensions)[] groups)
     {
