@@ -7,12 +7,11 @@
         Height="680"
         MinWidth="480"
         MinHeight="320"
-        WindowStyle="None"
         ResizeMode="CanResize"
         Background="{StaticResource Brush.Window}"
         UseLayoutRounding="True">
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="-1" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Grid>
         <TextBlock x:Name="EmptyHint"

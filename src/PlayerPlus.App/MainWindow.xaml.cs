@@ -18,6 +18,7 @@ public partial class MainWindow : Window
 
     private ChromeWindow? chrome;
     private ChromeState state = new(ChromeMode.Empty, "Player+", "", 0, 0);
+    private WindowState shownState;
     private bool placed;
     private bool prewarming;
     private bool exiting;
@@ -70,6 +71,8 @@ public partial class MainWindow : Window
         base.OnSourceInitialized(e);
         Hwnd = new WindowInteropHelper(this).Handle;
         Dwmapi.RoundCorners(Hwnd);
+        // the frame DWM animates on maximize/minimize is light otherwise
+        Dwmapi.UseDarkFrame(Hwnd);
         HwndSource.FromHwnd(Hwnd).AddHook(Hook);
     }
 
@@ -88,10 +91,20 @@ public partial class MainWindow : Window
         switch (msg)
         {
             case User32.WM_WINDOWPOSCHANGED:
+                var now = User32.IsIconic(hwnd) ? WindowState.Minimized
+                    : User32.IsZoomed(hwnd) ? WindowState.Maximized
+                    : WindowState.Normal;
+                if (now != shownState)
+                {
+                    shownState = now;
+                    chrome?.HoldForAnimation(now == WindowState.Minimized);
+                }
                 chrome?.Sync();
                 break;
-            case User32.WM_GETMINMAXINFO:
-                User32.FitMaximizedToWorkArea(hwnd, lParam);
+            // runs before the WindowChrome hook, which would take the whole window
+            case User32.WM_NCCALCSIZE when wParam != 0 && User32.IsZoomed(hwnd):
+                User32.ClipToWorkArea(lParam);
+                handled = true;
                 break;
         }
         return 0;

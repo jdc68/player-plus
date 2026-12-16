@@ -5,7 +5,7 @@ namespace PlayerPlus.Interop;
 public static partial class User32
 {
     public const int WM_WINDOWPOSCHANGED = 0x0047;
-    public const int WM_GETMINMAXINFO = 0x0024;
+    public const int WM_NCCALCSIZE = 0x0083;
     public const int WM_SYSCOMMAND = 0x0112;
     public const int SC_SIZE = 0xF000;
     public const int SC_DRAGMOVE = 0xF012;
@@ -33,12 +33,6 @@ public static partial class User32
     public struct POINT
     {
         public int X, Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct MINMAXINFO
-    {
-        public POINT Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -75,6 +69,10 @@ public static partial class User32
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool IsIconic(nint hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsZoomed(nint hwnd);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -142,7 +140,7 @@ public static partial class User32
     }
 
     [LibraryImport("user32.dll")]
-    private static partial nint MonitorFromWindow(nint hwnd, uint flags);
+    private static partial nint MonitorFromRect(ref RECT rect, uint flags);
 
     [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -170,14 +168,14 @@ public static partial class User32
         return new RECT(origin.X, origin.Y, origin.X + client.Width, origin.Y + client.Height);
     }
 
-    // a borderless maximized window would spill past the work area by the resize frame
-    public static void FitMaximizedToWorkArea(nint hwnd, nint minMaxInfo)
+    // a maximized window hangs past the work area by its frame, the client must not
+    public static void ClipToWorkArea(nint calcSizeParams)
     {
+        var r = Marshal.PtrToStructure<RECT>(calcSizeParams);
         var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
-        if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), ref info)) return;
-        var mmi = Marshal.PtrToStructure<MINMAXINFO>(minMaxInfo);
-        mmi.MaxPosition = new POINT { X = info.Work.Left - info.Monitor.Left, Y = info.Work.Top - info.Monitor.Top };
-        mmi.MaxSize = new POINT { X = info.Work.Width, Y = info.Work.Height };
-        Marshal.StructureToPtr(mmi, minMaxInfo, false);
+        if (!GetMonitorInfo(MonitorFromRect(ref r, MONITOR_DEFAULTTONEAREST), ref info)) return;
+        var w = info.Work;
+        r = new RECT(Math.Max(r.Left, w.Left), Math.Max(r.Top, w.Top), Math.Min(r.Right, w.Right), Math.Min(r.Bottom, w.Bottom));
+        Marshal.StructureToPtr(r, calcSizeParams, false);
     }
 }

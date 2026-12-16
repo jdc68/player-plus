@@ -26,7 +26,10 @@ public partial class ChromeWindow : Window
 
     private readonly MainWindow main;
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(2) };
+    // a bit longer than the system maximize/minimize animation
+    private readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private nint hwnd;
+    private bool prewarmCloaked;
     private Point lastMouse = new(double.NaN, double.NaN);
     private bool chromeShown;
     private ChromeMode mode;
@@ -42,6 +45,7 @@ public partial class ChromeWindow : Window
             User32.SetWindowLongPtr(hwnd, User32.GWL_EXSTYLE, ex | User32.WS_EX_NOACTIVATE | User32.WS_EX_TOOLWINDOW);
         };
         idle.Tick += (_, _) => HideChrome();
+        settle.Tick += (_, _) => Settle();
         Root.MouseMove += OnMouseMove;
         Root.PreviewMouseLeftButtonDown += OnPreviewMouseDown;
         Root.MouseLeftButtonDown += OnMouseDown;
@@ -82,7 +86,29 @@ public partial class ChromeWindow : Window
         }
     }
 
-    internal void Cloak(bool cloak) => Dwmapi.Cloak(new WindowInteropHelper(this).EnsureHandle(), cloak);
+    internal void Cloak(bool cloak)
+    {
+        prewarmCloaked = cloak;
+        Dwmapi.Cloak(new WindowInteropHelper(this).EnsureHandle(), cloak);
+    }
+
+    // a separate window can't ride the DWM animation, so it sits it out
+    internal void HoldForAnimation(bool minimized)
+    {
+        if (hwnd == 0) return;
+        settle.Stop();
+        Dwmapi.Cloak(hwnd, true);
+        if (!minimized) settle.Start();
+    }
+
+    private void Settle()
+    {
+        settle.Stop();
+        if (prewarmCloaked) return;
+        Sync();
+        Dwmapi.Cloak(hwnd, false);
+        Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
+    }
 
     internal void Sync()
     {
