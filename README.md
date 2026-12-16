@@ -26,4 +26,4 @@ dotnet test PlayerPlus.slnx
 
 ## License
 
-[GPLv3](LICENSE).
+[GPLv3](LICENSE). Bundles the [Geist](https://github.com/vercel/geist-font) fonts under the SIL Open Font License 1.1 ([OFL.txt](src/PlayerPlus.App/Assets/Fonts/OFL.txt)).

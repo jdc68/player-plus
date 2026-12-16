@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using PlayerPlus.Interop;
 using PlayerPlus.Core.Instance;
 
@@ -9,6 +10,14 @@ namespace PlayerPlus.App;
 
 public partial class MainWindow : Window
 {
+    // until the format table of 1.4
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif", ".jxl", ".ico",
+    };
+
+    private ChromeWindow? chrome;
+    private ChromeState state = new(ChromeMode.Empty, "Player+", "", 0, 0);
     private bool placed;
     private bool prewarming;
     private bool exiting;
@@ -17,7 +26,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        IsVisibleChanged += (_, _) => chrome?.Follow(IsVisible);
+        ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, CreateChrome);
     }
+
+    internal nint Hwnd { get; private set; }
 
     internal void Open(OpenRequest request)
     {
@@ -30,15 +43,12 @@ public partial class MainWindow : Window
         var files = request.Files;
         if (files.Count == 0 && request.HasFlag(OpenRequest.BackgroundFlag))
         {
-            if (!IsVisible) Prewarm();
+            // once shown or warmed there is nothing left to warm
+            if (!placed) Prewarm();
             return;
         }
 
-        if (files.Count > 0)
-        {
-            Title = $"{Path.GetFileName(files[0])} — Player+";
-            Placeholder.Text = string.Join(Environment.NewLine, files);
-        }
+        if (files.Count > 0) ShowContent(files[0], files.Count);
 
         if (prewarming) EndPrewarm();
         if (!placed) Center();
@@ -46,6 +56,21 @@ public partial class MainWindow : Window
         if (!IsVisible) Show();
         Activate();
         PerfLog.Shown(request);
+    }
+
+    internal void Exit()
+    {
+        exiting = true;
+        Close();
+        Application.Current.Shutdown();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        Hwnd = new WindowInteropHelper(this).Handle;
+        Dwmapi.RoundCorners(Hwnd);
+        HwndSource.FromHwnd(Hwnd).AddHook(Hook);
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -58,6 +83,47 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
+    private nint Hook(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        switch (msg)
+        {
+            case User32.WM_WINDOWPOSCHANGED:
+                chrome?.Sync();
+                break;
+            case User32.WM_GETMINMAXINFO:
+                User32.FitMaximizedToWorkArea(hwnd, lParam);
+                break;
+        }
+        return 0;
+    }
+
+    // the overlay costs ~200 ms on a cold start, so the content goes on screen first
+    private void CreateChrome()
+    {
+        chrome = new ChromeWindow(this) { Owner = this };
+        chrome.Apply(state);
+        if (prewarming)
+        {
+            chrome.Cloak(true);
+            chrome.ContentRendered += HideAfterPrewarm;
+        }
+        if (IsVisible) chrome.Follow(true);
+    }
+
+    private void ShowContent(string path, int count)
+    {
+        Title = $"{Path.GetFileName(path)} — Player+";
+        var mode = ImageExtensions.Contains(Path.GetExtension(path)) ? ChromeMode.Photo : ChromeMode.Video;
+        EmptyHint.Visibility = Visibility.Collapsed;
+        ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
+        MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
+
+        if (chrome != null && state.Mode != ChromeMode.Empty && state.Mode != mode)
+            chrome.ShowToast(mode == ChromeMode.Photo ? "Photo view" : "Media view");
+        state = new ChromeState(mode, Path.GetFileName(path), Path.GetDirectoryName(path) ?? "", 1, count);
+        chrome?.Apply(state);
+    }
+
     // the first activated Show costs ~80 ms more than later ones, so pay it hidden by DWM cloak
     private void Prewarm()
     {
@@ -66,13 +132,12 @@ public partial class MainWindow : Window
         ShowInTaskbar = false;
         focusBeforePrewarm = User32.GetForegroundWindow();
         Dwmapi.Cloak(new WindowInteropHelper(this).EnsureHandle(), true);
-        ContentRendered += HideAfterPrewarm;
         Show();
     }
 
     private void HideAfterPrewarm(object? sender, EventArgs e)
     {
-        ContentRendered -= HideAfterPrewarm;
+        chrome!.ContentRendered -= HideAfterPrewarm;
         if (!prewarming) return;
         Hide();
         EndPrewarm();
@@ -84,7 +149,8 @@ public partial class MainWindow : Window
         prewarming = false;
         ShowActivated = true;
         ShowInTaskbar = true;
-        Dwmapi.Cloak(new WindowInteropHelper(this).Handle, false);
+        Dwmapi.Cloak(Hwnd, false);
+        chrome?.Cloak(false);
     }
 
     private void Center()
@@ -94,14 +160,5 @@ public partial class MainWindow : Window
         Left = area.Left + (area.Width - Width) / 2;
         Top = area.Top + (area.Height - Height) / 2;
         placed = true;
-    }
-
-    private void OnExitClick(object sender, RoutedEventArgs e) => Exit();
-
-    private void Exit()
-    {
-        exiting = true;
-        Close();
-        Application.Current.Shutdown();
     }
 }

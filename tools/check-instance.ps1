@@ -123,6 +123,15 @@ try {
     Open $Files[0]
     Check 'first open after --background shows the window' (Wait-Title $first)
     Add-Stats 'first open after --background, client -> window on screen' (Get-Ms 'shown' $mark)
+
+    Close-Window
+    Wait-For { Test-Hidden } 3 | Out-Null
+    $focus = [Check.User32]::GetForegroundWindow()
+    Start-Process $client -ArgumentList '--background' -Wait
+    Start-Sleep -Seconds 1
+    Check '--background to a closed window keeps it hidden' ((Test-Hidden) -and [Check.User32]::GetForegroundWindow() -eq $focus)
+    Open $Files[-1]
+    Check 'open after that shows the window' (Wait-Title $last)
     Stop-App | Out-Null
 
     $script:since = Get-Date

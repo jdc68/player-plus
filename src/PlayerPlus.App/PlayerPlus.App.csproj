@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
@@ -7,10 +7,14 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>PlayerPlus.App.Program</StartupObject>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- WPF font cache creates named cultures, invariant mode rejects them otherwise -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
   </PropertyGroup>
   <ItemGroup>
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <None Include="Assets\Fonts\OFL.txt" Link="Licenses\Geist-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PlayerPlus.Core\PlayerPlus.Core.csproj" />

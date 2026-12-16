@@ -1,22 +1,26 @@
 <Window x:Class="PlayerPlus.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:PlayerPlus.App.Views"
         Title="Player+"
         Width="1100"
         Height="680"
-        Background="#0B0B0F">
-    <Window.ContextMenu>
-        <ContextMenu>
-            <MenuItem Header="Exit" Click="OnExitClick" />
-        </ContextMenu>
-    </Window.ContextMenu>
-    <TextBlock x:Name="Placeholder"
-               HorizontalAlignment="Center"
-               VerticalAlignment="Center"
-               TextAlignment="Center"
-               TextWrapping="Wrap"
-               Margin="48"
-               FontSize="14"
-               Foreground="#8A8A93"
-               Text="Drop a file or open one from Explorer" />
+        MinWidth="480"
+        MinHeight="320"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{StaticResource Brush.Window}"
+        UseLayoutRounding="True">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Grid>
+        <TextBlock x:Name="EmptyHint"
+                   Style="{StaticResource Text.Base}"
+                   HorizontalAlignment="Center"
+                   Foreground="{StaticResource Brush.TextFaint}"
+                   Text="Drop a file or open one from Explorer" />
+        <v:ImageView x:Name="ImageHost" Visibility="Collapsed" />
+        <v:MediaView x:Name="MediaHost" Visibility="Collapsed" />
+    </Grid>
 </Window>

@@ -5,6 +5,8 @@ namespace PlayerPlus.Interop;
 public static partial class Dwmapi
 {
     private const int DWMWA_CLOAK = 13;
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_ROUND = 2;
 
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
@@ -13,5 +15,11 @@ public static partial class Dwmapi
     {
         var value = cloak ? 1 : 0;
         return DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, ref value, sizeof(int)) == 0;
+    }
+
+    public static bool RoundCorners(nint hwnd)
+    {
+        var value = DWMWCP_ROUND;
+        return DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref value, sizeof(int)) == 0;
     }
 }
