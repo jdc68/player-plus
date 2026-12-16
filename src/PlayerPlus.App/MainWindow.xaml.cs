@@ -90,7 +90,9 @@ public partial class MainWindow : Window
         }
         var heading = targets.Count == 1 ? "Move to the Recycle Bin?" : $"Move {targets.Count} files to the Recycle Bin?";
         var detail = targets.Count == 1 ? Path.GetFileName(targets[0]) : "";
-        if (!ConfirmDialog.Ask(this, heading, detail, "Delete")) return;
+        var confirmed = ConfirmDialog.Ask(DialogOwner, heading, detail, "Delete");
+        ReturnFocus();
+        if (!confirmed) return;
 
         // the next file goes on screen first, so the engine lets go of this one
         if (currentPath != null && targets.Contains(currentPath, StringComparer.OrdinalIgnoreCase)) MoveOff(targets);
@@ -121,9 +123,22 @@ public partial class MainWindow : Window
             settingsWindow.Activate();
             return;
         }
-        settingsWindow = new SettingsWindow(this) { Owner = this };
-        settingsWindow.Closed += (_, _) => settingsWindow = null;
+        settingsWindow = new SettingsWindow(this) { Owner = DialogOwner };
+        settingsWindow.Closed += (_, _) =>
+        {
+            settingsWindow = null;
+            ReturnFocus();
+        };
         settingsWindow.Show();
+    }
+
+    // owned by the overlay, a dialog stays above it; owned by this window, the overlay could cover it and take its clicks
+    private Window DialogOwner => chrome is { IsVisible: true } ? chrome : this;
+
+    // Windows would activate the dialog owner, the overlay, and keys would stop reaching this window
+    private void ReturnFocus()
+    {
+        if (IsVisible && WindowState != WindowState.Minimized) Activate();
     }
 
     internal void ApplySettings()

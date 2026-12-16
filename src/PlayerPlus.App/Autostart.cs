@@ -1,12 +1,15 @@
 using System.IO;
 using Microsoft.Win32;
+using PlayerPlus.Core;
 
 namespace PlayerPlus.App;
 
 internal static class Autostart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Player+";
+    // test profiles keep their own entry, the user's stays untouched
+    private static readonly string ValueName = Environment.GetEnvironmentVariable(AppPaths.ProfileVariable) is { } profile
+        && !string.IsNullOrWhiteSpace(profile) ? $"Player+ ({profile.Trim()})" : "Player+";
 
     // any entry counts, the installer may have written its own path
     public static bool IsOn
