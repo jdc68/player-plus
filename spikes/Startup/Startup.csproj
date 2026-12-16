@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>StartupSpike</AssemblyName>
+    <RootNamespace>PlayerPlus.Spikes.Startup</RootNamespace>
+    <ApplicationManifest>..\..\src\PlayerPlus.App\app.manifest</ApplicationManifest>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Photo\Wic.cs" Link="Wic.cs" />
+  </ItemGroup>
+
+</Project>
