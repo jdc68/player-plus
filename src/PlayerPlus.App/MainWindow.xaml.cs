@@ -11,6 +11,7 @@ using PlayerPlus.App.Views;
 using PlayerPlus.Interop;
 using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Formats;
+using PlayerPlus.Core.Input;
 using PlayerPlus.Core.Instance;
 
 namespace PlayerPlus.App;
@@ -393,6 +394,7 @@ public partial class MainWindow : Window
         if (drawer != null)
         {
             drawer.Visibility = showDrawer ? Visibility.Visible : Visibility.Collapsed;
+            if (!showDrawer && drawer.IsFiltering) drawer.EndFilter(clear: false);
             if (showDrawer)
             {
                 drawer.Show(folder!);
@@ -423,9 +425,9 @@ public partial class MainWindow : Window
 
     private ContextMenu FileMenu()
     {
-        var copy = new MenuItem { Header = "Copy", InputGestureText = "Ctrl+C" };
-        var show = new MenuItem { Header = "Show in folder", InputGestureText = "Ctrl+E" };
-        var delete = new MenuItem { Header = "Delete…", InputGestureText = "Del" };
+        var copy = new MenuItem { Header = "Copy", InputGestureText = ShortcutExtension.Text(Command.CopyFile) };
+        var show = new MenuItem { Header = "Show in folder", InputGestureText = ShortcutExtension.Text(Command.ShowInFolder) };
+        var delete = new MenuItem { Header = "Delete…", InputGestureText = ShortcutExtension.Text(Command.Delete) };
         copy.Click += (_, _) => CopyFiles();
         show.Click += (_, _) => ShowInFolder();
         delete.Click += (_, _) => DeleteFiles();
@@ -526,52 +528,6 @@ public partial class MainWindow : Window
         if (pick.Count == 0) pick = files.Select(e => e.Path).ToList();
         pick.Sort(MediaFolder.NameOrder);
         return pick.FirstOrDefault();
-    }
-
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
-    {
-        switch (e.Key)
-        {
-            case Key.Tab:
-                TogglePanel();
-                e.Handled = true;
-                break;
-            case Key.C when Keyboard.Modifiers == ModifierKeys.Control:
-                CopyFiles();
-                e.Handled = true;
-                break;
-            case Key.E when Keyboard.Modifiers == ModifierKeys.Control:
-                ShowInFolder();
-                e.Handled = true;
-                break;
-            case Key.O when Keyboard.Modifiers == ModifierKeys.Control:
-                PickFile();
-                e.Handled = true;
-                break;
-            case Key.O when Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift):
-                PickFolder();
-                e.Handled = true;
-                break;
-            case Key.OemComma when Keyboard.Modifiers == ModifierKeys.Control:
-                OpenSettings();
-                e.Handled = true;
-                break;
-            // Shift+Del does the same: there is no permanent delete
-            case Key.Delete:
-                DeleteFiles();
-                e.Handled = true;
-                break;
-            case Key.PageDown or Key.PageUp:
-                var step = e.Key == Key.PageDown ? 1 : -1;
-                if (Keyboard.Modifiers == ModifierKeys.Control)
-                    StepFolder(step);
-                else
-                    Step(step);
-                e.Handled = true;
-                break;
-        }
-        if (e.Handled) chrome?.Poke();
-        base.OnPreviewKeyDown(e);
     }
 
     // the first activated Show costs ~80 ms more than later ones, so pay it hidden by DWM cloak

@@ -7,6 +7,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using System.IO;
 using PlayerPlus.App.Panels;
+using PlayerPlus.Core.Input;
 using PlayerPlus.Core.Recent;
 using PlayerPlus.Interop;
 
@@ -78,6 +79,7 @@ public partial class ChromeWindow : Window
         BtnOpenFile.Click += (_, _) => main.PickFile();
         BtnOpenFolder.Click += (_, _) => main.PickFolder();
         main.AcceptDrops(Root);
+        Root.MouseWheel += (_, e) => e.Handled = main.HandleGesture(new Gesture(e.Delta > 0 ? Gesture.WheelUp : Gesture.WheelDown, MainWindow.CurrentMods));
         FilmBinder = new PanelBinder(Film, FilmItemWidth);
         Film.PreviewMouseWheel += OnFilmWheel;
         Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
@@ -103,7 +105,7 @@ public partial class ChromeWindow : Window
     internal void SetDeletable(bool deletable)
     {
         BtnDelete.IsEnabled = deletable;
-        BtnDelete.ToolTip = deletable ? "Delete (Del)" : MainWindow.NoRecycleBin;
+        BtnDelete.ToolTip = deletable ? ShortcutExtension.Text(Command.Delete, "Delete") : MainWindow.NoRecycleBin;
     }
 
     internal void ShowStart(bool show)
@@ -307,7 +309,11 @@ public partial class ChromeWindow : Window
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.GetPosition(Root).Y < CaptionHeight)
+        if (e.GetPosition(Root).Y >= CaptionHeight)
+        {
+            if (e.ClickCount == 2) main.HandleGesture(new Gesture(Gesture.DoubleClick, MainWindow.CurrentMods));
+        }
+        else
         {
             if (e.ClickCount == 2)
             {

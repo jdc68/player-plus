@@ -35,15 +35,16 @@ public partial class FolderDrawer : UserControl
         ChipVideo.Checked += (_, _) => SetKind(MediaKind.Video);
         ChipAudio.Checked += (_, _) => SetKind(MediaKind.Audio);
 
-        List.PreviewTextInput += OnTextInput;
-        List.PreviewKeyDown += OnListKey;
-        BtnClearFilter.Click += (_, _) => SetNameFilter("");
+        BtnClearFilter.Click += (_, _) => EndFilter(clear: true);
     }
 
     internal PanelBinder Binder { get; }
 
+    internal bool IsFiltering { get; private set; }
+
     internal void Show(FolderModel folder)
     {
+        if (folder != model) IsFiltering = false;
         model = folder;
         FolderName.Text = Path.GetFileName(folder.Folder) is { Length: > 0 } name ? name : folder.Folder;
         FolderPath.Text = Path.GetDirectoryName(folder.Folder) ?? "";
@@ -64,8 +65,9 @@ public partial class FolderDrawer : UserControl
         syncingChips = false;
 
         CountText.Text = model.Items.Count.ToString();
-        FilterRow.Visibility = model.NameFilter.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        FilterText.Text = model.NameFilter;
+        FilterRow.Visibility = IsFiltering || model.NameFilter.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // the bar marks where typing goes
+        FilterText.Text = IsFiltering ? model.NameFilter + "▏" : model.NameFilter;
         Binder.SetItems(model.Items);
     }
 
@@ -74,24 +76,44 @@ public partial class FolderDrawer : UserControl
         if (!syncingChips && model != null) model.Filter = kind;
     }
 
-    // typing in the list filters it by name
-    private void OnTextInput(object sender, TextCompositionEventArgs e)
+    // Ctrl+F; typed text goes here until Esc or Enter
+    internal void BeginFilter()
     {
-        if (model == null || e.Text.Length == 0 || char.IsControl(e.Text[0])) return;
-        SetNameFilter(model.NameFilter + e.Text);
-        e.Handled = true;
+        if (model == null || Visibility != Visibility.Visible) return;
+        IsFiltering = true;
+        Refresh();
     }
 
-    private void OnListKey(object sender, KeyEventArgs e)
+    internal void TypeFilter(string text)
     {
-        if (model == null || model.NameFilter.Length == 0) return;
-        if (e.Key == Key.Back)
-            SetNameFilter(model.NameFilter[..^1]);
-        else if (e.Key == Key.Escape)
-            SetNameFilter("");
-        else
-            return;
-        e.Handled = true;
+        if (model != null) SetNameFilter(model.NameFilter + text);
+    }
+
+    // Esc drops the filter, Enter keeps it, Backspace erases
+    internal bool FilterKey(Key key)
+    {
+        if (model == null) return false;
+        switch (key)
+        {
+            case Key.Escape:
+                EndFilter(clear: true);
+                return true;
+            case Key.Enter:
+                EndFilter(clear: false);
+                return true;
+            case Key.Back:
+                if (model.NameFilter.Length > 0) SetNameFilter(model.NameFilter[..^1]);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    internal void EndFilter(bool clear)
+    {
+        IsFiltering = false;
+        if (clear) SetNameFilter("");
+        Refresh();
     }
 
     private void SetNameFilter(string text)

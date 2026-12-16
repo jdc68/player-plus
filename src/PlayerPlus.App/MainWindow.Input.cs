@@ -1,0 +1,93 @@
+using System.Windows;
+using System.Windows.Input;
+using PlayerPlus.Core.Input;
+using InputMode = PlayerPlus.Core.Input.InputMode;
+
+namespace PlayerPlus.App;
+
+public partial class MainWindow
+{
+    private InputMode Scope => state.Mode switch
+    {
+        ChromeMode.Photo => InputMode.Photo,
+        ChromeMode.Video => InputMode.Media,
+        _ => InputMode.Empty,
+    };
+
+    // mouse gestures from the overlay: wheel and double click on the content
+    internal bool HandleGesture(Gesture gesture)
+    {
+        var command = InputMap.Find(gesture, Scope);
+        if (command == Command.None) return false;
+        Run(command);
+        return true;
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        // Alt turns every key into Key.System
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var mods = Mods(Keyboard.Modifiers);
+
+        // while the list filter is on, typing belongs to it
+        if (drawer is { IsFiltering: true })
+        {
+            if (drawer.FilterKey(key))
+            {
+                e.Handled = true;
+                return;
+            }
+            // comes back as TextInput
+            if (TypesText(key, mods)) return;
+        }
+
+        var command = InputMap.Find(new Gesture(KeyInterop.VirtualKeyFromKey(key), mods), Scope);
+        if (command == Command.None) return;
+        // a mapped key belongs to the player even before its feature exists: no list or button gets it
+        e.Handled = true;
+        Run(command);
+        chrome?.Poke();
+    }
+
+    protected override void OnPreviewTextInput(TextCompositionEventArgs e)
+    {
+        base.OnPreviewTextInput(e);
+        if (drawer is not { IsFiltering: true } || e.Text.Length == 0 || char.IsControl(e.Text[0])) return;
+        drawer.TypeFilter(e.Text);
+        e.Handled = true;
+    }
+
+    // commands of later stages (zoom, playback, full screen) do nothing yet
+    private void Run(Command command)
+    {
+        switch (command)
+        {
+            case Command.PreviousFile: Step(-1); break;
+            case Command.NextFile: Step(1); break;
+            case Command.PreviousFolder: StepFolder(-1); break;
+            case Command.NextFolder: StepFolder(1); break;
+            case Command.TogglePanel: TogglePanel(); break;
+            case Command.FilterPanel: drawer?.BeginFilter(); break;
+            case Command.CopyFile: CopyFiles(); break;
+            case Command.Delete: DeleteFiles(); break;
+            case Command.ShowInFolder: ShowInFolder(); break;
+            case Command.OpenFile: PickFile(); break;
+            case Command.OpenFolder: PickFolder(); break;
+            case Command.Settings: OpenSettings(); break;
+        }
+    }
+
+    private static KeyMods Mods(ModifierKeys keys) =>
+        (keys.HasFlag(ModifierKeys.Control) ? KeyMods.Ctrl : 0)
+        | (keys.HasFlag(ModifierKeys.Shift) ? KeyMods.Shift : 0)
+        | (keys.HasFlag(ModifierKeys.Alt) ? KeyMods.Alt : 0);
+
+    internal static KeyMods CurrentMods => Mods(Keyboard.Modifiers);
+
+    // keys that come back as TextInput: letters, digits, space, punctuation
+    private static bool TypesText(Key key, KeyMods mods) =>
+        (mods & (KeyMods.Ctrl | KeyMods.Alt)) == 0
+        && key is >= Key.A and <= Key.Z or >= Key.D0 and <= Key.D9 or >= Key.NumPad0 and <= Key.Divide or Key.Space
+            or >= Key.Oem1 and <= Key.Oem102;
+}
