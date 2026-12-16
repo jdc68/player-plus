@@ -361,6 +361,54 @@
         </Setter>
     </Style>
 
+    <Style x:Key="SettingsCaption" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="#7A7A7A" />
+        <Setter Property="Margin" Value="12,14,12,4" />
+    </Style>
+    <!-- a whole settings row: name, Tag as the hint under it, switch on the right -->
+    <Style x:Key="SettingSwitch" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="Bg" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                        <DockPanel>
+                            <Border x:Name="Track" DockPanel.Dock="Right" Width="34" Height="18" Margin="20,0,0,0" CornerRadius="9" VerticalAlignment="Center"
+                                    BorderThickness="1" BorderBrush="#4DFFFFFF" Background="Transparent">
+                                <Ellipse x:Name="Knob" Width="10" Height="10" Margin="3,0" HorizontalAlignment="Left" Fill="#8B8B8B" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <ContentPresenter />
+                                <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                           Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{StaticResource Brush.MenuHover}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bg" Property="BorderBrush" Value="#33FFFFFF" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource Brush.Accent}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Brush.Accent}" />
+                            <Setter TargetName="Knob" Property="Fill" Value="{StaticResource Brush.Window}" />
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <ControlTemplate x:Key="ScrollThumb" TargetType="Thumb">
         <Border Margin="2" CornerRadius="2" Background="#2EFFFFFF" />
     </ControlTemplate>

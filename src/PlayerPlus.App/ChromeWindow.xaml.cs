@@ -293,5 +293,7 @@ public partial class ChromeWindow : Window
         e.Handled = true;
     }
 
+    private void OnSettingsClick(object sender, RoutedEventArgs e) => main.OpenSettings();
+
     private void OnExitClick(object sender, RoutedEventArgs e) => main.Exit();
 }

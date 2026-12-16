@@ -1,12 +1,19 @@
 using System.Windows;
 using PlayerPlus.Core.Instance;
+using PlayerPlus.Core.Settings;
 
 namespace PlayerPlus.App;
 
 public partial class App : Application
 {
+    private static Task<SettingsStore>? settings;
+
+    // read off the UI thread while WPF starts; first use waits only if it is still running
+    internal static SettingsStore Settings => settings!.Result;
+
     internal static int Start(string pipeName, OpenRequest first)
     {
+        settings = Task.Run(() => SettingsStore.Load(SettingsStore.DefaultFile));
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         var window = new MainWindow();

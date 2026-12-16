@@ -27,8 +27,7 @@ public partial class MainWindow : Window
     private FolderModel? folder;
     private FolderDrawer? drawer;
     private string? currentPath;
-    // until settings.json (1.8) it lasts for the session
-    private bool panelShown = true;
+    private SettingsWindow? settingsWindow;
     private bool syncQueued;
     private bool openFirstFile;
 
@@ -110,8 +109,41 @@ public partial class MainWindow : Window
 
     internal void TogglePanel()
     {
-        panelShown = !panelShown;
+        App.Settings.Current.ShowPanel = !App.Settings.Current.ShowPanel;
+        settingsWindow?.Refresh();
+        ApplySettings();
+    }
+
+    internal void OpenSettings()
+    {
+        if (settingsWindow != null)
+        {
+            settingsWindow.Activate();
+            return;
+        }
+        settingsWindow = new SettingsWindow(this) { Owner = this };
+        settingsWindow.Closed += (_, _) => settingsWindow = null;
+        settingsWindow.Show();
+    }
+
+    internal void ApplySettings()
+    {
+        SaveSettings();
         SyncPanels();
+    }
+
+    internal bool SaveSettings()
+    {
+        try
+        {
+            App.Settings.Save();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            chrome?.ShowToast("Settings not saved");
+            return false;
+        }
     }
 
     // the overlay stays off the drawer, which lives in this window
@@ -142,12 +174,18 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!exiting)
+        if (!exiting && App.Settings.Current.KeepRunning)
         {
             e.Cancel = true;
             Hide();
         }
         base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        if (!exiting) Application.Current.Shutdown();
     }
 
     private nint Hook(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -217,8 +255,9 @@ public partial class MainWindow : Window
     {
         var kind = MediaFormats.KindOf(path);
         MediaKind? filter = MediaFormats.IsPlayable(kind) ? kind : null;
-        var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (folder != null && string.Equals(folder.Folder, dir, StringComparison.OrdinalIgnoreCase))
+        var full = Path.GetFullPath(path);
+        var dir = Path.GetDirectoryName(full);
+        if (folder != null && Holds(folder, full))
         {
             if (!fromPanel) folder.Filter = filter;
             return;
@@ -239,17 +278,26 @@ public partial class MainWindow : Window
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;
         state = FolderState(dir);
-        ReplaceFolder(dir, null);
+        ReplaceFolder(dir, null, App.Settings.Current.IncludeSubfolders);
         SyncPanels();
     }
 
-    private void ReplaceFolder(string? dir, MediaKind? filter)
+    // a folder opened with its subfolders keeps them while its files are played
+    private static bool Holds(FolderModel model, string file)
+    {
+        var dir = Path.GetDirectoryName(file);
+        if (string.Equals(model.Folder, dir, StringComparison.OrdinalIgnoreCase)) return true;
+        return model.Recursive && dir != null
+            && dir.StartsWith(Path.TrimEndingDirectorySeparator(model.Folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ReplaceFolder(string? dir, MediaKind? filter, bool recursive = false)
     {
         folder?.Dispose();
         folder = null;
         if (dir == null) return;
 
-        var model = new FolderModel(dir, context: SynchronizationContext.Current) { Filter = filter };
+        var model = new FolderModel(dir, recursive, SynchronizationContext.Current) { Filter = filter };
         // batches arrive at Normal priority, ahead of rendering; one sync after the frame is enough
         model.Changed += (_, _) =>
         {
@@ -301,6 +349,7 @@ public partial class MainWindow : Window
         chrome?.Apply(state);
         chrome?.SetDeletable(CanDelete);
 
+        var panelShown = App.Settings.Current.ShowPanel;
         var showDrawer = panelShown && folder != null && state.Mode == ChromeMode.Video;
         if (showDrawer) EnsureDrawer();
         if (drawer != null)
@@ -455,6 +504,10 @@ public partial class MainWindow : Window
                 break;
             case Key.E when Keyboard.Modifiers == ModifierKeys.Control:
                 ShowInFolder();
+                e.Handled = true;
+                break;
+            case Key.OemComma when Keyboard.Modifiers == ModifierKeys.Control:
+                OpenSettings();
                 e.Handled = true;
                 break;
             // Shift+Del does the same: there is no permanent delete

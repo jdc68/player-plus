@@ -1,0 +1,48 @@
+<Window x:Class="PlayerPlus.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:PlayerPlus.App.Controls"
+        Title="Player+ Settings"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Width="492"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        FontFamily="{StaticResource Font.UI}"
+        FontSize="13"
+        Foreground="{StaticResource Brush.Text}">
+    <Border Margin="16" Background="{StaticResource Brush.Menu}" BorderBrush="{StaticResource Brush.MenuBorder}"
+            BorderThickness="1" CornerRadius="8" Effect="{StaticResource Shadow.Menu}">
+        <DockPanel>
+            <Grid x:Name="Header" DockPanel.Dock="Top" Background="Transparent">
+                <TextBlock Text="Settings" Margin="20,16,0,6" FontSize="14" FontWeight="Medium" />
+                <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close (Esc)"
+                              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" />
+            </Grid>
+            <StackPanel Margin="8,0,8,12">
+                <TextBlock Style="{StaticResource SettingsCaption}" Text="Startup" />
+                <CheckBox x:Name="KeepRunning" Style="{StaticResource SettingSwitch}" Content="Keep running after the window closes"
+                          Tag="The next file opens instantly. To quit, use Exit in the right-click menu." />
+                <CheckBox x:Name="StartWithWindows" Style="{StaticResource SettingSwitch}" Content="Start with Windows"
+                          Tag="Starts hidden when you sign in, so even the first file opens instantly." />
+
+                <TextBlock Style="{StaticResource SettingsCaption}" Text="Folder panel" />
+                <CheckBox x:Name="ShowPanel" Style="{StaticResource SettingSwitch}" Content="Show the folder panel"
+                          Tag="A filmstrip for photos, a list for video and music. Tab shows and hides it." />
+                <CheckBox x:Name="IncludeSubfolders" Style="{StaticResource SettingSwitch}" Content="Include subfolders when opening a folder"
+                          Tag="Files from every subfolder go into one list. Opening a file still lists only its own folder." />
+
+                <Border Height="1" Margin="12,14,12,10" Background="{StaticResource Brush.Line}" />
+                <DockPanel Margin="12,0,4,0">
+                    <Button x:Name="BtnShowFile" DockPanel.Dock="Right" Style="{StaticResource TextButton}" Content="Show file" />
+                    <TextBlock x:Name="FilePath" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Window>

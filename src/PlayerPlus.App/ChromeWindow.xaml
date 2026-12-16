@@ -21,6 +21,7 @@
                 <MenuItem x:Name="MenuShowInFolder" Header="Show in folder" InputGestureText="Ctrl+E" />
                 <MenuItem x:Name="MenuDelete" Header="Delete…" InputGestureText="Del" />
                 <Separator x:Name="MenuFileSeparator" />
+                <MenuItem Header="Settings…" InputGestureText="Ctrl+," Click="OnSettingsClick" />
                 <MenuItem Header="Exit" Click="OnExitClick" />
             </ContextMenu>
         </Grid.ContextMenu>
