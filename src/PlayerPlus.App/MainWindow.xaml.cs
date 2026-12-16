@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -34,15 +35,22 @@ public partial class MainWindow : Window
     private bool openFirstFile;
     private readonly PhotoLoader photos;
     private long photoClock;
+    private long switchStarted;
+    private int lastStep = 1;
 
     public MainWindow()
     {
         InitializeComponent();
         AcceptDrops(this);
-        photos = new PhotoLoader(Dispatcher);
+        photos = new PhotoLoader(Dispatcher, App.Settings.Current.PhotoCacheBytes);
         photos.Loaded += OnPhoto;
         photos.Failed += OnPhotoFailed;
-        IsVisibleChanged += (_, _) => chrome?.Follow(IsVisible);
+        IsVisibleChanged += (_, _) =>
+        {
+            chrome?.Follow(IsVisible);
+            // a hidden player keeps no decoded photos
+            if (!IsVisible) ClearPhoto();
+        };
         ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, CreateChrome);
     }
 
@@ -162,6 +170,7 @@ public partial class MainWindow : Window
 
     internal void ApplySettings()
     {
+        photos.Budget = App.Settings.Current.PhotoCacheBytes;
         SaveSettings();
         SyncPanels();
     }
@@ -265,9 +274,12 @@ public partial class MainWindow : Window
 
     private void ShowFile(string path, bool fromPanel)
     {
+        var before = folder != null && currentPath != null ? folder.IndexOf(currentPath) : -1;
         currentPath = path;
         openFirstFile = false;
         OpenFolder(path, fromPanel);
+        var after = folder?.IndexOf(path) ?? -1;
+        if (before >= 0 && after >= 0 && after != before) lastStep = after > before ? 1 : -1;
         ShowContent(path);
         Remember(path);
         SyncPanels();
@@ -284,7 +296,19 @@ public partial class MainWindow : Window
             // the last photo stays on screen until the next one is ready
             if (ImageHost.Visibility != Visibility.Visible) ImageHost.Show(null);
             var (w, h) = User32.LargestMonitor();
-            photos.Load(path, w, h);
+            var started = Stopwatch.GetTimestamp();
+            switchStarted = 0;
+            if (photos.Show(path, PhotoNeighbors(), w, h) is { } hit)
+            {
+                ImageHost.Show(hit);
+                PerfLog.Switched(started, cached: true);
+                if (photoClock != 0) PerfLog.PhotoShown(photoClock, preview: false);
+                photoClock = 0;
+            }
+            else
+            {
+                switchStarted = started;
+            }
         }
         else
         {
@@ -303,6 +327,11 @@ public partial class MainWindow : Window
         if (!string.Equals(picture.Path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
         if (picture.IsPreview && ImageHost.Picture is { IsPreview: false } shown && shown.Path == picture.Path) return;
         ImageHost.Show(picture);
+        if (!picture.IsPreview && switchStarted != 0)
+        {
+            PerfLog.Switched(switchStarted, cached: false);
+            switchStarted = 0;
+        }
         if (photoClock == 0) return;
         PerfLog.PhotoShown(photoClock, picture.IsPreview);
         if (!picture.IsPreview) photoClock = 0;
@@ -318,8 +347,27 @@ public partial class MainWindow : Window
 
     private void ClearPhoto()
     {
-        photos.Cancel();
+        var held = photos.Clear() | ImageHost.Picture != null;
         ImageHost.Show(null);
+        if (held) Dispatcher.BeginInvoke(DispatcherPriority.Background, PhotoLoader.Release);
+    }
+
+    // the next photo, the previous one, then two more in the browsing direction
+    private List<string> PhotoNeighbors()
+    {
+        if (folder is not { Items: var items } || currentPath == null) return [];
+        var i = folder.IndexOf(currentPath);
+        if (i < 0) return [];
+        List<string> Photos(int step, int count)
+        {
+            var found = new List<string>();
+            for (var j = i + step; j >= 0 && j < items.Count && found.Count < count; j += step)
+                if (items[j].Kind == MediaKind.Photo) found.Add(items[j].Path);
+            return found;
+        }
+        var ahead = Photos(lastStep, 3);
+        var back = Photos(-lastStep, 1);
+        return [.. ahead.Take(1), .. back, .. ahead.Skip(1)];
     }
 
     // the kind chip follows the opened file, a step inside the panel keeps it
@@ -425,6 +473,8 @@ public partial class MainWindow : Window
     {
         if (folder is { } f && currentPath != null)
             state = state with { Position = f.IndexOf(currentPath) + 1, Count = f.Items.Count };
+        // the neighbours are known once the folder is read
+        if (state.Mode == ChromeMode.Photo && currentPath != null && IsVisible) photos.Prefetch(currentPath, PhotoNeighbors());
         chrome?.Apply(state);
         chrome?.SetDeletable(CanDelete);
         // nothing open and no folder: the start view with Open and Recent

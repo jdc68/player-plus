@@ -11,6 +11,13 @@ public sealed class AppSettings
     public bool ShowPanel { get; set; } = true;
 
     public bool IncludeSubfolders { get; set; }
+
+    // decoded photos kept for instant switching
+    public int PhotoCacheMb { get; set; } = 300;
+
+    public static readonly int[] PhotoCacheChoices = [100, 300, 500, 1000];
+
+    public long PhotoCacheBytes => Math.Clamp(PhotoCacheMb, 50, 8000) * 1024L * 1024;
 }
 
 [JsonSourceGenerationOptions(

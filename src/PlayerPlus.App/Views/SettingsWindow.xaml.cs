@@ -2,7 +2,9 @@ using System.IO;
 using System.Security;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using PlayerPlus.Core.Settings;
 
 namespace PlayerPlus.App.Views;
 
@@ -24,6 +26,7 @@ public partial class SettingsWindow : Window
         Bind(ShowPanel, on => Change(() => s.ShowPanel = on));
         Bind(IncludeSubfolders, on => Change(() => s.IncludeSubfolders = on));
         Bind(StartWithWindows, SetAutostart);
+        PhotoCache.Click += (_, _) => ChoosePhotoCache();
         BtnShowFile.Click += (_, _) => ShowFile();
         BtnClose.Click += (_, _) => Close();
         PreviewKeyDown += (_, e) =>
@@ -42,7 +45,25 @@ public partial class SettingsWindow : Window
         ShowPanel.IsChecked = s.ShowPanel;
         IncludeSubfolders.IsChecked = s.IncludeSubfolders;
         StartWithWindows.IsChecked = Autostart.IsOn;
+        PhotoCacheValue.Text = $"{s.PhotoCacheMb} MB";
         refreshing = false;
+    }
+
+    private void ChoosePhotoCache()
+    {
+        var s = App.Settings.Current;
+        var menu = new ContextMenu { PlacementTarget = PhotoCache, Placement = PlacementMode.Bottom };
+        foreach (var mb in AppSettings.PhotoCacheChoices)
+        {
+            var item = new MenuItem { Header = $"{mb} MB", IsCheckable = true, IsChecked = mb == s.PhotoCacheMb };
+            item.Click += (_, _) =>
+            {
+                Change(() => s.PhotoCacheMb = mb);
+                Refresh();
+            };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
     }
 
     // Checked/Unchecked, not Click: keyboard and UI Automation toggle without a click

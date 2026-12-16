@@ -36,6 +36,19 @@
                 <CheckBox x:Name="IncludeSubfolders" Style="{StaticResource SettingSwitch}" Content="Include subfolders when opening a folder"
                           Tag="Files from every subfolder go into one list. Opening a file still lists only its own folder." />
 
+                <TextBlock Style="{StaticResource SettingsCaption}" Text="Photos" />
+                <Button x:Name="PhotoCache" Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                        <TextBlock x:Name="PhotoCacheValue" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{StaticResource Brush.TextSecondary}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Memory for nearby photos" />
+                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                       Text="The next photos are prepared ahead, so switching is instant. More memory keeps more of them." />
+                        </StackPanel>
+                    </DockPanel>
+                </Button>
+
                 <Border Height="1" Margin="12,14,12,10" Background="{StaticResource Brush.Line}" />
                 <DockPanel Margin="12,0,4,0">
                     <Button x:Name="BtnShowFile" DockPanel.Dock="Right" Style="{StaticResource TextButton}" Content="Show file" />

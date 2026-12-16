@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
+using PlayerPlus.Core.Caching;
 using PlayerPlus.Imaging;
 
 namespace PlayerPlus.App;
@@ -14,39 +14,95 @@ internal sealed class PhotoLoader
 {
     private readonly Dispatcher dispatcher;
     private readonly AutoResetEvent wake = new(false);
+    // guards everything below
     private readonly Lock gate = new();
+    private readonly SizedCache<Cached> cache;
     private Request? next;
+    private Ahead? ahead;
+    private (int W, int H) box;
+    private int generation;
     private volatile int version;
 
-    public PhotoLoader(Dispatcher dispatcher)
+    public PhotoLoader(Dispatcher dispatcher, long budget)
     {
         this.dispatcher = dispatcher;
+        cache = new SizedCache<Cached>(budget);
         new Thread(Run) { IsBackground = true, Name = "Photo decode" }.Start();
     }
 
-    // the preview (EXIF thumbnail) and then the frame in screen size; only the latest request counts
+    // the preview (EXIF thumbnail) and then the frame of the photo asked last
     public event Action<PhotoPicture>? Loaded;
 
     public event Action<string>? Failed;
 
-    public void Load(string path, int maxWidth, int maxHeight) => Ask(path, maxWidth, maxHeight);
+    public long Budget
+    {
+        set
+        {
+            int dropped;
+            lock (gate)
+            {
+                cache.Budget = value;
+                dropped = cache.Trim(Keep());
+            }
+            if (dropped > 0) Release();
+        }
+    }
+
+    // a cached frame comes back at once; otherwise it arrives through Loaded
+    public PhotoPicture? Show(string path, IReadOnlyList<string> neighbors, int maxWidth, int maxHeight)
+    {
+        var stamp = Stamp.Of(path);
+        PhotoPicture? hit = null;
+        lock (gate)
+        {
+            if (box != (maxWidth, maxHeight)) cache.Clear();
+            box = (maxWidth, maxHeight);
+            if (cache.TryGet(path, out var cached))
+            {
+                if (cached.Stamp == stamp) hit = cached.Picture;
+                else cache.Remove(path);
+            }
+            version++;
+            next = hit == null ? new Request(path, version) : null;
+            ahead = new Ahead(path, neighbors);
+        }
+        wake.Set();
+        return hit;
+    }
+
+    // neighbours known later, once the folder is read
+    public void Prefetch(string path, IReadOnlyList<string> neighbors)
+    {
+        lock (gate)
+        {
+            if (ahead is { } a && string.Equals(a.Current, path, StringComparison.OrdinalIgnoreCase)
+                               && a.Paths.SequenceEqual(neighbors, StringComparer.OrdinalIgnoreCase)) return;
+            ahead = new Ahead(path, neighbors);
+        }
+        wake.Set();
+    }
 
     // the first decode pays for JIT and the WIC codec, the background mode pays it ahead
-    public void Prewarm() => Ask(null, 64, 64);
+    public void Prewarm()
+    {
+        lock (gate) next = new Request(null, ++version);
+        wake.Set();
+    }
 
-    public void Cancel()
+    // memory goes back when the window hides or a video plays; true if any frame was held
+    public bool Clear()
     {
         lock (gate)
         {
             next = null;
+            ahead = null;
             version++;
+            generation++;
+            var held = cache.Count > 0;
+            cache.Clear();
+            return held;
         }
-    }
-
-    private void Ask(string? path, int maxWidth, int maxHeight)
-    {
-        lock (gate) next = new Request(path, maxWidth, maxHeight, ++version);
-        wake.Set();
     }
 
     private void Run()
@@ -54,21 +110,32 @@ internal sealed class PhotoLoader
         while (true)
         {
             wake.WaitOne();
-            Request? request;
-            lock (gate)
+            while (true)
             {
-                request = next;
-                next = null;
+                Request? request;
+                Ahead? wanted;
+                lock (gate)
+                {
+                    request = next;
+                    next = null;
+                    wanted = ahead;
+                }
+                // prefetch yields to the UI and render threads drawing the shown photo
+                Thread.CurrentThread.Priority = request != null ? ThreadPriority.Normal : ThreadPriority.BelowNormal;
+                if (request != null) DecodeShown(request);
+                else if (wanted == null || !PrefetchOne(wanted)) break;
             }
-            if (request != null) Decode(request);
         }
     }
 
-    private void Decode(Request r)
+    private void DecodeShown(Request r)
     {
         var clock = Stopwatch.StartNew();
+        int gen;
+        lock (gate) gen = generation;
         try
         {
+            var stamp = r.Path != null ? Stamp.Of(r.Path) : default;
             using var photo = r.Path != null ? PhotoSource.Open(r.Path) : PhotoSource.Open(SampleJpeg());
             if (r.Version != version) return;
             var opened = clock.Elapsed.TotalMilliseconds;
@@ -82,28 +149,111 @@ internal sealed class PhotoLoader
             var previewed = clock.Elapsed.TotalMilliseconds;
             if (r.Version != version) return;
 
-            var (w, h) = PhotoSource.FitSize(photo.Width, photo.Height, photo.Orientation, r.MaxWidth, r.MaxHeight);
-            var bitmap = new WriteableBitmap(w, h, 96, 96, photo.IsOpaque ? PixelFormats.Bgr32 : PixelFormats.Pbgra32, null);
-            bitmap.Lock();
-            try
-            {
-                photo.CopyPixels(w, h, bitmap.BackBuffer, bitmap.BackBufferStride, (long)bitmap.BackBufferStride * h);
-                bitmap.AddDirtyRect(new Int32Rect(0, 0, w, h));
-            }
-            finally
-            {
-                bitmap.Unlock();
-            }
-            bitmap.Freeze();
+            var (w, h) = Fit(photo);
+            var picture = Frame(r.Path ?? "", photo, w, h);
             if (r.Path == null) return;
             PerfLog.Decoded(r.Path, photo.Width, photo.Height, w, h, opened, previewed, clock.Elapsed.TotalMilliseconds);
-            Post(r, new PhotoPicture(r.Path, bitmap, photo.Width, photo.Height, photo.Orientation, IsPreview: false));
+            Store(r.Path, picture, stamp, (long)w * 4 * h, gen);
+            Post(r, picture);
         }
-        catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or InvalidDataException
-                                      or OutOfMemoryException or ArgumentException)
+        catch (Exception e) when (IsDecodeError(e))
         {
             if (r.Path != null && r.Version == version) dispatcher.BeginInvoke(() => Failed?.Invoke(r.Path));
         }
+    }
+
+    // one neighbour per call, so a newly shown photo never waits for the whole list
+    private bool PrefetchOne(Ahead a)
+    {
+        string? path;
+        int gen;
+        lock (gate)
+        {
+            path = a.Paths.FirstOrDefault(p => !cache.Contains(p) && !a.Skipped.Contains(p));
+            gen = generation;
+            if (path == null)
+            {
+                if (ahead == a) ahead = null;
+                return false;
+            }
+        }
+        a.Skipped.Add(path);
+        try
+        {
+            var stamp = Stamp.Of(path);
+            using var photo = PhotoSource.Open(path);
+            var (w, h) = Fit(photo);
+            var size = (long)w * 4 * h;
+            lock (gate)
+            {
+                // the shown photo and the nearer neighbours keep their place in the budget
+                if (cache.SizeOf(Keep()) + size > cache.Budget)
+                {
+                    if (ahead == a) ahead = null;
+                    return false;
+                }
+            }
+            var clock = Stopwatch.StartNew();
+            Store(path, Frame(path, photo, w, h), stamp, size, gen);
+            PerfLog.Prefetched(path, clock.Elapsed.TotalMilliseconds);
+        }
+        catch (Exception e) when (IsDecodeError(e))
+        {
+        }
+        return true;
+    }
+
+    private (int W, int H) Fit(PhotoSource photo)
+    {
+        (int W, int H) b;
+        lock (gate) b = box == default ? (64, 64) : box;
+        return PhotoSource.FitSize(photo.Width, photo.Height, photo.Orientation, b.W, b.H);
+    }
+
+    // decoded into native memory and copied once into the bitmap: a WriteableBitmap would hold two copies
+    private static unsafe PhotoPicture Frame(string path, PhotoSource photo, int w, int h)
+    {
+        var stride = w * 4;
+        var size = (long)stride * h;
+        if (size > int.MaxValue) throw new OutOfMemoryException();
+        var buffer = NativeMemory.Alloc((nuint)size);
+        try
+        {
+            photo.CopyPixels(w, h, (nint)buffer, stride, size);
+            var bitmap = BitmapSource.Create(w, h, 96, 96, photo.IsOpaque ? PixelFormats.Bgr32 : PixelFormats.Pbgra32, null, (nint)buffer, (int)size, stride);
+            bitmap.Freeze();
+            return new PhotoPicture(path, bitmap, photo.Width, photo.Height, photo.Orientation, IsPreview: false);
+        }
+        finally
+        {
+            NativeMemory.Free(buffer);
+        }
+    }
+
+    private void Store(string path, PhotoPicture picture, Stamp stamp, long size, int gen)
+    {
+        int dropped;
+        lock (gate)
+        {
+            if (gen != generation) return;
+            cache.Add(path, new Cached(picture, stamp), size);
+            dropped = cache.Trim(Keep());
+        }
+        if (dropped > 0) Release();
+    }
+
+    // bitmap memory is native and goes back only when the GC finalizes the bitmaps
+    public static void Release() => GC.Collect(2, GCCollectionMode.Forced, blocking: false);
+
+    private List<string> Keep()
+    {
+        var keep = new List<string>();
+        if (ahead != null)
+        {
+            keep.Add(ahead.Current);
+            keep.AddRange(ahead.Paths);
+        }
+        return keep;
     }
 
     private void Post(Request r, PhotoPicture picture)
@@ -115,11 +265,13 @@ internal sealed class PhotoLoader
         });
     }
 
+    private static bool IsDecodeError(Exception e) =>
+        e is COMException or IOException or UnauthorizedAccessException or InvalidDataException or OutOfMemoryException or ArgumentException;
+
     // a small JPEG with an EXIF thumbnail, so the prewarm takes every step a camera photo takes
     private static byte[] SampleJpeg()
     {
-        var pixels = new byte[64 * 4 * 48];
-        var image = BitmapSource.Create(64, 48, 96, 96, PixelFormats.Bgr32, null, pixels, 64 * 4);
+        var image = BitmapSource.Create(64, 48, 96, 96, PixelFormats.Bgr32, null, new byte[64 * 4 * 48], 64 * 4);
         var thumb = BitmapSource.Create(16, 12, 96, 96, PixelFormats.Bgr32, null, new byte[16 * 4 * 12], 16 * 4);
         var meta = new BitmapMetadata("jpg");
         meta.SetQuery("/app1/ifd/{ushort=274}", (ushort)1);
@@ -130,5 +282,22 @@ internal sealed class PhotoLoader
         return file.ToArray();
     }
 
-    private sealed record Request(string? Path, int MaxWidth, int MaxHeight, int Version);
+    // a changed file is decoded again
+    private readonly record struct Stamp(long Length, DateTime Written)
+    {
+        public static Stamp Of(string path)
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? new Stamp(info.Length, info.LastWriteTimeUtc) : default;
+        }
+    }
+
+    private sealed record Cached(PhotoPicture Picture, Stamp Stamp);
+
+    private sealed record Request(string? Path, int Version);
+
+    private sealed record Ahead(string Current, IReadOnlyList<string> Paths)
+    {
+        public HashSet<string> Skipped { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
 }

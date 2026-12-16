@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows.Media;
@@ -35,6 +36,19 @@ internal static class PerfLog
     {
         if (Path == null) return;
         Write($"decode\tfile={System.IO.Path.GetFileName(file)}\tsize={width}x{height}\tdecoded={shownWidth}x{shownHeight}\topen_ms={openMs:F1}\tpreview_ms={previewMs:F1}\tframe_ms={frameMs:F1}");
+    }
+
+    public static void Prefetched(string file, double ms)
+    {
+        if (Path == null) return;
+        Write($"prefetch\tfile={System.IO.Path.GetFileName(file)}\tms={ms:F1}");
+    }
+
+    // from the step in the folder to the full frame on screen
+    public static void Switched(long startedAt, bool cached)
+    {
+        if (Path == null) return;
+        AfterFrame(() => Write($"photo_switch\tms={Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds:F1}\tcached={cached}"));
     }
 
     // the picture is on screen once the second Rendering tick fires
