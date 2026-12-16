@@ -13,7 +13,11 @@
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="-1" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
-    <Grid>
+    <Grid x:Name="Layout">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
         <TextBlock x:Name="EmptyHint"
                    Style="{StaticResource Text.Base}"
                    HorizontalAlignment="Center"

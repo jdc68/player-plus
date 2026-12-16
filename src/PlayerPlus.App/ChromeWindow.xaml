@@ -26,7 +26,7 @@
             <Border x:Name="BottomScrim" Height="190" VerticalAlignment="Bottom" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimBottom}" />
 
             <DockPanel x:Name="TopBar" VerticalAlignment="Top">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <StackPanel x:Name="WindowButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
                     <c:IconButton x:Name="BtnMin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Minimize}" ToolTip="Minimize" />
                     <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
                     <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />
@@ -34,6 +34,17 @@
                 <TextBlock Style="{StaticResource Text.OnScrim}" Margin="20,0,16,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
 <Run x:Name="TitleText" FontWeight="Medium" Text="Player+" /><Run Text="&#x2003;" /><Run x:Name="MetaText" Foreground="{StaticResource Brush.TextOnScrim}" /></TextBlock>
             </DockPanel>
+
+            <ListBox x:Name="Film" Style="{StaticResource PanelList}" ItemContainerStyle="{StaticResource FilmItem}"
+                     VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,54" MaxWidth="660"
+                     ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                     Visibility="Collapsed">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
 
             <Grid x:Name="PhotoBar" VerticalAlignment="Bottom" Margin="12,0,12,12" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
@@ -57,7 +68,7 @@
                     <c:IconButton Icon="{StaticResource Icon.ZoomIn}" ToolTip="Zoom in" />
                     <Border Style="{StaticResource BarSeparator}" />
                     <c:IconButton Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Info}" ToolTip="Info" />
-                    <c:IconButton Icon="{StaticResource Icon.Panel}" ToolTip="Folder panel" />
+                    <c:IconButton x:Name="BtnPanelPhoto" Icon="{StaticResource Icon.Panel}" ToolTip="Folder panel (Tab)" />
                 </StackPanel>
             </Grid>
 
@@ -84,7 +95,7 @@
                         <c:IconButton Icon="{StaticResource Icon.Subtitles}" ToolTip="Subtitles" />
                         <c:IconButton Icon="{StaticResource Icon.AudioTrack}" ToolTip="Audio track" />
                         <c:IconButton Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.AutoNext}" ToolTip="Play next automatically" />
-                        <c:IconButton Icon="{StaticResource Icon.Panel}" ToolTip="Folder panel" />
+                        <c:IconButton x:Name="BtnPanelVideo" Icon="{StaticResource Icon.Panel}" ToolTip="Folder panel (Tab)" />
                         <c:IconButton Icon="{StaticResource Icon.Fullscreen}" ToolTip="Full screen" />
                     </StackPanel>
                 </DockPanel>

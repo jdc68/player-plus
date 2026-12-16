@@ -1,9 +1,14 @@
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
+using PlayerPlus.App.Views;
 using PlayerPlus.Interop;
+using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Formats;
 using PlayerPlus.Core.Instance;
 
@@ -18,6 +23,12 @@ public partial class MainWindow : Window
     private bool prewarming;
     private bool exiting;
     private nint focusBeforePrewarm;
+    private FolderModel? folder;
+    private FolderDrawer? drawer;
+    private string? currentPath;
+    // until settings.json (1.8) it lasts for the session
+    private bool panelShown = true;
+    private bool syncQueued;
 
     public MainWindow()
     {
@@ -44,7 +55,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (files.Count > 0) ShowContent(files[0], files.Count);
+        if (files.Count > 0) ShowFile(files[0], fromPanel: false);
 
         if (prewarming) EndPrewarm();
         if (!placed) Center();
@@ -52,6 +63,21 @@ public partial class MainWindow : Window
         if (!IsVisible) Show();
         Activate();
         PerfLog.Shown(request);
+    }
+
+    internal void TogglePanel()
+    {
+        panelShown = !panelShown;
+        SyncPanels();
+    }
+
+    // the overlay stays off the drawer, which lives in this window
+    internal User32.RECT OverlayRect()
+    {
+        var r = User32.ClientScreenRect(Hwnd);
+        if (drawer is not { Visibility: Visibility.Visible }) return r;
+        var width = (int)Math.Round(FolderDrawer.DrawerWidth * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        return r with { Right = r.Right - width };
     }
 
     internal void Exit()
@@ -109,16 +135,26 @@ public partial class MainWindow : Window
     private void CreateChrome()
     {
         chrome = new ChromeWindow(this) { Owner = this };
-        chrome.Apply(state);
+        chrome.FilmBinder.Activated += e => ShowFile(e.Path, fromPanel: true);
+        SyncPanels();
         if (prewarming)
         {
             chrome.Cloak(true);
+            PrewarmPanels();
             chrome.ContentRendered += HideAfterPrewarm;
         }
         if (IsVisible) chrome.Follow(true);
     }
 
-    private void ShowContent(string path, int count)
+    private void ShowFile(string path, bool fromPanel)
+    {
+        currentPath = path;
+        OpenFolder(path, fromPanel);
+        ShowContent(path);
+        SyncPanels();
+    }
+
+    private void ShowContent(string path)
     {
         Title = $"{Path.GetFileName(path)} — Player+";
         // anything that isn't a photo is left to mpv
@@ -129,8 +165,151 @@ public partial class MainWindow : Window
 
         if (chrome != null && state.Mode != ChromeMode.Empty && state.Mode != mode)
             chrome.ShowToast(mode == ChromeMode.Photo ? "Photo view" : "Media view");
-        state = new ChromeState(mode, Path.GetFileName(path), Path.GetDirectoryName(path) ?? "", 1, count);
+        state = new ChromeState(mode, Path.GetFileName(path), Path.GetDirectoryName(path) ?? "", 0, 0);
+    }
+
+    // the kind chip follows the opened file, a step inside the panel keeps it
+    private void OpenFolder(string path, bool fromPanel)
+    {
+        var kind = MediaFormats.KindOf(path);
+        MediaKind? filter = MediaFormats.IsPlayable(kind) ? kind : null;
+        var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (folder != null && string.Equals(folder.Folder, dir, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!fromPanel) folder.Filter = filter;
+            return;
+        }
+
+        if (fromPanel && folder != null) filter = folder.Filter;
+        folder?.Dispose();
+        folder = null;
+        if (dir == null) return;
+
+        var model = new FolderModel(dir, context: SynchronizationContext.Current) { Filter = filter };
+        // batches arrive at Normal priority, ahead of rendering; one sync after the frame is enough
+        model.Changed += (_, _) =>
+        {
+            if (model != folder || syncQueued) return;
+            syncQueued = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                syncQueued = false;
+                if (model == folder) SyncPanels();
+            });
+        };
+        folder = model;
+        // the file goes on screen first, the folder after it
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => LoadFolder(model));
+    }
+
+    private static async void LoadFolder(FolderModel model)
+    {
+        try
+        {
+            await model.LoadAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            // gone or locked folder: the file still shows, the panel stays empty
+        }
+    }
+
+    private void SyncPanels()
+    {
+        if (folder is { } f && currentPath != null)
+            state = state with { Position = f.IndexOf(currentPath) + 1, Count = f.Items.Count };
         chrome?.Apply(state);
+
+        var showDrawer = panelShown && folder != null && state.Mode == ChromeMode.Video;
+        if (showDrawer) EnsureDrawer();
+        if (drawer != null)
+        {
+            drawer.Visibility = showDrawer ? Visibility.Visible : Visibility.Collapsed;
+            if (showDrawer)
+            {
+                drawer.Show(folder!);
+                drawer.Binder.SetCurrent(currentPath!);
+            }
+        }
+
+        if (chrome == null) return;
+        var showFilm = panelShown && folder != null && state.Mode == ChromeMode.Photo;
+        chrome.SetPanel(showFilm, showDrawer, panelShown);
+        if (showFilm)
+        {
+            chrome.FilmBinder.SetItems(folder!.Items);
+            chrome.FilmBinder.SetCurrent(currentPath!);
+        }
+    }
+
+    private FolderDrawer EnsureDrawer()
+    {
+        if (drawer != null) return drawer;
+        drawer = new FolderDrawer(this);
+        Grid.SetColumn(drawer, 1);
+        Layout.Children.Add(drawer);
+        drawer.Binder.Activated += e => ShowFile(e.Path, fromPanel: true);
+        return drawer;
+    }
+
+    // the first panel build costs 15-30 ms of JIT and templates; the prewarm pays it hidden
+    private static readonly FolderEntry[] PrewarmEntries =
+        [new(@"C:\prewarm.jpg", MediaKind.Photo), new(@"C:\prewarm.mp4", MediaKind.Video)];
+
+    private void PrewarmPanels()
+    {
+        EnsureDrawer().Visibility = Visibility.Visible;
+        drawer!.Binder.SetItems(PrewarmEntries);
+        if (chrome == null) return;
+        chrome.SetPanel(film: true, drawer: true, active: true);
+        chrome.FilmBinder.SetItems(PrewarmEntries);
+    }
+
+    private void Step(int step)
+    {
+        if (folder is not { Items: { Count: > 0 } items } || currentPath == null) return;
+        var i = folder.IndexOf(currentPath);
+        var next = i < 0 ? (step > 0 ? 0 : items.Count - 1) : i + step;
+        if (next >= 0 && next < items.Count) ShowFile(items[next].Path, fromPanel: true);
+    }
+
+    private async void StepFolder(int step)
+    {
+        if (folder == null) return;
+        var filter = folder.Filter;
+        var from = folder.Folder;
+        var first = await Task.Run(() => FirstFileNextTo(from, step, filter));
+        if (first != null && folder?.Folder == from) ShowFile(first, fromPanel: true);
+    }
+
+    private static string? FirstFileNextTo(string folder, int step, MediaKind? filter)
+    {
+        if (MediaFolder.Sibling(folder, step) is not { } next) return null;
+        var files = MediaFolder.Scan(next).ToList();
+        var pick = files.Where(e => filter == null || e.Kind == filter).Select(e => e.Path).ToList();
+        if (pick.Count == 0) pick = files.Select(e => e.Path).ToList();
+        pick.Sort(MediaFolder.NameOrder);
+        return pick.FirstOrDefault();
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Tab:
+                TogglePanel();
+                e.Handled = true;
+                break;
+            case Key.PageDown or Key.PageUp:
+                var step = e.Key == Key.PageDown ? 1 : -1;
+                if (Keyboard.Modifiers == ModifierKeys.Control)
+                    StepFolder(step);
+                else
+                    Step(step);
+                e.Handled = true;
+                break;
+        }
+        base.OnPreviewKeyDown(e);
     }
 
     // the first activated Show costs ~80 ms more than later ones, so pay it hidden by DWM cloak
@@ -142,6 +321,7 @@ public partial class MainWindow : Window
         focusBeforePrewarm = User32.GetForegroundWindow();
         Dwmapi.Cloak(new WindowInteropHelper(this).EnsureHandle(), true);
         Show();
+        PrewarmPanels();
     }
 
     private void HideAfterPrewarm(object? sender, EventArgs e)
@@ -150,6 +330,7 @@ public partial class MainWindow : Window
         if (!prewarming) return;
         Hide();
         EndPrewarm();
+        SyncPanels();
         if (focusBeforePrewarm != 0) User32.SetForegroundWindow(focusBeforePrewarm);
     }
 

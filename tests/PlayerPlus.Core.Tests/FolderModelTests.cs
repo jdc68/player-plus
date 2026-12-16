@@ -41,6 +41,21 @@ public sealed class FolderModelTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    public async Task Name_filter_works_with_the_kind_filter()
+    {
+        Touch("Beach 1.jpg", "beach.mp4", "city.jpg", "BEACH 2.png");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        model.NameFilter = "beach";
+        Assert.Equal(["Beach 1.jpg", "BEACH 2.png", "beach.mp4"], Names(model));
+        model.Filter = MediaKind.Photo;
+        Assert.Equal(["Beach 1.jpg", "BEACH 2.png"], Names(model));
+        model.NameFilter = "";
+        Assert.Equal(["Beach 1.jpg", "BEACH 2.png", "city.jpg"], Names(model));
+    }
+
+    [Fact]
     public async Task Hidden_files_are_skipped()
     {
         Touch("a.jpg", "b.jpg");

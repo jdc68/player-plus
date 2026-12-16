@@ -16,6 +16,7 @@ public sealed class FolderModel : IDisposable
     private FolderEntry[] all = [];
     private volatile FolderEntry[] items = [];
     private MediaKind? filter;
+    private string nameFilter = "";
     private FileSystemWatcher? watcher;
     private bool loaded;
     private bool disposed;
@@ -48,6 +49,22 @@ public sealed class FolderModel : IDisposable
             {
                 if (filter == value) return;
                 filter = value;
+                items = Filtered();
+            }
+            Raise();
+        }
+    }
+
+    // part of the name, any case; empty shows all
+    public string NameFilter
+    {
+        get => nameFilter;
+        set
+        {
+            lock (gate)
+            {
+                if (nameFilter == value) return;
+                nameFilter = value;
                 items = Filtered();
             }
             Raise();
@@ -231,7 +248,14 @@ public sealed class FolderModel : IDisposable
 
     private static int ByPath(FolderEntry a, FolderEntry b) => MediaFolder.NameOrder(a.Path, b.Path);
 
-    private FolderEntry[] Filtered() => filter is { } kind ? Array.FindAll(all, e => e.Kind == kind) : all;
+    private FolderEntry[] Filtered()
+    {
+        if (filter == null && nameFilter.Length == 0) return all;
+        var kind = filter;
+        var text = nameFilter;
+        return Array.FindAll(all, e =>
+            (kind == null || e.Kind == kind) && e.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
 
     private void Raise()
     {

@@ -1,9 +1,11 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using PlayerPlus.App.Panels;
 using PlayerPlus.Interop;
 
 namespace PlayerPlus.App;
@@ -23,6 +25,7 @@ public partial class ChromeWindow : Window
     private const double Corner = 16;
     private const double CaptionHeight = 48;
     private const double CornerRadius = 8;
+    private const double FilmItemWidth = 60;
 
     private readonly MainWindow main;
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -30,6 +33,7 @@ public partial class ChromeWindow : Window
     private readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private nint hwnd;
     private bool prewarmCloaked;
+    private bool drawerShown;
     private Point lastMouse = new(double.NaN, double.NaN);
     private bool chromeShown;
     private ChromeMode mode;
@@ -55,6 +59,13 @@ public partial class ChromeWindow : Window
         BtnMax.Click += (_, _) => ToggleMaximize();
         BtnClose.Click += (_, _) => main.Close();
         main.StateChanged += (_, _) => OnMainStateChanged();
+        BtnPanelPhoto.Click += (_, _) => main.TogglePanel();
+        BtnPanelVideo.Click += (_, _) => main.TogglePanel();
+        FilmBinder = new PanelBinder(Film, FilmItemWidth);
+        Film.PreviewMouseWheel += OnFilmWheel;
+        Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
+        // keys always go to the main window
+        Root.PreviewGotKeyboardFocus += (_, e) => e.Handled = true;
         Chrome.Opacity = 0;
     }
 
@@ -67,10 +78,23 @@ public partial class ChromeWindow : Window
         BottomScrim.Visibility = mode == ChromeMode.Empty ? Visibility.Hidden : Visibility.Visible;
         TitleText.Text = state.Title;
         MetaText.Text = state.Meta;
-        CounterText.Text = $"{state.Position} / {state.Count}";
+        CounterText.Text = state.Count > 0 ? $"{(state.Position > 0 ? state.Position.ToString() : "–")} / {state.Count}" : "";
     }
 
+    internal PanelBinder FilmBinder { get; }
+
     internal void ShowToast(string text) => ToastHost.Show(text);
+
+    // the drawer lives in the main window, the overlay then covers only the content beside it
+    internal void SetPanel(bool film, bool drawer, bool active)
+    {
+        Film.Visibility = film ? Visibility.Visible : Visibility.Collapsed;
+        drawerShown = drawer;
+        WindowButtons.Visibility = drawer ? Visibility.Collapsed : Visibility.Visible;
+        BtnPanelPhoto.IsActive = active;
+        BtnPanelVideo.IsActive = active;
+        Sync();
+    }
 
     internal void Follow(bool visible)
     {
@@ -113,7 +137,7 @@ public partial class ChromeWindow : Window
     internal void Sync()
     {
         if (hwnd == 0 || main.Hwnd == 0 || User32.IsIconic(main.Hwnd)) return;
-        var r = User32.ClientScreenRect(main.Hwnd);
+        var r = main.OverlayRect();
         User32.SetWindowPos(hwnd, 0, r.Left, r.Top, r.Width, r.Height,
             User32.SWP_NOACTIVATE | User32.SWP_NOZORDER | User32.SWP_NOOWNERZORDER);
     }
@@ -137,7 +161,7 @@ public partial class ChromeWindow : Window
         if (mode == ChromeMode.Video && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }
 
-    private bool IsOverControls() => TopBar.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver;
+    private bool IsOverControls() => TopBar.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver;
 
     private void ToggleMaximize() =>
         main.WindowState = main.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
@@ -207,8 +231,9 @@ public partial class ChromeWindow : Window
     {
         if (main.WindowState == WindowState.Maximized) return 0;
         double w = Root.ActualWidth, h = Root.ActualHeight;
-        bool l = p.X < Edge, r = p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
-        bool lc = p.X < Corner, rc = p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;
+        // with the drawer open the right side is inside the window
+        bool l = p.X < Edge, r = !drawerShown && p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
+        bool lc = p.X < Corner, rc = !drawerShown && p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;
         if ((t && lc) || (l && tc)) return 4;
         if ((t && rc) || (r && tc)) return 5;
         if ((b && lc) || (l && bc)) return 7;
@@ -218,5 +243,32 @@ public partial class ChromeWindow : Window
         if (t) return 3;
         return b ? 6 : 0;
     }
+    // ListBox would focus the item and pull the keyboard away from the main window
+    private void OnFilmMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(Film, (DependencyObject)e.OriginalSource) is not ListBoxItem item) return;
+        e.Handled = true;
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            item.IsSelected = !item.IsSelected;
+        }
+        else if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 && Film.SelectedIndex >= 0)
+        {
+            int from = Film.SelectedIndex, to = Film.ItemContainerGenerator.IndexFromContainer(item);
+            for (var i = Math.Min(from, to); i <= Math.Max(from, to); i++) Film.SelectedItems.Add(Film.Items[i]);
+        }
+        else
+        {
+            Film.SelectedItem = item.DataContext;
+        }
+    }
+
+    private void OnFilmWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (VisualTreeHelper.GetChildrenCount(Film) == 0 || VisualTreeHelper.GetChild(Film, 0) is not ScrollViewer viewer) return;
+        viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset - e.Delta / 120.0 * FilmItemWidth * 3);
+        e.Handled = true;
+    }
+
     private void OnExitClick(object sender, RoutedEventArgs e) => main.Exit();
 }

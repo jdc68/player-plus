@@ -6,7 +6,7 @@ namespace PlayerPlus.Core.Folders;
 
 public sealed record FolderEntry(string Path, MediaKind Kind)
 {
-    public string Name => System.IO.Path.GetFileName(Path);
+    public string Name { get; } = System.IO.Path.GetFileName(Path);
 }
 
 public static class MediaFolder

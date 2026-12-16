@@ -1,0 +1,41 @@
+<UserControl x:Class="PlayerPlus.App.Views.FolderDrawer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:PlayerPlus.App.Controls"
+             Width="300"
+             FontFamily="{StaticResource Font.UI}"
+             FontSize="13"
+             Foreground="{StaticResource Brush.Text}">
+    <Border Background="{StaticResource Brush.Panel}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1,0,0,0">
+        <DockPanel>
+            <Grid x:Name="Header" DockPanel.Dock="Top" Background="Transparent">
+                <StackPanel Margin="18,18,0,12">
+                    <TextBlock x:Name="FolderName" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="FolderPath" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel x:Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <c:IconButton x:Name="BtnMin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Minimize}" ToolTip="Minimize" />
+                    <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
+                    <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />
+                </StackPanel>
+            </Grid>
+            <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Brush.Line}" />
+            <DockPanel DockPanel.Dock="Top" Margin="18,10,18,8">
+                <TextBlock x:Name="CountText" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="ChipAll" Style="{StaticResource Chip}" GroupName="Kind" Content="All" />
+                    <RadioButton x:Name="ChipPhoto" Style="{StaticResource Chip}" GroupName="Kind" Content="Photo" />
+                    <RadioButton x:Name="ChipVideo" Style="{StaticResource Chip}" GroupName="Kind" Content="Video" />
+                    <RadioButton x:Name="ChipAudio" Style="{StaticResource Chip}" GroupName="Kind" Content="Audio" />
+                </StackPanel>
+            </DockPanel>
+            <DockPanel x:Name="FilterRow" DockPanel.Dock="Top" Margin="18,0,10,6" Visibility="Collapsed">
+                <c:IconButton x:Name="BtnClearFilter" DockPanel.Dock="Right" Style="{StaticResource IconButton.Muted}" Width="24" Height="24" IconSize="12"
+                              Icon="{StaticResource Icon.Close}" ToolTip="Clear filter (Esc)" />
+                <TextBlock FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+<Run Text="Filter" Foreground="{StaticResource Brush.TextFaint}" /><Run Text=" " /><Run x:Name="FilterText" /></TextBlock>
+            </DockPanel>
+            <ListBox x:Name="List" Style="{StaticResource PanelList}" ItemContainerStyle="{StaticResource DrawerItem}" />
+        </DockPanel>
+    </Border>
+</UserControl>
