@@ -155,10 +155,31 @@ public partial class MainWindow : Window
 
     private void Center()
     {
-        var area = SystemParameters.WorkArea;
         WindowStartupLocation = WindowStartupLocation.Manual;
+        placed = true;
+        if (TestScreen() is { } at)
+        {
+            CenterOnScreenAt(at.X, at.Y);
+            return;
+        }
+        var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - Width) / 2;
         Top = area.Top + (area.Height - Height) / 2;
-        placed = true;
+    }
+
+    // test scripts keep their windows on a screen the user is not working on
+    private static (int X, int Y)? TestScreen()
+    {
+        var parts = Environment.GetEnvironmentVariable("PLAYERPLUS_TEST_SCREEN")?.Split(',');
+        return parts is [var x, var y] && int.TryParse(x, out var px) && int.TryParse(y, out var py) ? (px, py) : null;
+    }
+
+    private void CenterOnScreenAt(int x, int y)
+    {
+        var hwnd = new WindowInteropHelper(this).EnsureHandle();
+        var area = User32.WorkAreaAt(x, y);
+        User32.GetWindowRect(hwnd, out var r);
+        User32.SetWindowPos(hwnd, 0, area.Left + (area.Width - r.Width) / 2, area.Top + (area.Height - r.Height) / 2, 0, 0,
+            User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
     }
 }

@@ -16,6 +16,7 @@ public static partial class User32
     public const int WS_VISIBLE = 0x10000000;
     public const int WS_CLIPCHILDREN = 0x02000000;
     public const int WS_CLIPSIBLINGS = 0x04000000;
+    public const uint SWP_NOSIZE = 0x0001;
     public const uint SWP_NOZORDER = 0x0004;
     public const uint SWP_NOACTIVATE = 0x0010;
     public const uint SWP_NOOWNERZORDER = 0x0200;
@@ -146,6 +147,20 @@ public static partial class User32
     [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetMonitorInfo(nint monitor, ref MONITORINFO info);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint MonitorFromPoint(POINT point, uint flags);
+
+    public static RECT WorkAreaAt(int x, int y)
+    {
+        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        GetMonitorInfo(MonitorFromPoint(new POINT { X = x, Y = y }, MONITOR_DEFAULTTONEAREST), ref info);
+        return info.Work;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetWindowRect(nint hwnd, out RECT rect);
 
     public static RECT ClientScreenRect(nint hwnd)
     {

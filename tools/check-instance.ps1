@@ -9,6 +9,7 @@ $app = Join-Path (Resolve-Path $Bin) 'PlayerPlus.App.exe'
 $log = Join-Path $env:TEMP "playerplus-check-$PID.log"
 $env:PLAYERPLUS_PROFILE = "check$PID"
 $env:PLAYERPLUS_PERF_LOG = $log
+. "$PSScriptRoot\test-screen.ps1"
 $results = [System.Collections.Generic.List[string]]::new()
 $dash = [char]0x2014
 Add-Type -Namespace Check -Name User32 -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
