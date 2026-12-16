@@ -2,14 +2,21 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
-    <AssemblyName>PlayerPlus</AssemblyName>
+    <AssemblyName>PlayerPlus.App</AssemblyName>
     <RootNamespace>PlayerPlus.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>PlayerPlus.App.Program</StartupObject>
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PlayerPlus.Core\PlayerPlus.Core.csproj" />
     <ProjectReference Include="..\PlayerPlus.Imaging\PlayerPlus.Imaging.csproj" />
     <ProjectReference Include="..\PlayerPlus.Interop\PlayerPlus.Interop.csproj" />
     <ProjectReference Include="..\PlayerPlus.Media\PlayerPlus.Media.csproj" />
   </ItemGroup>
+  <Import Project="..\PlayerPlus.Client\PlayerPlus.Client.targets" />
 </Project>

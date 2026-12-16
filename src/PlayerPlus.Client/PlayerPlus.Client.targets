@@ -1,0 +1,34 @@
+<Project>
+  <!-- builds the native PlayerPlus.exe with MSVC; pass -p:VcVars=<path to vcvars64.bat> to pick a toolset -->
+  <PropertyGroup>
+    <ClientSource>$(MSBuildThisFileDirectory)client.c</ClientSource>
+    <ClientObjDir>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)client\</ClientObjDir>
+    <ClientExe>$(ClientObjDir)PlayerPlus.exe</ClientExe>
+    <VsWhere>$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe</VsWhere>
+  </PropertyGroup>
+
+  <Target Name="FindMsvc" Condition="'$(VcVars)' == ''">
+    <Exec Condition="Exists('$(VsWhere)')" Command="&quot;$(VsWhere)&quot; -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="MsvcRoot" />
+    </Exec>
+    <PropertyGroup>
+      <VcVars Condition="'$(MsvcRoot)' != '' and Exists('$(MsvcRoot)\VC\Auxiliary\Build\vcvars64.bat')">$(MsvcRoot)\VC\Auxiliary\Build\vcvars64.bat</VcVars>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="BuildClient" BeforeTargets="CopyFilesToOutputDirectory" DependsOnTargets="FindMsvc" Inputs="$(ClientSource);$(MSBuildThisFileFullPath)" Outputs="$(ClientExe)">
+    <Warning Condition="'$(VcVars)' == ''" Text="MSVC (C++ build tools) not found: PlayerPlus.exe is not built, start PlayerPlus.App.exe directly" />
+    <MakeDir Condition="'$(VcVars)' != ''" Directories="$(ClientObjDir)" />
+    <Exec Condition="'$(VcVars)' != ''" Command="call &quot;$(VcVars)&quot; &gt;nul &amp;&amp; cl /nologo /O1 /W4 /WX /MT /DUNICODE /D_UNICODE /Fo&quot;$(ClientObjDir)client.obj&quot; /Fe&quot;$(ClientExe)&quot; &quot;$(ClientSource)&quot; /link /SUBSYSTEM:WINDOWS user32.lib shell32.lib" />
+  </Target>
+
+  <Target Name="CopyClient" AfterTargets="CopyFilesToOutputDirectory" Condition="Exists('$(ClientExe)')">
+    <Copy SourceFiles="$(ClientExe)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishClient" AfterTargets="ComputeResolvedFilesToPublishList" Condition="Exists('$(ClientExe)')">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(ClientExe)" RelativePath="PlayerPlus.exe" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -6,4 +6,13 @@
         Height="680"
         WindowStartupLocation="CenterScreen"
         Background="#0B0B0F">
+    <TextBlock x:Name="Placeholder"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               TextAlignment="Center"
+               TextWrapping="Wrap"
+               Margin="48"
+               FontSize="14"
+               Foreground="#8A8A93"
+               Text="Drop a file or open one from Explorer" />
 </Window>

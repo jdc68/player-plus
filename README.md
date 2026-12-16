@@ -6,13 +6,16 @@ A fast, minimal media player for Windows 11: photos, video and music in one wind
 
 ## Build
 
-Needs the .NET 10 SDK on Windows 11.
+Needs the .NET 10 SDK on Windows 11, and the MSVC C++ build tools (Visual Studio or Build Tools, "Desktop development with C++") for the small native `PlayerPlus.exe` launcher. Without MSVC the build warns and you start `PlayerPlus.App.exe` directly.
 
 ```powershell
 ./tools/get-libmpv.ps1   # downloads libmpv into deps/ and checks its SHA256
 dotnet build PlayerPlus.slnx
 dotnet test PlayerPlus.slnx
+./tools/check-instance.ps1 -Files <photo>, <video>   # single instance and hand-off, after a Release build
 ```
+
+`PlayerPlus.exe` is what shortcuts and file associations point at: it passes the files to a running Player+ over a named pipe, or starts `PlayerPlus.App.exe`. Set `PLAYERPLUS_PROFILE` to run a separate instance with its own settings.
 
 ## Idea
 
