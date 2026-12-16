@@ -20,6 +20,7 @@ internal sealed record ChromeState(ChromeMode Mode, string Title, string Meta, i
 public partial class ChromeWindow : Window
 {
     private const double Edge = 6;
+    private const double Corner = 16;
     private const double CaptionHeight = 48;
     private const double CornerRadius = 8;
 
@@ -42,6 +43,7 @@ public partial class ChromeWindow : Window
         };
         idle.Tick += (_, _) => HideChrome();
         Root.MouseMove += OnMouseMove;
+        Root.PreviewMouseLeftButtonDown += OnPreviewMouseDown;
         Root.MouseLeftButtonDown += OnMouseDown;
         Root.PreviewMouseDown += (_, _) => { if (!main.IsActive) main.Activate(); };
         Root.SizeChanged += (_, _) => UpdateClip();
@@ -144,18 +146,22 @@ public partial class ChromeWindow : Window
             5 or 7 => Cursors.SizeNESW,
             _ => null,
         };
+        // the edge wins over the window buttons, as in Windows
+        Root.ForceCursor = Root.Cursor != null;
+    }
+
+    private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var edge = EdgeAt(e.GetPosition(Root));
+        if (edge == 0) return;
+        User32.ReleaseCapture();
+        User32.SendMessage(main.Hwnd, User32.WM_SYSCOMMAND, User32.SC_SIZE + edge, 0);
+        e.Handled = true;
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
-        var p = e.GetPosition(Root);
-        var edge = EdgeAt(p);
-        if (edge != 0)
-        {
-            User32.ReleaseCapture();
-            User32.SendMessage(main.Hwnd, User32.WM_SYSCOMMAND, User32.SC_SIZE + edge, 0);
-        }
-        else if (p.Y < CaptionHeight)
+        if (e.GetPosition(Root).Y < CaptionHeight)
         {
             if (e.ClickCount == 2)
             {
@@ -170,24 +176,21 @@ public partial class ChromeWindow : Window
         e.Handled = true;
     }
 
-    // WMSZ_* codes for SC_SIZE
+    // WMSZ_* codes for SC_SIZE; corners reach a bit along each side
     private int EdgeAt(Point p)
     {
         if (main.WindowState == WindowState.Maximized) return 0;
-        bool l = p.X < Edge, r = p.X > Root.ActualWidth - Edge, t = p.Y < Edge, b = p.Y > Root.ActualHeight - Edge;
-        return (l, r, t, b) switch
-        {
-            (true, _, true, _) => 4,
-            (_, true, true, _) => 5,
-            (true, _, _, true) => 7,
-            (_, true, _, true) => 8,
-            (true, _, _, _) => 1,
-            (_, true, _, _) => 2,
-            (_, _, true, _) => 3,
-            (_, _, _, true) => 6,
-            _ => 0,
-        };
+        double w = Root.ActualWidth, h = Root.ActualHeight;
+        bool l = p.X < Edge, r = p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
+        bool lc = p.X < Corner, rc = p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;
+        if ((t && lc) || (l && tc)) return 4;
+        if ((t && rc) || (r && tc)) return 5;
+        if ((b && lc) || (l && bc)) return 7;
+        if ((b && rc) || (r && bc)) return 8;
+        if (l) return 1;
+        if (r) return 2;
+        if (t) return 3;
+        return b ? 6 : 0;
     }
-
     private void OnExitClick(object sender, RoutedEventArgs e) => main.Exit();
 }
