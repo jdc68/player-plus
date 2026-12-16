@@ -4,18 +4,13 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using PlayerPlus.Interop;
+using PlayerPlus.Core.Formats;
 using PlayerPlus.Core.Instance;
 
 namespace PlayerPlus.App;
 
 public partial class MainWindow : Window
 {
-    // until the format table of 1.4
-    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif", ".jxl", ".ico",
-    };
-
     private ChromeWindow? chrome;
     private ChromeState state = new(ChromeMode.Empty, "Player+", "", 0, 0);
     private WindowState shownState;
@@ -126,7 +121,8 @@ public partial class MainWindow : Window
     private void ShowContent(string path, int count)
     {
         Title = $"{Path.GetFileName(path)} — Player+";
-        var mode = ImageExtensions.Contains(Path.GetExtension(path)) ? ChromeMode.Photo : ChromeMode.Video;
+        // anything that isn't a photo is left to mpv
+        var mode = MediaFormats.KindOf(path) == MediaKind.Photo ? ChromeMode.Photo : ChromeMode.Video;
         EmptyHint.Visibility = Visibility.Collapsed;
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
