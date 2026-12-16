@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\PlayerPlus.Interop\PlayerPlus.Interop.csproj" />
+  </ItemGroup>
+</Project>

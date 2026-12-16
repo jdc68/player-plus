@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PlayerPlus</AssemblyName>
+    <RootNamespace>PlayerPlus.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PlayerPlus.Core\PlayerPlus.Core.csproj" />
+    <ProjectReference Include="..\PlayerPlus.Imaging\PlayerPlus.Imaging.csproj" />
+    <ProjectReference Include="..\PlayerPlus.Interop\PlayerPlus.Interop.csproj" />
+    <ProjectReference Include="..\PlayerPlus.Media\PlayerPlus.Media.csproj" />
+  </ItemGroup>
+</Project>
