@@ -417,7 +417,7 @@ tests/
 ### Этап 0. Макеты и spikes
 | ID | Задача | Зависит | Готово, когда |
 |---|---|---|---|
-| [ ] 0.1 | Каркас решения: `PlayerPlus.sln`, `Directory.Build.props` (.NET 10, `net10.0-windows`), проекты App / Core / Media / Imaging / Interop и Core.Tests, `.gitignore`, `.editorconfig` | — | `dotnet build` и `dotnet test` проходят, пустое окно открывается |
+| [x] 0.1 `7a9b28e` | Каркас решения: `PlayerPlus.slnx`, `global.json` (SDK 10), `Directory.Build.props` (`net10.0-windows10.0.22621.0`), проекты App / Core / Media / Imaging / Interop и Core.Tests, `.gitignore`, `.editorconfig` | — | `dotnet build` и `dotnet test` проходят, пустое окно открывается |
 | [~] 0.2 | Статичные макеты трёх направлений (Glass, Mono, Studio): фото с панелью, видео с контролами, аудиокарточка. **Макеты готовы**: `design/mockups/index.html` (скриншоты — `design/mockups/screens/`), ждут выбора | — | Ты выбрал одно; цвета, шрифт и набор иконок записаны в 2.4 |
 | [ ] 0.3 | Выбор GPL-сборки libmpv без `nonfree`; скрипт `tools/get-libmpv.ps1` скачивает её и проверяет SHA256 (DLL не в git) | 0.1 | Скрипт работает; размер DLL и время загрузки записаны здесь |
 | [ ] 0.4 | Spike airspace: mpv в `HwndHost` (`wid`, gpu-next, d3d11, hwdec) + owned layered overlay с кнопкой и слайдером; размытие под overlay | 0.1, 0.3 | Overlay следует за окном при move / resize / fullscreen / minimize без мерцания, ввод работает; решение (или запасной вариант) записано в 4.3 |
