@@ -2,7 +2,17 @@
 
 A fast, minimal media player for Windows 11: photos, video and music in one window, with the rest of the folder one click away. A companion to [Explorer+](https://github.com/jdc68/explorer-plus).
 
-**Status:** planning. There is no code yet. [PLAN.md](PLAN.md) holds the design, decisions and the task breakdown (in Russian).
+**Status:** early work. [PLAN.md](PLAN.md) holds the design, decisions and the task breakdown (in Russian).
+
+## Build
+
+Needs the .NET 10 SDK on Windows 11.
+
+```powershell
+./tools/get-libmpv.ps1   # downloads libmpv into deps/ and checks its SHA256
+dotnet build PlayerPlus.slnx
+dotnet test PlayerPlus.slnx
+```
 
 ## Idea
 

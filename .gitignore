@@ -10,3 +10,4 @@ TestResults/
 *.suo
 *.binlog
 logs/
+deps/
