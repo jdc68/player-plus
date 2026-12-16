@@ -158,6 +158,26 @@ public static partial class User32
     [LibraryImport("user32.dll")]
     private static partial nint MonitorFromPoint(POINT point, uint flags);
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static unsafe partial bool EnumDisplayMonitors(nint dc, nint clip, delegate* unmanaged<nint, nint, RECT*, nint, int> callback, nint data);
+
+    // the biggest monitor in pixels, so a photo decoded once stays sharp on any screen
+    public static unsafe (int Width, int Height) LargestMonitor()
+    {
+        (int W, int H) best = (0, 0);
+        EnumDisplayMonitors(0, 0, &OnMonitor, (nint)(&best));
+        return best.W > 0 ? best : (1920, 1080);
+    }
+
+    [UnmanagedCallersOnly]
+    private static unsafe int OnMonitor(nint monitor, nint dc, RECT* rect, nint data)
+    {
+        var best = ((int W, int H)*)data;
+        if ((long)rect->Width * rect->Height > (long)best->W * best->H) *best = (rect->Width, rect->Height);
+        return 1;
+    }
+
     public static RECT WorkAreaAt(int x, int y)
     {
         var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };

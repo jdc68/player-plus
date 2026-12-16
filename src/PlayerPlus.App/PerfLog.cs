@@ -15,26 +15,44 @@ internal static class PerfLog
     public static void Received(OpenRequest request)
     {
         if (Path == null || request.ClientStartedAt == 0) return;
-        Write($"received\tclient_to_server_ms={SinceClient(request):F1}\tfiles={request.Files.Count}");
+        Write($"received\tclient_to_server_ms={SinceClient(request.ClientStartedAt):F1}\tfiles={request.Files.Count}");
     }
 
-    // the frame is on screen once the second Rendering tick after Show fires
     public static void Shown(OpenRequest request)
     {
         if (Path == null || request.ClientStartedAt == 0) return;
+        AfterFrame(() => Write($"shown\tclient_to_visible_ms={SinceClient(request.ClientStartedAt):F1}"));
+    }
+
+    // the first photo picture after an open request: the preview or the frame
+    public static void PhotoShown(long clientStartedAt, bool preview)
+    {
+        if (Path == null || clientStartedAt == 0) return;
+        AfterFrame(() => Write($"photo_{(preview ? "preview" : "frame")}\tclient_to_visible_ms={SinceClient(clientStartedAt):F1}"));
+    }
+
+    public static void Decoded(string file, int width, int height, int shownWidth, int shownHeight, double openMs, double previewMs, double frameMs)
+    {
+        if (Path == null) return;
+        Write($"decode\tfile={System.IO.Path.GetFileName(file)}\tsize={width}x{height}\tdecoded={shownWidth}x{shownHeight}\topen_ms={openMs:F1}\tpreview_ms={previewMs:F1}\tframe_ms={frameMs:F1}");
+    }
+
+    // the picture is on screen once the second Rendering tick fires
+    private static void AfterFrame(Action log)
+    {
         var ticks = 0;
         EventHandler? onRendering = null;
         onRendering = (_, _) =>
         {
             if (++ticks < 2) return;
             CompositionTarget.Rendering -= onRendering;
-            Write($"shown\tclient_to_visible_ms={SinceClient(request):F1}");
+            log();
         };
         CompositionTarget.Rendering += onRendering;
     }
 
-    private static double SinceClient(OpenRequest request) =>
-        (DateTime.UtcNow.ToFileTimeUtc() - request.ClientStartedAt) / 10_000.0;
+    private static double SinceClient(long clientStartedAt) =>
+        (DateTime.UtcNow.ToFileTimeUtc() - clientStartedAt) / 10_000.0;
 
     private static void Write(FormattableString line)
     {

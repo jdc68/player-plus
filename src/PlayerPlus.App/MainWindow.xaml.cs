@@ -32,11 +32,16 @@ public partial class MainWindow : Window
     private Window? modal;
     private bool syncQueued;
     private bool openFirstFile;
+    private readonly PhotoLoader photos;
+    private long photoClock;
 
     public MainWindow()
     {
         InitializeComponent();
         AcceptDrops(this);
+        photos = new PhotoLoader(Dispatcher);
+        photos.Loaded += OnPhoto;
+        photos.Failed += OnPhotoFailed;
         IsVisibleChanged += (_, _) => chrome?.Follow(IsVisible);
         ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, CreateChrome);
     }
@@ -54,6 +59,7 @@ public partial class MainWindow : Window
         }
 
         var files = request.Files;
+        photoClock = request.ClientStartedAt;
         if (files.Count == 0 && request.HasFlag(OpenRequest.BackgroundFlag))
         {
             // once shown or warmed there is nothing left to warm
@@ -273,12 +279,47 @@ public partial class MainWindow : Window
         // anything that isn't a photo is left to mpv
         var mode = MediaFormats.KindOf(path) == MediaKind.Photo ? ChromeMode.Photo : ChromeMode.Video;
         EmptyHint.Visibility = Visibility.Collapsed;
+        if (mode == ChromeMode.Photo)
+        {
+            // the last photo stays on screen until the next one is ready
+            if (ImageHost.Visibility != Visibility.Visible) ImageHost.Show(null);
+            var (w, h) = User32.LargestMonitor();
+            photos.Load(path, w, h);
+        }
+        else
+        {
+            ClearPhoto();
+        }
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
 
         if (chrome != null && state.Mode != ChromeMode.Empty && state.Mode != mode)
             chrome.ShowToast(mode == ChromeMode.Photo ? "Photo view" : "Media view");
         state = new ChromeState(mode, Path.GetFileName(path), Path.GetDirectoryName(path) ?? "", 0, 0);
+    }
+
+    private void OnPhoto(PhotoPicture picture)
+    {
+        if (!string.Equals(picture.Path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
+        if (picture.IsPreview && ImageHost.Picture is { IsPreview: false } shown && shown.Path == picture.Path) return;
+        ImageHost.Show(picture);
+        if (photoClock == 0) return;
+        PerfLog.PhotoShown(photoClock, picture.IsPreview);
+        if (!picture.IsPreview) photoClock = 0;
+    }
+
+    private void OnPhotoFailed(string path)
+    {
+        if (!string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
+        ImageHost.Show(null);
+        EmptyHint.Text = "Can't open this photo";
+        EmptyHint.Visibility = Visibility.Visible;
+    }
+
+    private void ClearPhoto()
+    {
+        photos.Cancel();
+        ImageHost.Show(null);
     }
 
     // the kind chip follows the opened file, a step inside the panel keeps it
@@ -306,6 +347,7 @@ public partial class MainWindow : Window
         dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
         Title = $"{Path.GetFileName(dir)} — Player+";
         EmptyHint.Visibility = Visibility.Collapsed;
+        ClearPhoto();
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;
         state = FolderState(dir);
@@ -486,6 +528,7 @@ public partial class MainWindow : Window
         }
         // the last file of the folder is going
         currentPath = null;
+        ClearPhoto();
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;
         if (folder != null) state = FolderState(folder.Folder);
@@ -540,6 +583,7 @@ public partial class MainWindow : Window
         Dwmapi.Cloak(new WindowInteropHelper(this).EnsureHandle(), true);
         Show();
         PrewarmPanels();
+        photos.Prewarm();
     }
 
     private void HideAfterPrewarm(object? sender, EventArgs e)
