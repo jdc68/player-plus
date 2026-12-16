@@ -36,6 +36,15 @@ body { background: #080808; color: #e6e6e6; font: 400 14px/1.5 Geist, Inter, sys
 .sec-head p { margin: 0; font-size: 13px; color: #888; }
 .frame-wrap { width: 1280px; height: 720px; margin: 0 auto; zoom: var(--z); }
 .concept { display: none; }
+.page-head .pnl { display: flex; align-items: center; gap: 14px; font-size: 13px; color: #6a6a6a; }
+.page-head .pnl button { border: 0; background: none; padding: 6px 0; font: 400 13px Geist, sans-serif; color: #7c7c7c; cursor: pointer; border-bottom: 1px solid transparent; }
+.page-head .pnl button.on { color: #f0f0f0; border-bottom-color: #f0f0f0; }
+.page-head .pnl kbd { font: 400 11px "Geist Mono", monospace; color: #555; }
+.ib.pt { color: var(--acc); }
+.off .ib.pt { color: #7d7d7d; }
+.only-off { display: none !important; }
+.off .only-off { display: flex !important; }
+.off .only-on { display: none !important; }
 .concept.on { display: block; }
 
 /* base */
@@ -123,6 +132,12 @@ svg.icon { width: 18px; height: 18px; display: block; }
 .q .ctl { left: 24px; right: 324px; bottom: 14px; }
 .q-aw { position: absolute; left: 50%; top: 50%; width: 400px; height: 600px; margin: -300px 0 0 -200px; background: #121212; border: 1px solid rgba(255,255,255,.08); border-radius: 8px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
 
+.off .q .film, .off .q .drawer { display: none; }
+.off .q .ctl { right: 24px; }
+.off .q .qsub { right: 0 !important; }
+.off .q .qtop { right: 12px !important; }
+.off .q .qpop { left: 1010px !important; }
+
 /* ---------- Sidebar ---------- */
 .s .side { left: 0; top: 0; bottom: 0; width: 264px; background: #111; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
 .s .side .hd { padding: 16px 16px 12px; }
@@ -145,6 +160,12 @@ svg.icon { width: 18px; height: 18px; display: block; }
 .s-aw .tr .n { width: 18px; color: #5f5f5f; }
 .s-aw .tr .d { margin-left: auto; color: #666; }
 .s-aw .tr.cur { color: #fff; background: #1a1a1a; }
+
+.off .s .side { display: none; }
+.off .s .main { left: 0; }
+.off .s .spop { left: 1010px !important; bottom: 100px !important; }
+.off .s-aw [data-tracks] { display: none; }
+.off .s-aw { height: 209px; margin-top: -104px; }
 
 /* ---------- Strip ---------- */
 .t { --acc: #d9a04a; }
@@ -171,6 +192,15 @@ svg.icon { width: 18px; height: 18px; display: block; }
 .t-aw .tr.cur { color: #fff; box-shadow: inset 2px 0 0 var(--acc); }
 .t-aw .tr.cur .n { color: var(--acc); }
 
+.off .t .cells { display: none; }
+.off .t .tph { bottom: 40px !important; }
+.off .t .tvd { bottom: 52px !important; }
+.off .t .tbar { bottom: 0 !important; }
+.off .t .tsub { bottom: 82px !important; }
+.off .t .tpop { bottom: 58px !important; }
+.off .t-aw [data-tracks] { display: none; }
+.off .t-aw { height: 242px; margin-top: -121px; }
+
 /* ---------- Frame ---------- */
 .f { background: #0b0b0b; }
 .f .lbl { font-size: 12px; color: #a8a8a8; }
@@ -178,6 +208,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
 .ticks::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: rgba(255,255,255,.1); }
 .ticks i { position: absolute; top: 4px; width: 1px; height: 7px; background: rgba(255,255,255,.28); }
 .ticks i.cur { top: 0; height: 15px; width: 1px; background: #fff; }
+.off .f .fticks { display: none; }
 .f-aw { position: absolute; left: 50%; top: 50%; width: 420px; height: 600px; margin: -300px 0 0 -210px; background: #0f0f0f; border: 1px solid rgba(255,255,255,.07); border-radius: 4px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
 </style>
 </head>
@@ -281,14 +312,15 @@ svg.icon { width: 18px; height: 18px; display: block; }
     <button data-c="strip">Strip<kbd>3</kbd></button>
     <button data-c="frame">Frame<kbd>4</kbd></button>
   </div>
-  <div class="hint">Четыре лейаута в одном спокойном стиле · клавиши 1–4 · v1 — design/mockups/v1/</div>
+  <div class="pnl" id="panel">Панель файлов <button data-p="on">открыта</button><button data-p="off">скрыта</button><kbd>Tab</kbd></div>
+  <div class="hint">Клавиши 1–4 · v1 — design/mockups/v1/</div>
 </header>
 
 <!-- ============ QUIET ============ -->
 <div class="concept" data-c="quiet">
   <section class="intro">
     <h2>Quiet — контент на всё окно</h2>
-    <p>Ближе всего к Glass, но без стекла, свечения и плашек. Контент от края до края, управление — одна тонкая строка на мягком затемнении снизу, появляется при движении мыши. Панель папки выезжает справа сплошной колонкой.</p>
+    <p>Ближе всего к Glass, но без стекла, свечения и плашек. Контент от края до края, управление — одна тонкая строка на мягком затемнении снизу, появляется при движении мыши. Панель папки выезжает справа сплошной колонкой и сворачивается.</p>
   </section>
   <section class="sec">
     <div class="sec-head"><h3>Фото</h3><p>Сверху имя файла, снизу маленькая лента соседних фото и одна строка действий.</p></div>
@@ -303,23 +335,23 @@ svg.icon { width: 18px; height: 18px; display: block; }
         <span class="ib"><svg class="icon"><use href="#i-copy"/></svg></span><span class="ib"><svg class="icon"><use href="#i-folder"/></svg></span><span class="ib"><svg class="icon"><use href="#i-trash"/></svg></span>
         <span class="grow"></span><span class="mut tnum">12 / 148</span><span class="grow"></span>
         <span class="ib"><svg class="icon"><use href="#i-zout"/></svg></span><span class="tnum" style="width:44px;text-align:center">Fit</span><span class="ib"><svg class="icon"><use href="#i-zin"/></svg></span>
-        <span class="vsep"></span><span class="ib m"><svg class="icon"><use href="#i-info"/></svg></span>
+        <span class="vsep"></span><span class="ib m"><svg class="icon"><use href="#i-info"/></svg></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span>
       </div>
     </div></div>
   </section>
   <section class="sec">
-    <div class="sec-head"><h3>Видео</h3><p>Панель папки открыта (Tab), меню субтитров открыто. Громкость 140%.</p></div>
+    <div class="sec-head"><h3>Видео</h3><p>Меню субтитров открыто, громкость 140%. Панель папки справа сворачивается кнопкой или Tab.</p></div>
     <div class="frame-wrap"><div class="frame q">
       <div class="fill video" style="inset:0" data-tpl="tpl-video"></div>
-      <div class="subs" style="bottom:120px;right:300px">I thought you’d gone.</div>
+      <div class="subs qsub" style="bottom:120px;right:300px">I thought you’d gone.</div>
       <div class="scrim-t"></div><div class="scrim-b"></div>
-      <div class="abs top row gap12" style="right:312px"><span class="nm">Northline.S01E03.mkv</span><span class="mut">1:58:03</span></div>
+      <div class="abs top row gap12 qtop" style="right:312px"><span class="nm">Northline.S01E03.mkv</span><span class="mut">1:58:03</span><span class="grow"></span><div class="chrome only-off"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
       <div class="abs drawer">
         <div class="hd row"><div><div style="font-weight:500">Northline</div><div class="faint" style="font-size:12px">D:\Video\Northline\Season 1</div></div><span class="grow"></span><div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
         <div class="tabs" style="padding:12px 18px 10px"><span>All</span><span>Photo</span><span class="on">Video</span><span>Audio</span></div>
         <div data-eps="q"></div>
       </div>
-      <div class="pop" style="left:690px;bottom:96px">
+      <div class="pop qpop" style="left:690px;bottom:96px">
         <div class="h">Subtitles</div>
         <div class="i">Off</div><div class="i s">English <small>embedded</small></div><div class="i">Русский <small>embedded</small></div><div class="i">Deutsch <small>embedded</small></div>
         <div class="ft">Delay <b>0.0 s</b><span class="st"><span>−</span><span>+</span></span></div>
@@ -332,7 +364,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
           <div class="vl"><span class="ib"><svg class="icon"><use href="#i-vol"/></svg></span><div class="t"><div class="f"></div><div class="o"></div><div class="mk"></div></div><span class="v tnum">140%</span></div>
           <span class="grow"></span>
           <span class="tnum" style="font-size:12px;padding:0 8px">1.25×</span>
-          <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib on"><svg class="icon"><use href="#i-panel"/></svg></span><span class="ib"><svg class="icon"><use href="#i-full"/></svg></span>
+          <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span><span class="ib"><svg class="icon"><use href="#i-full"/></svg></span>
         </div>
       </div>
     </div></div>
@@ -364,7 +396,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
 <div class="concept" data-c="sidebar">
   <section class="intro">
     <h2>Sidebar — колонка папки слева</h2>
-    <p>Как в инструментах (Finder, Lightroom): постоянная колонка с файлами папки слева, контент справа, всё разделено тонкими линиями. Поверх контента ничего не плавает — кроме меню. Колонка прячется по Tab, тогда остаётся только контент.</p>
+    <p>Как в инструментах (Finder, Lightroom): колонка с файлами папки слева, контент справа, всё разделено тонкими линиями. Поверх контента ничего не плавает — кроме меню. Колонка сворачивается кнопкой или Tab, тогда остаётся только контент.</p>
   </section>
   <section class="sec">
     <div class="sec-head"><h3>Фото</h3><p>Слева список с миниатюрами и размерами, внизу строка с EXIF.</p></div>
@@ -376,7 +408,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
       </div>
       <div class="abs main">
         <div class="abs mtop row gap12"><span style="font-weight:500">IMG_2041.jpg</span><span class="mut">6000 × 4000 · 7.8 MB</span><span class="grow"></span>
-          <span class="ib"><svg class="icon"><use href="#i-rotl"/></svg></span><span class="ib"><svg class="icon"><use href="#i-rotr"/></svg></span><span class="vsep"></span><span class="ib"><svg class="icon"><use href="#i-copy"/></svg></span><span class="ib"><svg class="icon"><use href="#i-folder"/></svg></span><span class="ib"><svg class="icon"><use href="#i-trash"/></svg></span><span class="vsep"></span>
+          <span class="ib"><svg class="icon"><use href="#i-rotl"/></svg></span><span class="ib"><svg class="icon"><use href="#i-rotr"/></svg></span><span class="vsep"></span><span class="ib"><svg class="icon"><use href="#i-copy"/></svg></span><span class="ib"><svg class="icon"><use href="#i-folder"/></svg></span><span class="ib"><svg class="icon"><use href="#i-trash"/></svg></span><span class="vsep"></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span><span class="vsep"></span>
           <div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
         <div class="fill photo" style="top:44px;bottom:36px;left:24px;right:24px;padding:12px 0" data-tpl="tpl-photo"></div>
         <div class="abs mbot row gap16"><span class="faint">JPEG · sRGB · ƒ/8 · 1/250 · ISO 100</span><span class="grow"></span><span class="mut tnum">12 / 148</span><span class="row gap4"><span class="ib m"><svg class="icon"><use href="#i-zout"/></svg></span><span class="tnum">Fit</span><span class="ib m"><svg class="icon"><use href="#i-zin"/></svg></span></span></div>
@@ -395,7 +427,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
         <div class="abs mtop row gap12"><span style="font-weight:500">Northline.S01E03.mkv</span><span class="mut">HEVC · 2160p · E-AC3 5.1</span><span class="grow"></span><div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
         <div class="fill video" style="top:44px;bottom:92px;left:0;right:0;background:#000" data-tpl="tpl-video"></div>
         <div class="subs" style="bottom:124px">I thought you’d gone.</div>
-        <div class="pop" style="left:780px;bottom:64px">
+        <div class="pop spop" style="left:780px;bottom:64px">
           <div class="h">Subtitles</div>
           <div class="i">Off</div><div class="i s">English <small>embedded</small></div><div class="i">Русский <small>embedded</small></div><div class="i">Deutsch <small>embedded</small></div>
           <div class="ft">Delay <b>0.0 s</b><span class="st"><span>−</span><span>+</span></span></div>
@@ -408,14 +440,14 @@ svg.icon { width: 18px; height: 18px; display: block; }
             <div class="vl"><span class="ib"><svg class="icon"><use href="#i-vol"/></svg></span><div class="t"><div class="f"></div><div class="o"></div><div class="mk"></div></div><span class="v tnum">140%</span></div>
             <span class="grow"></span>
             <span class="tnum" style="font-size:12px;padding:0 8px">1.25×</span>
-            <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib on"><svg class="icon"><use href="#i-panel"/></svg></span><span class="ib"><svg class="icon"><use href="#i-full"/></svg></span>
+            <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span><span class="ib"><svg class="icon"><use href="#i-full"/></svg></span>
           </div>
         </div>
       </div>
     </div></div>
   </section>
   <section class="sec">
-    <div class="sec-head"><h3>Аудио</h3><p>Горизонтальное компактное окно 600 × 430: обложка слева, треклист папки снизу.</p></div>
+    <div class="sec-head"><h3>Аудио</h3><p>Горизонтальное компактное окно 600 × 430: обложка слева, треклист папки снизу; без треклиста окно сжимается до верхней части.</p></div>
     <div class="frame-wrap"><div class="frame">
       <div class="desk"></div>
       <div class="s-aw">
@@ -427,7 +459,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
             <div class="mut" style="font-size:14px">Nova Kites</div>
             <div class="faint" style="font-size:12px;margin-top:2px">Low Tides · 2024 · FLAC 24/96</div>
             <div class="row gap12" style="margin-top:22px"><span class="tnum" style="font-size:11px">1:42</span><div class="sk"><div class="b" style="width:100%"></div><div class="p" style="width:42%"></div><div class="k" style="left:42%"></div></div><span class="tnum mut" style="font-size:11px">4:05</span></div>
-            <div class="row gap4" style="margin-top:10px;margin-left:-8px"><span class="ib m"><svg class="icon"><use href="#i-shuffle"/></svg></span><span class="ib"><svg class="icon"><use href="#i-prev"/></svg></span><span class="ib play"><svg class="icon"><use href="#i-pause"/></svg></span><span class="ib"><svg class="icon"><use href="#i-next"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-repeat"/></svg></span><span class="grow"></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib"><svg class="icon"><use href="#i-vol"/></svg></span></div>
+            <div class="row gap4" style="margin-top:10px;margin-left:-8px"><span class="ib m"><svg class="icon"><use href="#i-shuffle"/></svg></span><span class="ib"><svg class="icon"><use href="#i-prev"/></svg></span><span class="ib play"><svg class="icon"><use href="#i-pause"/></svg></span><span class="ib"><svg class="icon"><use href="#i-next"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-repeat"/></svg></span><span class="grow"></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span><span class="ib"><svg class="icon"><use href="#i-vol"/></svg></span></div>
           </div>
         </div>
         <div data-tracks="s"></div>
@@ -443,16 +475,16 @@ svg.icon { width: 18px; height: 18px; display: block; }
     <p>Всё пристыковано и разделено тонкими линиями: сверху строка с именем файла, снизу панель управления и лента папки ячейками. Для видео и аудио лента — это названия, а не миниатюры. Один приглушённый янтарный акцент.</p>
   </section>
   <section class="sec">
-    <div class="sec-head"><h3>Фото</h3><p>Лента внизу ячейками, слева в ней фильтр по типу.</p></div>
+    <div class="sec-head"><h3>Фото</h3><p>Лента внизу ячейками, слева в ней фильтр по типу. Лента сворачивается, контент занимает её место.</p></div>
     <div class="frame-wrap"><div class="frame t">
       <div class="abs bar top row gap12"><span style="font-weight:500">IMG_2041.jpg</span><span class="mut">6000 × 4000 · 7.8 MB</span><span class="grow"></span><span class="mut tnum">12 / 148</span><span class="grow"></span><div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
-      <div class="fill photo" style="top:40px;bottom:116px;left:0;right:0;padding:16px 0" data-tpl="tpl-photo"></div>
-      <div class="abs bar row gap4" style="bottom:76px;border-top:1px solid var(--line)">
+      <div class="fill photo tph" style="top:40px;bottom:116px;left:0;right:0;padding:16px 0" data-tpl="tpl-photo"></div>
+      <div class="abs bar row gap4 tbar" style="bottom:76px;border-top:1px solid var(--line)">
         <span class="ib"><svg class="icon"><use href="#i-rotl"/></svg></span><span class="ib"><svg class="icon"><use href="#i-rotr"/></svg></span>
         <span class="grow"></span>
         <span class="ib m"><svg class="icon"><use href="#i-zout"/></svg></span><span class="tnum" style="width:44px;text-align:center">Fit</span><span class="ib m"><svg class="icon"><use href="#i-zin"/></svg></span>
         <span class="grow"></span>
-        <span class="ib"><svg class="icon"><use href="#i-copy"/></svg></span><span class="ib"><svg class="icon"><use href="#i-folder"/></svg></span><span class="ib"><svg class="icon"><use href="#i-trash"/></svg></span><span class="vsep"></span><span class="ib m"><svg class="icon"><use href="#i-info"/></svg></span>
+        <span class="ib"><svg class="icon"><use href="#i-copy"/></svg></span><span class="ib"><svg class="icon"><use href="#i-folder"/></svg></span><span class="ib"><svg class="icon"><use href="#i-trash"/></svg></span><span class="vsep"></span><span class="ib m"><svg class="icon"><use href="#i-info"/></svg></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span>
       </div>
       <div class="abs cells" data-cells="photo"></div>
     </div></div>
@@ -461,14 +493,14 @@ svg.icon { width: 18px; height: 18px; display: block; }
     <div class="sec-head"><h3>Видео</h3><p>Шкала по верхнему краю панели, внизу очередь серий текстом с прогрессом.</p></div>
     <div class="frame-wrap"><div class="frame t">
       <div class="abs bar top row gap12"><span style="font-weight:500">Northline.S01E03.mkv</span><span class="mut">HEVC · 2160p · E-AC3 5.1</span><span class="grow"></span><div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
-      <div class="fill video" style="top:40px;bottom:128px;left:0;right:0;background:#000" data-tpl="tpl-video"></div>
-      <div class="subs" style="bottom:158px">I thought you’d gone.</div>
-      <div class="pop" style="left:940px;bottom:86px">
+      <div class="fill video tvd" style="top:40px;bottom:128px;left:0;right:0;background:#000" data-tpl="tpl-video"></div>
+      <div class="subs tsub" style="bottom:158px">I thought you’d gone.</div>
+      <div class="pop tpop" style="left:940px;bottom:86px">
         <div class="h">Subtitles</div>
         <div class="i">Off</div><div class="i s">English <small>embedded</small></div><div class="i">Русский <small>embedded</small></div><div class="i">Deutsch <small>embedded</small></div>
         <div class="ft">Delay <b>0.0 s</b><span class="st"><span>−</span><span>+</span></span></div>
       </div>
-      <div class="abs" style="left:0;right:0;bottom:76px;height:52px;background:#101010;border-top:1px solid var(--line)">
+      <div class="abs tbar" style="left:0;right:0;bottom:76px;height:52px;background:#101010;border-top:1px solid var(--line)">
         <div class="sk" style="position:absolute;left:0;right:0;top:-1px"><div class="b"></div><div class="p"></div><div class="c" style="left:12%"></div><div class="c" style="left:31%"></div><div class="c" style="left:58%"></div><div class="c" style="left:81%"></div></div>
         <div class="row gap4" style="height:100%;padding:0 8px">
           <span class="ib"><svg class="icon"><use href="#i-prev"/></svg></span><span class="ib"><svg class="icon"><use href="#i-back"/></svg></span><span class="ib play"><svg class="icon"><use href="#i-pause"/></svg></span><span class="ib"><svg class="icon"><use href="#i-fwd"/></svg></span><span class="ib"><svg class="icon"><use href="#i-next"/></svg></span>
@@ -477,7 +509,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
           <div class="vl"><span class="ib"><svg class="icon"><use href="#i-vol"/></svg></span><div class="t"><div class="f"></div><div class="o"></div><div class="mk"></div></div><span class="v tnum">140%</span></div>
           <span class="vsep"></span>
           <span class="mono" style="padding:0 8px">1.25×</span>
-          <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib"><svg class="icon"><use href="#i-full"/></svg></span>
+          <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span><span class="ib"><svg class="icon"><use href="#i-full"/></svg></span>
         </div>
       </div>
       <div class="abs cells" data-cells="video"></div>
@@ -498,9 +530,9 @@ svg.icon { width: 18px; height: 18px; display: block; }
           <div class="sk" style="position:absolute;left:0;right:0;top:-1px"><div class="b" style="width:100%"></div><div class="p" style="width:42%"></div></div>
           <div class="row" style="justify-content:space-between;padding:10px 12px 0"><span class="mono tnum">1:42</span><span class="mono tnum faint">4:05</span></div>
           <div class="row" style="justify-content:space-between;padding:0 8px">
-            <span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span>
+            <div class="row"><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib pt"><svg class="icon"><use href="#i-panel"/></svg></span></div>
             <div class="row gap8"><span class="ib m"><svg class="icon"><use href="#i-shuffle"/></svg></span><span class="ib"><svg class="icon"><use href="#i-prev"/></svg></span><span class="ib play"><svg class="icon"><use href="#i-pause"/></svg></span><span class="ib"><svg class="icon"><use href="#i-next"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-repeat"/></svg></span></div>
-            <span class="ib"><svg class="icon"><use href="#i-vol"/></svg></span>
+            <span class="ib" style="width:64px;justify-content:end;display:flex"><svg class="icon"><use href="#i-vol"/></svg></span>
           </div>
         </div>
       </div>
@@ -512,23 +544,23 @@ svg.icon { width: 18px; height: 18px; display: block; }
 <div class="concept" data-c="frame">
   <section class="intro">
     <h2>Frame — галерейный</h2>
-    <p>Контент в «паспарту» с полями, мелкие подписи по углам, почти без иконок. Папка — линейка тонких засечек внизу: одна засечка — один файл, наведение показывает миниатюру. Самый тихий вариант; в полноэкранном режиме поля исчезают.</p>
+    <p>Контент в «паспарту» с полями, мелкие подписи по углам, почти без иконок. Папка — линейка тонких засечек внизу: одна засечка — один файл, наведение показывает миниатюру. Засечки тоже сворачиваются. Самый тихий вариант; в полноэкранном режиме поля исчезают.</p>
   </section>
   <section class="sec">
     <div class="sec-head"><h3>Фото</h3><p>Засечки внизу — 148 файлов папки, яркая — текущий.</p></div>
     <div class="frame-wrap"><div class="frame f">
       <div class="abs row gap12" style="left:28px;top:20px;right:12px"><span class="lbl" style="color:#e0e0e0">IMG_2041.jpg</span><span class="lbl faint">6000 × 4000 · 7.8 MB</span><span class="grow"></span>
-        <span class="ib m"><svg class="icon"><use href="#i-rotl"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-rotr"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-copy"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-folder"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-trash"/></svg></span><span class="vsep"></span>
+        <span class="ib m"><svg class="icon"><use href="#i-rotl"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-rotr"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-copy"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-folder"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-trash"/></svg></span><span class="ib m pt"><svg class="icon"><use href="#i-panel"/></svg></span><span class="vsep"></span>
         <div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
       <div class="fill photo" style="top:72px;bottom:96px;left:0;right:0" data-tpl="tpl-photo"></div>
-      <div class="ticks" data-ticks="148" data-cur="11" style="left:180px;right:180px;bottom:40px"></div>
+      <div class="ticks fticks" data-ticks="148" data-cur="11" style="left:180px;right:180px;bottom:40px"></div>
       <div class="abs row" style="left:28px;right:28px;bottom:18px"><span class="lbl faint">Iceland</span><span class="grow"></span><span class="lbl tnum">12 / 148</span><span class="grow"></span><span class="lbl faint">Fit</span></div>
     </div></div>
   </section>
   <section class="sec">
-    <div class="sec-head"><h3>Видео</h3><p>Шкала под кадром по его ширине, засечки — главы. Иконки мелкие и серые.</p></div>
+    <div class="sec-head"><h3>Видео</h3><p>Шкала под кадром по его ширине, засечки на ней — главы. Засечки серий папки — рядом с именем файла. Иконки мелкие и серые.</p></div>
     <div class="frame-wrap"><div class="frame f">
-      <div class="abs row gap12" style="left:28px;top:20px;right:12px"><span class="lbl" style="color:#e0e0e0">Northline.S01E03.mkv</span><span class="lbl faint">3 / 10</span><span class="grow"></span><div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
+      <div class="abs row gap12" style="left:28px;top:20px;right:12px"><span class="lbl" style="color:#e0e0e0">Northline.S01E03.mkv</span><span class="lbl faint">3 / 10</span><div class="ticks fticks" data-ticks="10" data-cur="2" style="position:relative;width:120px;margin-left:6px"></div><span class="grow"></span><div class="chrome"><span class="ib"><svg class="icon"><use href="#i-min"/></svg></span><span class="ib"><svg class="icon"><use href="#i-max"/></svg></span><span class="ib"><svg class="icon"><use href="#i-close"/></svg></span></div></div>
       <div class="fill video" style="top:64px;bottom:120px;left:0;right:0" data-tpl="tpl-video"></div>
       <div class="subs" style="bottom:150px">I thought you’d gone.</div>
       <div class="pop" style="left:862px;bottom:92px">
@@ -544,7 +576,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
       </div>
       <div class="abs row gap4" style="left:163px;right:163px;bottom:18px">
         <span class="lbl faint">140%</span><span class="lbl faint" style="margin-left:12px">1.25×</span><span class="grow"></span>
-        <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-full"/></svg></span>
+        <span class="ib on"><svg class="icon"><use href="#i-cc"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-audio"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="ib m pt"><svg class="icon"><use href="#i-panel"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-full"/></svg></span>
       </div>
     </div></div>
   </section>
@@ -562,7 +594,7 @@ svg.icon { width: 18px; height: 18px; display: block; }
           <div class="sk" style="flex:none;margin-top:22px"><div class="b" style="width:100%"></div><div class="p" style="width:42%"></div></div>
           <div class="row" style="margin-top:8px"><span class="lbl tnum" style="font-size:11px">1:42</span><span class="grow"></span><span class="ib m"><svg class="icon"><use href="#i-prev"/></svg></span><span class="ib play"><svg class="icon"><use href="#i-pause"/></svg></span><span class="ib m"><svg class="icon"><use href="#i-next"/></svg></span><span class="grow"></span><span class="lbl tnum faint" style="font-size:11px">4:05</span></div>
         </div>
-        <div class="ticks" data-ticks="12" data-cur="2" style="left:60px;right:60px;bottom:40px"></div>
+        <div class="ticks fticks" data-ticks="12" data-cur="2" style="left:60px;right:60px;bottom:40px"></div>
         <div class="abs row" style="left:52px;right:52px;bottom:6px"><span class="ib m"><svg class="icon"><use href="#i-auto"/></svg></span><span class="grow"></span><span class="lbl faint" style="font-size:11px">3 / 12</span><span class="grow"></span><span class="ib m"><svg class="icon"><use href="#i-vol"/></svg></span></div>
       </div>
     </div></div>
@@ -681,18 +713,32 @@ document.querySelectorAll('[data-ticks]').forEach(box => {
 });
 
 const ORDER = ['quiet', 'sidebar', 'strip', 'frame'];
+let panelOff = false;
+function setPanel(off) {
+  panelOff = off;
+  document.body.classList.toggle('off', off);
+  document.querySelectorAll('#panel button').forEach(b => b.classList.toggle('on', (b.dataset.p === 'off') === off));
+  show(location.hash.slice(1).split('/')[0]);
+}
 function show(c) {
   if (!ORDER.includes(c)) c = 'quiet';
   document.querySelectorAll('.concept').forEach(el => el.classList.toggle('on', el.dataset.c === c));
   document.querySelectorAll('#switch button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
-  if (location.hash !== '#' + c) history.replaceState(null, '', '#' + c);
+  const h = '#' + c + (panelOff ? '/off' : '');
+  if (location.hash !== h) history.replaceState(null, '', h);
 }
 document.getElementById('switch').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.c); });
-document.addEventListener('keydown', e => { const i = '1234'.indexOf(e.key); if (i >= 0) show(ORDER[i]); });
+document.getElementById('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPanel(b.dataset.p === 'off'); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); setPanel(!panelOff); return; }
+  const i = '1234'.indexOf(e.key); if (i >= 0) show(ORDER[i]);
+});
 function fit() { document.documentElement.style.setProperty('--z', Math.min(1, (window.innerWidth - 48) / 1280).toFixed(3)); }
 window.addEventListener('resize', fit);
 fit();
-show((location.hash || '#quiet').slice(1));
+const [c0, p0] = (location.hash || '#quiet').slice(1).split('/');
+history.replaceState(null, '', '#' + c0);
+setPanel(p0 === 'off');
 </script>
 </body>
 </html>
