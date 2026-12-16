@@ -97,7 +97,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="c:IconButton">
-                    <Border x:Name="Bg" Background="Transparent" CornerRadius="4">
+                    <Border x:Name="Bg" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
                         <Viewbox Width="{TemplateBinding IconSize}" Height="{TemplateBinding IconSize}">
                             <Canvas Width="24" Height="24">
                                 <Path x:Name="Glyph" Data="{TemplateBinding Icon}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
@@ -131,8 +131,9 @@
         <Setter Property="IconSize" Value="22" />
     </Style>
     <Style x:Key="IconButton.Chrome" TargetType="c:IconButton" BasedOn="{StaticResource {x:Type c:IconButton}}">
-        <Setter Property="Width" Value="30" />
-        <Setter Property="Height" Value="26" />
+        <Setter Property="Width" Value="46" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="IconSize" Value="14" />
         <Setter Property="Foreground" Value="{StaticResource Brush.IconChrome}" />
     </Style>
