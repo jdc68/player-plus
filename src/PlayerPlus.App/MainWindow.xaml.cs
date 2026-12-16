@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     // until settings.json (1.8) it lasts for the session
     private bool panelShown = true;
     private bool syncQueued;
+    private bool openFirstFile;
 
     public MainWindow()
     {
@@ -55,7 +56,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (files.Count > 0) ShowFile(files[0], fromPanel: false);
+        if (files.Count > 0 && Directory.Exists(files[0]))
+            ShowFolder(files[0]);
+        else if (files.Count > 0)
+            ShowFile(files[0], fromPanel: false);
 
         if (prewarming) EndPrewarm();
         if (!placed) Center();
@@ -149,6 +153,7 @@ public partial class MainWindow : Window
     private void ShowFile(string path, bool fromPanel)
     {
         currentPath = path;
+        openFirstFile = false;
         OpenFolder(path, fromPanel);
         ShowContent(path);
         SyncPanels();
@@ -181,6 +186,27 @@ public partial class MainWindow : Window
         }
 
         if (fromPanel && folder != null) filter = folder.Filter;
+        ReplaceFolder(dir, filter);
+    }
+
+    // a folder opens on its first media file in Explorer order, once the whole list is read
+    private void ShowFolder(string dir)
+    {
+        currentPath = null;
+        openFirstFile = true;
+        dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+        Title = $"{Path.GetFileName(dir)} — Player+";
+        EmptyHint.Visibility = Visibility.Collapsed;
+        ImageHost.Visibility = Visibility.Collapsed;
+        MediaHost.Visibility = Visibility.Collapsed;
+        state = new ChromeState(ChromeMode.Empty, Path.GetFileName(dir) is { Length: > 0 } name ? name : dir,
+            Path.GetDirectoryName(dir) ?? "", 0, 0);
+        ReplaceFolder(dir, null);
+        SyncPanels();
+    }
+
+    private void ReplaceFolder(string? dir, MediaKind? filter)
+    {
         folder?.Dispose();
         folder = null;
         if (dir == null) return;
@@ -194,12 +220,29 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
             {
                 syncQueued = false;
-                if (model == folder) SyncPanels();
+                if (model != folder) return;
+                if (openFirstFile && model.IsLoaded)
+                    OpenFirstFile(model);
+                else
+                    SyncPanels();
             });
         };
         folder = model;
         // the file goes on screen first, the folder after it
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () => LoadFolder(model));
+    }
+
+    private void OpenFirstFile(FolderModel model)
+    {
+        openFirstFile = false;
+        if (MediaFolder.FirstToOpen(model.Items) is { } first)
+        {
+            model.Filter = first.Kind;
+            ShowFile(first.Path, fromPanel: true);
+            return;
+        }
+        EmptyHint.Text = "No photos, videos or music in this folder";
+        EmptyHint.Visibility = Visibility.Visible;
     }
 
     private static async void LoadFolder(FolderModel model)

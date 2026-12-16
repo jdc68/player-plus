@@ -54,6 +54,14 @@ public class OpenRequestTests
     }
 
     [Fact]
+    public void Quoted_folder_with_trailing_backslash_gets_it_back()
+    {
+        var request = new OpenRequest("open", @"C:\", [@"E:\Photos"" ", @"E:""", @"D:\x.jpg"], 0);
+
+        Assert.Equal([@"E:\Photos\", @"E:\", @"D:\x.jpg"], request.Files);
+    }
+
+    [Fact]
     public void Flags_ignore_case()
     {
         var request = new OpenRequest("open", @"C:\", ["--Background", "a.jpg"], 0);

@@ -63,6 +63,10 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
 
     private string Resolve(string arg)
     {
+        // "E:\Photos\" reaches argv as E:\Photos" plus the rest of the line (the backslash escapes the quote);
+        // paths never hold quotes and Windows drops trailing spaces
+        arg = arg.TrimEnd();
+        if (arg.EndsWith('"')) arg = arg[..^1] + Path.DirectorySeparatorChar;
         try
         {
             return Path.IsPathFullyQualified(WorkingDirectory) ? Path.GetFullPath(arg, WorkingDirectory) : Path.GetFullPath(arg);

@@ -55,6 +55,20 @@ public sealed class FolderModelTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(["Beach 1.jpg", "BEACH 2.png", "city.jpg"], Names(model));
     }
 
+    [Theory]
+    [InlineData("clip 1.mp4|IMG_1.jpg|IMG_2.jpg|song.flac", "IMG_1.jpg")]
+    [InlineData("a.mp4|b.mkv|c.jpg", "a.mp4")]
+    [InlineData("b.mp4|a.jpg", "a.jpg")]
+    [InlineData("x.flac", "x.flac")]
+    public async Task Folder_opens_on_its_main_kind(string files, string expected)
+    {
+        Touch(files.Split('|'));
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        Assert.Equal(expected, MediaFolder.FirstToOpen(model.Items)?.Name);
+    }
+
     [Fact]
     public async Task Hidden_files_are_skipped()
     {

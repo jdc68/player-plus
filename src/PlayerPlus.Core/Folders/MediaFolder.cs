@@ -29,6 +29,14 @@ public static class MediaFolder
                 !e.IsDirectory && MediaFormats.IsPlayable(MediaFormats.KindOf(e.FileName)),
         };
 
+    // a folder opens on the kind most of it is (photo wins a tie), at its first file
+    public static FolderEntry? FirstToOpen(IReadOnlyList<FolderEntry> sorted)
+    {
+        if (sorted.Count == 0) return null;
+        var kind = sorted.GroupBy(e => e.Kind).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key;
+        return sorted.First(e => e.Kind == kind);
+    }
+
     // next folder on the same level that has media in it, null at either end
     public static string? Sibling(string folder, int step)
     {
