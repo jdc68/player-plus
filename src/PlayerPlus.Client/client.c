@@ -86,7 +86,7 @@ static ULONGLONG creation_time(void)
     return ((ULONGLONG)created.dwHighDateTime << 32) | created.dwLowDateTime;
 }
 
-static Buffer build_request(ULONGLONG started)
+static Buffer build_request(ULONGLONG started, BOOL subfolders)
 {
     Buffer b = { 0 };
     puts_(&b, "{\"v\":1,\"cmd\":\"open\",\"cwd\":");
@@ -107,6 +107,7 @@ static Buffer build_request(ULONGLONG started)
         put_json_string(&b, argv[i]);
     }
     if (argv) LocalFree(argv);
+    if (subfolders) puts_(&b, argc > 1 ? ",\"--subfolders\"" : "\"--subfolders\"");
 
     char tail[48];
     snprintf(tail, sizeof tail, "],\"t\":%llu}\n", started);
@@ -155,7 +156,7 @@ static BOOL has_flag(const wchar_t *flag)
     return found;
 }
 
-static int launch_app(const wchar_t *args)
+static int launch_app(const wchar_t *args, BOOL subfolders)
 {
     wchar_t exe[MAX_PATH * 4];
     DWORD n = GetModuleFileNameW(NULL, exe, ARRAYSIZE(exe));
@@ -165,10 +166,10 @@ static int launch_app(const wchar_t *args)
     if (dir + wcslen(APP_EXE) >= ARRAYSIZE(exe)) return 4;
     wcscpy_s(exe + dir, ARRAYSIZE(exe) - dir, APP_EXE);
 
-    size_t size = wcslen(exe) + wcslen(args) + 4;
+    size_t size = wcslen(exe) + wcslen(args) + 20;
     wchar_t *cmd = malloc(size * sizeof(wchar_t));
     if (!cmd) return 3;
-    swprintf(cmd, size, L"\"%s\" %s", exe, args);
+    swprintf(cmd, size, L"\"%s\" %s%s", exe, args, subfolders ? L" --subfolders" : L"");
 
     STARTUPINFOW si;
     GetStartupInfoW(&si);
@@ -192,6 +193,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     (void)previous;
     (void)show;
     ULONGLONG started = creation_time();
+    // Shift while opening a folder takes its subfolders too
+    BOOL subfolders = GetAsyncKeyState(VK_SHIFT) < 0;
 
     wchar_t mutex[200], pipe[200];
     instance_names(mutex, pipe, ARRAYSIZE(mutex));
@@ -200,11 +203,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     if (running)
     {
         CloseHandle(running);
-        Buffer request = build_request(started);
+        Buffer request = build_request(started, subfolders);
         BOOL sent = send_to_running(mutex, pipe, &request);
         free(request.data);
         if (sent) return 0;
     }
     if (has_flag(L"--exit")) return 0;
-    return launch_app(args);
+    return launch_app(args, subfolders);
 }

@@ -8,9 +8,11 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
     public const int MaxBytes = 1 << 20;
     public const string BackgroundFlag = "--background";
     public const string ExitFlag = "--exit";
+    // a folder opens with its subfolders; the client adds it while Shift is down
+    public const string SubfoldersFlag = "--subfolders";
 
     public IReadOnlyList<string> Files =>
-        Args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).Select(Resolve).ToList();
+        Args.Where(a => !string.IsNullOrWhiteSpace(a) && !a.StartsWith("--", StringComparison.Ordinal)).Select(Resolve).ToList();
 
     public bool HasFlag(string flag) => Args.Contains(flag, StringComparer.OrdinalIgnoreCase);
 

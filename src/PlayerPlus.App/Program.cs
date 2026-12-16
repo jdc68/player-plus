@@ -15,6 +15,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (User32.IsShiftDown()) args = [.. args, OpenRequest.SubfoldersFlag];
         var request = OpenRequest.FromCommandLine(args, Kernel32.CurrentProcessCreationTime());
         var profile = Environment.GetEnvironmentVariable(AppPaths.ProfileVariable);
         var pipe = InstanceNames.Pipe(Kernel32.CurrentSessionId(), profile);

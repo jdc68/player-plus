@@ -79,4 +79,12 @@ public class OpenRequestTests
         Assert.Equal(mutex, InstanceNames.Mutex(profile));
         Assert.Equal(pipe, InstanceNames.Pipe(3, profile));
     }
+
+    [Fact]
+    public void Blank_args_and_flags_are_not_files()
+    {
+        var request = new OpenRequest("open", @"C:\Users\u", ["", "  ", "--subfolders", "a.jpg"], 0);
+        Assert.Equal([@"C:\Users\u\a.jpg"], request.Files);
+        Assert.True(request.HasFlag(OpenRequest.SubfoldersFlag));
+    }
 }

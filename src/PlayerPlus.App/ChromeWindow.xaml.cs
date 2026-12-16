@@ -5,7 +5,9 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using System.IO;
 using PlayerPlus.App.Panels;
+using PlayerPlus.Core.Recent;
 using PlayerPlus.Interop;
 
 namespace PlayerPlus.App;
@@ -26,6 +28,8 @@ public partial class ChromeWindow : Window
     private const double CaptionHeight = 48;
     private const double CornerRadius = 8;
     private const double FilmItemWidth = 60;
+    private const int StartRecentCount = 8;
+    private const int MenuRecentCount = 5;
 
     private readonly MainWindow main;
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -37,6 +41,7 @@ public partial class ChromeWindow : Window
     private Point lastMouse = new(double.NaN, double.NaN);
     private bool chromeShown;
     private ChromeMode mode;
+    private readonly List<MenuItem> recentItems = [];
 
     internal ChromeWindow(MainWindow main)
     {
@@ -68,6 +73,11 @@ public partial class ChromeWindow : Window
         MenuShowInFolder.Click += (_, _) => main.ShowInFolder();
         MenuDelete.Click += (_, _) => main.DeleteFiles();
         Menu.Opened += (_, _) => UpdateFileMenu();
+        MenuOpenFile.Click += (_, _) => main.PickFile();
+        MenuOpenFolder.Click += (_, _) => main.PickFolder();
+        BtnOpenFile.Click += (_, _) => main.PickFile();
+        BtnOpenFolder.Click += (_, _) => main.PickFolder();
+        main.AcceptDrops(Root);
         FilmBinder = new PanelBinder(Film, FilmItemWidth);
         Film.PreviewMouseWheel += OnFilmWheel;
         Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
@@ -96,12 +106,73 @@ public partial class ChromeWindow : Window
         BtnDelete.ToolTip = deletable ? "Delete (Del)" : MainWindow.NoRecycleBin;
     }
 
+    internal void ShowStart(bool show)
+    {
+        StartView.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show) return;
+        var recent = main.RecentFolders(StartRecentCount);
+        StartRecent.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        StartRecentRows.Children.Clear();
+        foreach (var entry in recent) StartRecentRows.Children.Add(RecentRow(entry));
+    }
+
+    private Button RecentRow(RecentEntry entry)
+    {
+        var name = new TextBlock { Text = FolderName(entry.Folder), TextTrimming = TextTrimming.CharacterEllipsis };
+        var file = new TextBlock
+        {
+            Text = Path.GetFileName(entry.LastFile ?? ""),
+            Margin = new Thickness(16, 0, 0, 0),
+            MaxWidth = 160,
+            FontSize = 12,
+            Foreground = (Brush)FindResource("Brush.TextFaint"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        DockPanel.SetDock(file, Dock.Right);
+        var row = new Button
+        {
+            Style = (Style)FindResource("RecentRow"),
+            Content = new DockPanel { Children = { file, name } },
+            ToolTip = entry.Subfolders ? $"{entry.Folder} (with subfolders)" : entry.Folder,
+        };
+        row.Click += (_, _) => main.OpenRecent(entry);
+        return row;
+    }
+
     private void UpdateFileMenu()
     {
         var file = main.HasFile ? Visibility.Visible : Visibility.Collapsed;
-        MenuCopy.Visibility = MenuShowInFolder.Visibility = MenuDelete.Visibility = MenuFileSeparator.Visibility = file;
+        MenuCopySeparator.Visibility = MenuCopy.Visibility = MenuShowInFolder.Visibility = MenuDelete.Visibility = file;
         MenuDelete.IsEnabled = main.CanDelete;
+
+        foreach (var item in recentItems) Menu.Items.Remove(item);
+        recentItems.Clear();
+        var recent = main.RecentFolders(MenuRecentCount);
+        MenuRecentSeparator.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (recent.Count == 0) return;
+
+        recentItems.Add(new MenuItem { Header = "Recent", Style = (Style)FindResource("MenuCaption") });
+        foreach (var entry in recent)
+        {
+            var item = new MenuItem
+            {
+                Header = FolderName(entry.Folder),
+                InputGestureText = Path.GetFileName(entry.LastFile ?? ""),
+                ToolTip = entry.Folder,
+            };
+            item.Click += (_, _) => main.OpenRecent(entry);
+            recentItems.Add(item);
+        }
+        var clear = new MenuItem { Header = "Clear recent" };
+        clear.Click += (_, _) => main.ClearRecent();
+        recentItems.Add(clear);
+
+        var at = Menu.Items.IndexOf(MenuRecentSeparator) + 1;
+        foreach (var item in recentItems) Menu.Items.Insert(at++, item);
     }
+
+    private static string FolderName(string folder) => Path.GetFileName(folder) is { Length: > 0 } name ? name : folder;
 
     internal void ShowToast(string text) => ToastHost.Show(text);
 

@@ -22,7 +22,7 @@
                    Style="{StaticResource Text.Base}"
                    HorizontalAlignment="Center"
                    Foreground="{StaticResource Brush.TextFaint}"
-                   Text="Drop a file or open one from Explorer" />
+                   Visibility="Collapsed" />
         <v:ImageView x:Name="ImageHost" Visibility="Collapsed" />
         <v:MediaView x:Name="MediaHost" Visibility="Collapsed" />
         <!-- dims the drawer under a dialog; the overlay dims the rest -->

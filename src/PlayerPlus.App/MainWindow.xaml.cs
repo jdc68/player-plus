@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AcceptDrops(this);
         IsVisibleChanged += (_, _) => chrome?.Follow(IsVisible);
         ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, CreateChrome);
     }
@@ -60,7 +61,7 @@ public partial class MainWindow : Window
         }
 
         if (files.Count > 0 && Directory.Exists(files[0]))
-            ShowFolder(files[0]);
+            ShowFolder(files[0], request.HasFlag(OpenRequest.SubfoldersFlag));
         else if (files.Count > 0)
             ShowFile(files[0], fromPanel: false);
 
@@ -119,7 +120,7 @@ public partial class MainWindow : Window
 
     internal void OpenSettings()
     {
-        if (modal != null) return;
+        if (modal != null || inSystemDialog) return;
         settingsWindow = new SettingsWindow(this);
         ShowModal(settingsWindow);
         settingsWindow = null;
@@ -128,7 +129,7 @@ public partial class MainWindow : Window
     // the player stays dimmed and takes no input until the dialog closes
     private bool ShowModal(Window dialog)
     {
-        if (modal != null) return false;
+        if (modal != null || inSystemDialog) return false;
         modal = dialog;
         // owned by the overlay, a dialog stays above it; owned by this window, the overlay could cover it and take its clicks
         dialog.Owner = chrome is { IsVisible: true } ? chrome : this;
@@ -183,6 +184,7 @@ public partial class MainWindow : Window
 
     internal void Exit()
     {
+        SaveRecent();
         exiting = true;
         Close();
         Application.Current.Shutdown();
@@ -200,6 +202,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        SaveRecent();
         if (!exiting && App.Settings.Current.KeepRunning)
         {
             e.Cancel = true;
@@ -259,6 +262,7 @@ public partial class MainWindow : Window
         openFirstFile = false;
         OpenFolder(path, fromPanel);
         ShowContent(path);
+        Remember(path);
         SyncPanels();
     }
 
@@ -293,8 +297,8 @@ public partial class MainWindow : Window
         ReplaceFolder(dir, filter);
     }
 
-    // a folder opens on its first media file in Explorer order, once the whole list is read
-    private void ShowFolder(string dir)
+    // a folder opens on the file viewed there last, or on its first media file in Explorer order, once the whole list is read
+    private void ShowFolder(string dir, bool subfolders)
     {
         currentPath = null;
         openFirstFile = true;
@@ -304,7 +308,7 @@ public partial class MainWindow : Window
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;
         state = FolderState(dir);
-        ReplaceFolder(dir, null, App.Settings.Current.IncludeSubfolders);
+        ReplaceFolder(dir, null, subfolders || App.Settings.Current.IncludeSubfolders);
         SyncPanels();
     }
 
@@ -347,6 +351,12 @@ public partial class MainWindow : Window
     private void OpenFirstFile(FolderModel model)
     {
         openFirstFile = false;
+        if (LastViewedIn(model) is { } last)
+        {
+            model.Filter = MediaFormats.IsPlayable(last.Kind) ? last.Kind : null;
+            ShowFile(last.Path, fromPanel: true);
+            return;
+        }
         if (MediaFolder.FirstToOpen(model.Items) is { } first)
         {
             model.Filter = first.Kind;
@@ -374,6 +384,8 @@ public partial class MainWindow : Window
             state = state with { Position = f.IndexOf(currentPath) + 1, Count = f.Items.Count };
         chrome?.Apply(state);
         chrome?.SetDeletable(CanDelete);
+        // nothing open and no folder: the start view with Open and Recent
+        chrome?.ShowStart(state.Mode == ChromeMode.Empty && folder == null);
 
         var panelShown = App.Settings.Current.ShowPanel;
         var showDrawer = panelShown && folder != null && state.Mode == ChromeMode.Video;
@@ -530,6 +542,14 @@ public partial class MainWindow : Window
                 break;
             case Key.E when Keyboard.Modifiers == ModifierKeys.Control:
                 ShowInFolder();
+                e.Handled = true;
+                break;
+            case Key.O when Keyboard.Modifiers == ModifierKeys.Control:
+                PickFile();
+                e.Handled = true;
+                break;
+            case Key.O when Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift):
+                PickFolder();
                 e.Handled = true;
                 break;
             case Key.OemComma when Keyboard.Modifiers == ModifierKeys.Control:

@@ -17,6 +17,10 @@
     <Grid x:Name="Root" Background="#01000000">
         <Grid.ContextMenu>
             <ContextMenu x:Name="Menu">
+                <MenuItem x:Name="MenuOpenFile" Header="Open file…" InputGestureText="Ctrl+O" />
+                <MenuItem x:Name="MenuOpenFolder" Header="Open folder…" InputGestureText="Ctrl+Shift+O" />
+                <Separator x:Name="MenuRecentSeparator" />
+                <Separator x:Name="MenuCopySeparator" />
                 <MenuItem x:Name="MenuCopy" Header="Copy" InputGestureText="Ctrl+C" />
                 <MenuItem x:Name="MenuShowInFolder" Header="Show in folder" InputGestureText="Ctrl+E" />
                 <MenuItem x:Name="MenuDelete" Header="Delete…" InputGestureText="Del" />
@@ -107,6 +111,18 @@
                 </DockPanel>
             </StackPanel>
         </Grid>
+
+        <StackPanel x:Name="StartView" Width="380" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock HorizontalAlignment="Center" Foreground="{StaticResource Brush.TextSecondary}" Text="Drop a photo, video, song or folder here" />
+            <StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="BtnOpenFile" Style="{StaticResource TextButton}" Content="Open file" ToolTip="Ctrl+O" Focusable="False" />
+                <Button x:Name="BtnOpenFolder" Style="{StaticResource TextButton}" Content="Open folder" ToolTip="Ctrl+Shift+O, Shift for subfolders" Focusable="False" />
+            </StackPanel>
+            <StackPanel x:Name="StartRecent">
+                <TextBlock Style="{StaticResource SettingsCaption}" Margin="12,30,12,4" Text="Recent" />
+                <StackPanel x:Name="StartRecentRows" />
+            </StackPanel>
+        </StackPanel>
 
         <Border x:Name="DimLayer" Background="{StaticResource Brush.Dim}" Visibility="Collapsed" />
 
