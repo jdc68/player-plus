@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -67,6 +68,44 @@ public partial class MainWindow : Window
         if (!IsVisible) Show();
         Activate();
         PerfLog.Shown(request);
+    }
+
+    internal void CopyFiles()
+    {
+        var targets = Targets();
+        if (targets.Count == 0) return;
+        chrome?.ShowToast(!FileActions.Copy(targets) ? "Clipboard is busy, try again"
+            : targets.Count == 1 ? "Copied" : $"Copied {targets.Count} files");
+    }
+
+    internal void ShowInFolder() => FileActions.ShowInFolder(Targets());
+
+    internal void DeleteFiles()
+    {
+        var targets = Targets();
+        if (targets.Count == 0) return;
+        if (!ShellFiles.HasRecycleBin(targets[0]))
+        {
+            chrome?.ShowToast(NoRecycleBin);
+            return;
+        }
+        var heading = targets.Count == 1 ? "Move to the Recycle Bin?" : $"Move {targets.Count} files to the Recycle Bin?";
+        var detail = targets.Count == 1 ? Path.GetFileName(targets[0]) : "";
+        if (!ConfirmDialog.Ask(this, heading, detail, "Delete")) return;
+
+        // the next file goes on screen first, so the engine lets go of this one
+        if (currentPath != null && targets.Contains(currentPath, StringComparer.OrdinalIgnoreCase)) MoveOff(targets);
+        bool done;
+        try
+        {
+            done = ShellFiles.Recycle(Hwnd, targets);
+        }
+        catch (COMException)
+        {
+            done = false;
+        }
+        chrome?.ShowToast(!done ? "Not deleted"
+            : targets.Count == 1 ? "Moved to the Recycle Bin" : $"Moved {targets.Count} files to the Recycle Bin");
     }
 
     internal void TogglePanel()
@@ -199,8 +238,7 @@ public partial class MainWindow : Window
         EmptyHint.Visibility = Visibility.Collapsed;
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;
-        state = new ChromeState(ChromeMode.Empty, Path.GetFileName(dir) is { Length: > 0 } name ? name : dir,
-            Path.GetDirectoryName(dir) ?? "", 0, 0);
+        state = FolderState(dir);
         ReplaceFolder(dir, null);
         SyncPanels();
     }
@@ -241,8 +279,7 @@ public partial class MainWindow : Window
             ShowFile(first.Path, fromPanel: true);
             return;
         }
-        EmptyHint.Text = "No photos, videos or music in this folder";
-        EmptyHint.Visibility = Visibility.Visible;
+        ShowNoMedia();
     }
 
     private static async void LoadFolder(FolderModel model)
@@ -262,6 +299,7 @@ public partial class MainWindow : Window
         if (folder is { } f && currentPath != null)
             state = state with { Position = f.IndexOf(currentPath) + 1, Count = f.Items.Count };
         chrome?.Apply(state);
+        chrome?.SetDeletable(CanDelete);
 
         var showDrawer = panelShown && folder != null && state.Mode == ChromeMode.Video;
         if (showDrawer) EnsureDrawer();
@@ -292,7 +330,25 @@ public partial class MainWindow : Window
         Grid.SetColumn(drawer, 1);
         Layout.Children.Add(drawer);
         drawer.Binder.Activated += e => ShowFile(e.Path, fromPanel: true);
+        drawer.List.ContextMenu = FileMenu();
         return drawer;
+    }
+
+    private ContextMenu FileMenu()
+    {
+        var copy = new MenuItem { Header = "Copy", InputGestureText = "Ctrl+C" };
+        var show = new MenuItem { Header = "Show in folder", InputGestureText = "Ctrl+E" };
+        var delete = new MenuItem { Header = "Delete…", InputGestureText = "Del" };
+        copy.Click += (_, _) => CopyFiles();
+        show.Click += (_, _) => ShowInFolder();
+        delete.Click += (_, _) => DeleteFiles();
+        var menu = new ContextMenu { Items = { copy, show, delete } };
+        menu.Opened += (_, _) =>
+        {
+            copy.IsEnabled = show.IsEnabled = HasFile;
+            delete.IsEnabled = CanDelete;
+        };
+        return menu;
     }
 
     // the first panel build costs 15-30 ms of JIT and templates; the prewarm pays it hidden
@@ -307,6 +363,56 @@ public partial class MainWindow : Window
         chrome.SetPanel(film: true, drawer: true, active: true);
         chrome.FilmBinder.SetItems(PrewarmEntries);
     }
+
+    internal const string NoRecycleBin = "This drive has no Recycle Bin";
+
+    internal bool HasFile => currentPath != null;
+
+    internal bool CanDelete => currentPath != null && ShellFiles.HasRecycleBin(currentPath);
+
+    // the panel selection when it holds several files, the open file otherwise
+    private List<string> Targets()
+    {
+        var binder = state.Mode == ChromeMode.Photo ? chrome?.FilmBinder : drawer?.Binder;
+        var selected = binder?.Selected.Select(e => e.Path).ToList() ?? [];
+        if (selected.Count > 1) return selected;
+        return currentPath != null ? [currentPath] : [];
+    }
+
+    private void MoveOff(IReadOnlyList<string> leaving)
+    {
+        var gone = new HashSet<string>(leaving, StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<FolderEntry> items = folder?.Items ?? [];
+        var i = folder != null && currentPath != null ? folder.IndexOf(currentPath) : -1;
+        string? next = null;
+        for (var j = i + 1; j < items.Count && next == null; j++)
+            if (!gone.Contains(items[j].Path)) next = items[j].Path;
+        for (var j = i - 1; j >= 0 && next == null; j--)
+            if (!gone.Contains(items[j].Path)) next = items[j].Path;
+
+        if (next != null)
+        {
+            ShowFile(next, fromPanel: true);
+            return;
+        }
+        // the last file of the folder is going
+        currentPath = null;
+        ImageHost.Visibility = Visibility.Collapsed;
+        MediaHost.Visibility = Visibility.Collapsed;
+        if (folder != null) state = FolderState(folder.Folder);
+        Title = $"{state.Title} — Player+";
+        ShowNoMedia();
+        SyncPanels();
+    }
+
+    private void ShowNoMedia()
+    {
+        EmptyHint.Text = "No photos, videos or music in this folder";
+        EmptyHint.Visibility = Visibility.Visible;
+    }
+
+    private static ChromeState FolderState(string dir) =>
+        new(ChromeMode.Empty, Path.GetFileName(dir) is { Length: > 0 } name ? name : dir, Path.GetDirectoryName(dir) ?? "", 0, 0);
 
     private void Step(int step)
     {
@@ -341,6 +447,19 @@ public partial class MainWindow : Window
         {
             case Key.Tab:
                 TogglePanel();
+                e.Handled = true;
+                break;
+            case Key.C when Keyboard.Modifiers == ModifierKeys.Control:
+                CopyFiles();
+                e.Handled = true;
+                break;
+            case Key.E when Keyboard.Modifiers == ModifierKeys.Control:
+                ShowInFolder();
+                e.Handled = true;
+                break;
+            // Shift+Del does the same: there is no permanent delete
+            case Key.Delete:
+                DeleteFiles();
                 e.Handled = true;
                 break;
             case Key.PageDown or Key.PageUp:

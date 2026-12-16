@@ -61,6 +61,13 @@ public partial class ChromeWindow : Window
         main.StateChanged += (_, _) => OnMainStateChanged();
         BtnPanelPhoto.Click += (_, _) => main.TogglePanel();
         BtnPanelVideo.Click += (_, _) => main.TogglePanel();
+        BtnCopy.Click += (_, _) => main.CopyFiles();
+        BtnShowInFolder.Click += (_, _) => main.ShowInFolder();
+        BtnDelete.Click += (_, _) => main.DeleteFiles();
+        MenuCopy.Click += (_, _) => main.CopyFiles();
+        MenuShowInFolder.Click += (_, _) => main.ShowInFolder();
+        MenuDelete.Click += (_, _) => main.DeleteFiles();
+        Menu.Opened += (_, _) => UpdateFileMenu();
         FilmBinder = new PanelBinder(Film, FilmItemWidth);
         Film.PreviewMouseWheel += OnFilmWheel;
         Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
@@ -82,6 +89,19 @@ public partial class ChromeWindow : Window
     }
 
     internal PanelBinder FilmBinder { get; }
+
+    internal void SetDeletable(bool deletable)
+    {
+        BtnDelete.IsEnabled = deletable;
+        BtnDelete.ToolTip = deletable ? "Delete (Del)" : MainWindow.NoRecycleBin;
+    }
+
+    private void UpdateFileMenu()
+    {
+        var file = main.HasFile ? Visibility.Visible : Visibility.Collapsed;
+        MenuCopy.Visibility = MenuShowInFolder.Visibility = MenuDelete.Visibility = MenuFileSeparator.Visibility = file;
+        MenuDelete.IsEnabled = main.CanDelete;
+    }
 
     internal void ShowToast(string text) => ToastHost.Show(text);
 
