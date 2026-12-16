@@ -105,6 +105,8 @@ public partial class ChromeWindow : Window
 
     internal void ShowToast(string text) => ToastHost.Show(text);
 
+    internal void Dim(bool dim) => DimLayer.Visibility = dim ? Visibility.Visible : Visibility.Collapsed;
+
     // a shortcut counts as activity, like a mouse move
     internal void Poke() => ShowChrome();
 

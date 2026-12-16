@@ -26,7 +26,6 @@ public partial class SettingsWindow : Window
         Bind(StartWithWindows, SetAutostart);
         BtnShowFile.Click += (_, _) => ShowFile();
         BtnClose.Click += (_, _) => Close();
-        Header.MouseLeftButtonDown += (_, _) => DragMove();
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape) return;

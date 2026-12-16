@@ -108,6 +108,8 @@
             </StackPanel>
         </Grid>
 
+        <Border x:Name="DimLayer" Background="{StaticResource Brush.Dim}" Visibility="Collapsed" />
+
         <c:Toast x:Name="ToastHost" Margin="0,52,0,0" />
     </Grid>
 </Window>

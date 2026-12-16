@@ -26,6 +26,7 @@
     <SolidColorBrush x:Key="Brush.Menu" Color="#161616" />
     <SolidColorBrush x:Key="Brush.MenuBorder" Color="#1AFFFFFF" />
     <SolidColorBrush x:Key="Brush.MenuHover" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="Brush.Dim" Color="#99000000" />
 
     <LinearGradientBrush x:Key="Brush.ScrimTop" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#8C000000" />
