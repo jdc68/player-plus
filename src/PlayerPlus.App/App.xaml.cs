@@ -7,7 +7,7 @@ public partial class App : Application
 {
     internal static int Start(string pipeName, OpenRequest first)
     {
-        var app = new App();
+        var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         var window = new MainWindow();
         using var server = new InstanceServer(pipeName, request =>
@@ -17,6 +17,6 @@ public partial class App : Application
         });
         server.Start();
         app.Startup += (_, _) => window.Open(first);
-        return app.Run(window);
+        return app.Run();
     }
 }

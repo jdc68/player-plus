@@ -15,7 +15,7 @@ dotnet test PlayerPlus.slnx
 ./tools/check-instance.ps1 -Files <photo>, <video>   # single instance and hand-off, after a Release build
 ```
 
-`PlayerPlus.exe` is what shortcuts and file associations point at: it passes the files to a running Player+ over a named pipe, or starts `PlayerPlus.App.exe`. Set `PLAYERPLUS_PROFILE` to run a separate instance with its own settings.
+`PlayerPlus.exe` is what shortcuts and file associations point at: it passes the files to a running Player+ over a named pipe, or starts `PlayerPlus.App.exe`. Closing the window keeps Player+ running in the background, so the next file opens at once. `PlayerPlus.exe --background` starts it hidden, `PlayerPlus.exe --exit` stops it. Set `PLAYERPLUS_PROFILE` to run a separate instance with its own settings.
 
 ## Idea
 

@@ -145,6 +145,16 @@ static BOOL send_to_running(const wchar_t *mutex, const wchar_t *pipe_name, cons
     }
 }
 
+static BOOL has_flag(const wchar_t *flag)
+{
+    int argc = 0;
+    wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    BOOL found = FALSE;
+    for (int i = 1; argv && i < argc && !found; i++) found = _wcsicmp(argv[i], flag) == 0;
+    if (argv) LocalFree(argv);
+    return found;
+}
+
 static int launch_app(const wchar_t *args)
 {
     wchar_t exe[MAX_PATH * 4];
@@ -195,5 +205,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
         free(request.data);
         if (sent) return 0;
     }
+    if (has_flag(L"--exit")) return 0;
     return launch_app(args);
 }

@@ -4,8 +4,12 @@
         Title="Player+"
         Width="1100"
         Height="680"
-        WindowStartupLocation="CenterScreen"
         Background="#0B0B0F">
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="Exit" Click="OnExitClick" />
+        </ContextMenu>
+    </Window.ContextMenu>
     <TextBlock x:Name="Placeholder"
                HorizontalAlignment="Center"
                VerticalAlignment="Center"

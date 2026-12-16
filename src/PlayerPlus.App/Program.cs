@@ -20,6 +20,7 @@ internal static class Program
         var pipe = InstanceNames.Pipe(Kernel32.CurrentSessionId(), profile);
         using var mutex = new Mutex(true, InstanceNames.Mutex(profile), out var first);
         if (!first) return SendToRunning(pipe, request) ? 0 : 1;
+        if (request.HasFlag(OpenRequest.ExitFlag)) return 0;
         return Run(pipe, request);
     }
 

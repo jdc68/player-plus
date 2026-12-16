@@ -6,9 +6,13 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
 {
     public const int Version = 1;
     public const int MaxBytes = 1 << 20;
+    public const string BackgroundFlag = "--background";
+    public const string ExitFlag = "--exit";
 
     public IReadOnlyList<string> Files =>
         Args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).Select(Resolve).ToList();
+
+    public bool HasFlag(string flag) => Args.Contains(flag, StringComparer.OrdinalIgnoreCase);
 
     public static OpenRequest FromCommandLine(string[] args, long clientStartedAt) =>
         new("open", Environment.CurrentDirectory, args, clientStartedAt);

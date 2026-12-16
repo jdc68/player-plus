@@ -53,6 +53,15 @@ public class OpenRequestTests
         Assert.Equal([@"C:\Videos\clip.mp4", @"C:\Photos\a.jpg", @"D:\b.png"], request.Files);
     }
 
+    [Fact]
+    public void Flags_ignore_case()
+    {
+        var request = new OpenRequest("open", @"C:\", ["--Background", "a.jpg"], 0);
+
+        Assert.True(request.HasFlag("--background"));
+        Assert.False(request.HasFlag("--exit"));
+    }
+
     [Theory]
     [InlineData(null, @"Local\PlayerPlus", "PlayerPlus.3")]
     [InlineData("  ", @"Local\PlayerPlus", "PlayerPlus.3")]
