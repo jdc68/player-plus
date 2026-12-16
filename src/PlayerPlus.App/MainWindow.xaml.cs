@@ -352,6 +352,7 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
         }
+        if (e.Handled) chrome?.Poke();
         base.OnPreviewKeyDown(e);
     }
 

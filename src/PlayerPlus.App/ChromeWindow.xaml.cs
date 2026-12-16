@@ -85,6 +85,9 @@ public partial class ChromeWindow : Window
 
     internal void ShowToast(string text) => ToastHost.Show(text);
 
+    // a shortcut counts as activity, like a mouse move
+    internal void Poke() => ShowChrome();
+
     // the drawer lives in the main window, the overlay then covers only the content beside it
     internal void SetPanel(bool film, bool drawer, bool active)
     {
