@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/spikes/">
     <Project Path="spikes/Airspace/Airspace.csproj" />
+    <Project Path="spikes/Photo/Photo.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PlayerPlus.Core.Tests/PlayerPlus.Core.Tests.csproj" />

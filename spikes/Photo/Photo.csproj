@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PhotoSpike</AssemblyName>
+    <RootNamespace>PlayerPlus.Spikes.Photo</RootNamespace>
+    <ApplicationManifest>..\..\src\PlayerPlus.App\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+</Project>
