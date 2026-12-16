@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>AirspaceSpike</AssemblyName>
+    <RootNamespace>PlayerPlus.Spikes.Airspace</RootNamespace>
+    <ApplicationManifest>..\..\src\PlayerPlus.App\app.manifest</ApplicationManifest>
+    <LibMpv>$(MSBuildThisFileDirectory)..\..\deps\libmpv\libmpv-2.dll</LibMpv>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(LibMpv)" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(LibMpv)')" />
+  </ItemGroup>
+
+</Project>

@@ -6,6 +6,9 @@
     <Project Path="src/PlayerPlus.Interop/PlayerPlus.Interop.csproj" />
     <Project Path="src/PlayerPlus.Media/PlayerPlus.Media.csproj" />
   </Folder>
+  <Folder Name="/spikes/">
+    <Project Path="spikes/Airspace/Airspace.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PlayerPlus.Core.Tests/PlayerPlus.Core.Tests.csproj" />
   </Folder>
