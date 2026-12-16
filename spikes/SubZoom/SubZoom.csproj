@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>SubZoomSpike</AssemblyName>
+    <RootNamespace>PlayerPlus.Spikes.SubZoom</RootNamespace>
+    <ApplicationManifest>..\..\src\PlayerPlus.App\app.manifest</ApplicationManifest>
+    <LibMpv>$(MSBuildThisFileDirectory)..\..\deps\libmpv\libmpv-2.dll</LibMpv>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Airspace\Native.cs" Link="Native.cs" />
+    <None Include="$(LibMpv)" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(LibMpv)')" />
+  </ItemGroup>
+
+</Project>
