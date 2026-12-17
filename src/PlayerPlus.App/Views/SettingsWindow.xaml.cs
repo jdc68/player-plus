@@ -28,6 +28,7 @@ public partial class SettingsWindow : Window
         Bind(StartWithWindows, SetAutostart);
         PhotoCache.Click += (_, _) => Choose(PhotoCache, AppSettings.PhotoCacheChoices, s.PhotoCacheMb, mb => $"{mb} MB", mb => s.PhotoCacheMb = mb);
         Slideshow.Click += (_, _) => Choose(Slideshow, AppSettings.SlideshowChoices, s.SlideshowSeconds, Seconds, n => s.SlideshowSeconds = n);
+        SeekStep.Click += (_, _) => Choose(SeekStep, AppSettings.SeekChoices, s.SeekStep, Seconds, n => s.SeekSeconds = n);
         BtnShowFile.Click += (_, _) => ShowFile();
         BtnClose.Click += (_, _) => Close();
         PreviewKeyDown += (_, e) =>
@@ -48,6 +49,7 @@ public partial class SettingsWindow : Window
         StartWithWindows.IsChecked = Autostart.IsOn;
         PhotoCacheValue.Text = $"{s.PhotoCacheMb} MB";
         SlideshowValue.Text = Seconds(s.SlideshowSeconds);
+        SeekStepValue.Text = Seconds(s.SeekStep);
         refreshing = false;
     }
 

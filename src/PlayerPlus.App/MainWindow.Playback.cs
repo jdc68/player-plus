@@ -1,11 +1,11 @@
 using System.Windows.Threading;
+using PlayerPlus.App.Views;
 using PlayerPlus.Core.Input;
 
 namespace PlayerPlus.App;
 
 public partial class MainWindow
 {
-    private const double SeekStep = 5;
     private const double LongSeekFactor = 3;
     private const double VolumeStep = 5;
 
@@ -31,6 +31,23 @@ public partial class MainWindow
         if (!volumeSave.IsEnabled) return;
         volumeSave.Stop();
         SaveSettings();
+    }
+
+    private static double SeekStep => App.Settings.Current.SeekStep;
+
+    internal void SetSeekStep(int seconds)
+    {
+        App.Settings.Current.SeekSeconds = seconds;
+        SaveSettings();
+        chrome?.UpdateSeekStep();
+        chrome?.ShowToast($"Seek step {seconds} s");
+    }
+
+    private void GoToTime()
+    {
+        if (MediaHost.Path == null || MediaHost.Duration <= 0) return;
+        var dialog = new TimeDialog(MediaHost.Position, MediaHost.Duration);
+        if (ShowModal(dialog)) MediaHost.Seek(dialog.Seconds);
     }
 
     private void RunPlayback(Command command)

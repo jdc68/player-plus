@@ -85,6 +85,7 @@ public partial class MainWindow
             case Command.Slideshow when AnimationShown && !InSlideshow:
                 chrome?.ShowToast(MediaHost.TogglePause() ? "Paused" : "Playing");
                 break;
+            case Command.GoToTime when state.Mode == ChromeMode.Video: GoToTime(); break;
             case Command.FrameBack when MediaHost.Path != null: MediaHost.FrameStep(forward: false); break;
             case Command.FrameForward when MediaHost.Path != null: MediaHost.FrameStep(forward: true); break;
             case Command.Fullscreen: ToggleFullscreen(); break;

@@ -1,11 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
 using PlayerPlus.Core.Input;
+using PlayerPlus.Core.Settings;
 
 namespace PlayerPlus.App;
 
@@ -30,6 +32,9 @@ public partial class ChromeWindow
         BtnPlay.Click += (_, _) => main.Run(Command.PlayPause);
         BtnBack.Click += (_, _) => main.Run(Command.SeekBack);
         BtnForward.Click += (_, _) => main.Run(Command.SeekForward);
+        BtnBack.ContextMenuOpening += OnSeekMenu;
+        BtnForward.ContextMenuOpening += OnSeekMenu;
+        UpdateSeekStep();
         BtnPrev.Click += (_, _) => main.Run(Command.PreviousFile);
         BtnNext.Click += (_, _) => main.Run(Command.NextFile);
         TransportGroup.MouseLeftButtonDown += (_, e) => e.Handled = true;
@@ -194,6 +199,32 @@ public partial class ChromeWindow
     }
 
     // hours only when the file is that long, so the time doesn't jump in width
+    internal void UpdateSeekStep()
+    {
+        var step = App.Settings.Current.SeekStep;
+        BtnBack.Content = BtnForward.Content = step.ToString();
+        // two digits only fit inside the arc a size smaller
+        BtnBack.FontSize = BtnForward.FontSize = step < 10 ? 8.5 : 6.5;
+        BtnBack.ToolTip = ShortcutExtension.Text(Command.SeekBack, $"Back {step} s");
+        BtnForward.ToolTip = ShortcutExtension.Text(Command.SeekForward, $"Forward {step} s");
+    }
+
+    // right-click on a ± button picks the step instead of the player menu
+    private void OnSeekMenu(object sender, ContextMenuEventArgs e)
+    {
+        e.Handled = true;
+        var step = App.Settings.Current.SeekStep;
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Top, MinWidth = 150 };
+        menu.Items.Add(new MenuItem { Header = "Seek step", Style = (Style)FindResource("MenuCaption") });
+        foreach (var seconds in AppSettings.SeekChoices)
+        {
+            var item = new MenuItem { Header = $"{seconds} s", IsCheckable = true, IsChecked = seconds == step };
+            item.Click += (_, _) => main.SetSeekStep(seconds);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
     internal static string Clock(double seconds, double duration)
     {
         var t = TimeSpan.FromSeconds(double.IsFinite(seconds) ? Math.Max(0, Math.Floor(seconds)) : 0);

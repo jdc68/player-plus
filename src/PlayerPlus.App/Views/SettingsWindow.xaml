@@ -23,51 +23,66 @@
                 <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close (Esc)"
                               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" />
             </Grid>
-            <StackPanel Margin="8,0,8,12">
-                <TextBlock Style="{StaticResource SettingsCaption}" Text="Startup" />
-                <CheckBox x:Name="KeepRunning" Style="{StaticResource SettingSwitch}" Content="Keep running after the window closes"
-                          Tag="The next file opens instantly. To quit, use Exit in the right-click menu." />
-                <CheckBox x:Name="StartWithWindows" Style="{StaticResource SettingSwitch}" Content="Start with Windows"
-                          Tag="Starts hidden when you sign in, so even the first file opens instantly." />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="8,0,8,12">
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Startup" />
+                    <CheckBox x:Name="KeepRunning" Style="{StaticResource SettingSwitch}" Content="Keep running after the window closes"
+                              Tag="The next file opens instantly. To quit, use Exit in the right-click menu." />
+                    <CheckBox x:Name="StartWithWindows" Style="{StaticResource SettingSwitch}" Content="Start with Windows"
+                              Tag="Starts hidden when you sign in, so even the first file opens instantly." />
 
-                <TextBlock Style="{StaticResource SettingsCaption}" Text="Folder panel" />
-                <CheckBox x:Name="ShowPanel" Style="{StaticResource SettingSwitch}" Content="Show the folder panel"
-                          Tag="A filmstrip for photos, a list for video and music. Tab shows and hides it." />
-                <CheckBox x:Name="IncludeSubfolders" Style="{StaticResource SettingSwitch}" Content="Include subfolders when opening a folder"
-                          Tag="Files from every subfolder go into one list. Opening a file still lists only its own folder." />
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Folder panel" />
+                    <CheckBox x:Name="ShowPanel" Style="{StaticResource SettingSwitch}" Content="Show the folder panel"
+                              Tag="A filmstrip for photos, a list for video and music. Tab shows and hides it." />
+                    <CheckBox x:Name="IncludeSubfolders" Style="{StaticResource SettingSwitch}" Content="Include subfolders when opening a folder"
+                              Tag="Files from every subfolder go into one list. Opening a file still lists only its own folder." />
 
-                <TextBlock Style="{StaticResource SettingsCaption}" Text="Photos" />
-                <Button x:Name="PhotoCache" Style="{StaticResource SettingRow}">
-                    <DockPanel>
-                        <TextBlock x:Name="PhotoCacheValue" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center"
-                                   Foreground="{StaticResource Brush.TextSecondary}" />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Memory for nearby photos" />
-                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
-                                       Text="The next photos are prepared ahead, so switching is instant. More memory keeps more of them." />
-                        </StackPanel>
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Photos" />
+                    <Button x:Name="PhotoCache" Style="{StaticResource SettingRow}">
+                        <DockPanel>
+                            <TextBlock x:Name="PhotoCacheValue" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource Brush.TextSecondary}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Memory for nearby photos" />
+                                <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                           Text="The next photos are prepared ahead, so switching is instant. More memory keeps more of them." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+
+                    <Button x:Name="Slideshow" Style="{StaticResource SettingRow}">
+                        <DockPanel>
+                            <TextBlock x:Name="SlideshowValue" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource Brush.TextSecondary}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Slideshow speed" />
+                                <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                           Text="How long each photo stays. Space starts and stops the slideshow." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Video" />
+                    <Button x:Name="SeekStep" Style="{StaticResource SettingRow}">
+                        <DockPanel>
+                            <TextBlock x:Name="SeekStepValue" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center"
+                                       Foreground="{StaticResource Brush.TextSecondary}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Seek step" />
+                                <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                           Text="How far the arrow keys and the ± buttons jump. Shift jumps three times as far. Right-click a ± button to change it there." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+
+                    <Border Height="1" Margin="12,14,12,10" Background="{StaticResource Brush.Line}" />
+                    <DockPanel Margin="12,0,4,0">
+                        <Button x:Name="BtnShowFile" DockPanel.Dock="Right" Style="{StaticResource TextButton}" Content="Show file" />
+                        <TextBlock x:Name="FilePath" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
                     </DockPanel>
-                </Button>
-
-                <Button x:Name="Slideshow" Style="{StaticResource SettingRow}">
-                    <DockPanel>
-                        <TextBlock x:Name="SlideshowValue" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center"
-                                   Foreground="{StaticResource Brush.TextSecondary}" />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Slideshow speed" />
-                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
-                                       Text="How long each photo stays. Space starts and stops the slideshow." />
-                        </StackPanel>
-                    </DockPanel>
-                </Button>
-
-                <Border Height="1" Margin="12,14,12,10" Background="{StaticResource Brush.Line}" />
-                <DockPanel Margin="12,0,4,0">
-                    <Button x:Name="BtnShowFile" DockPanel.Dock="Right" Style="{StaticResource TextButton}" Content="Show file" />
-                    <TextBlock x:Name="FilePath" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                </DockPanel>
-            </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
         </DockPanel>
     </Border>
 </Window>

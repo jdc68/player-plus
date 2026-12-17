@@ -30,6 +30,13 @@ public sealed class AppSettings
 
     // percent, shared by every video and song
     public int Volume { get; set; } = 100;
+
+    // arrows and the ±buttons; Shift takes three steps
+    public int SeekSeconds { get; set; } = 5;
+
+    public static readonly int[] SeekChoices = [1, 2, 3, 5, 10, 15, 20, 30];
+
+    public int SeekStep => Math.Clamp(SeekSeconds, 1, 30);
 }
 
 [JsonSourceGenerationOptions(

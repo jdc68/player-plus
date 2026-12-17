@@ -207,6 +207,8 @@ public partial class MainWindow : Window
         modal = dialog;
         // owned by the overlay, a dialog stays above it; owned by this window, the overlay could cover it and take its clicks
         dialog.Owner = chrome is { IsVisible: true } ? chrome : this;
+        // never taller than the player, Settings scrolls instead
+        dialog.MaxHeight = Math.Max(240, dialog.Owner.ActualHeight);
         Dim(true);
         try
         {
@@ -247,6 +249,7 @@ public partial class MainWindow : Window
     internal void ApplySettings()
     {
         photos.Budget = App.Settings.Current.PhotoCacheBytes;
+        chrome?.UpdateSeekStep();
         SaveSettings();
         SyncPanels();
     }

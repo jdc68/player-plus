@@ -144,9 +144,9 @@
                     </StackPanel>
                     <StackPanel x:Name="TransportGroup" Grid.Column="1" Orientation="Horizontal" Background="Transparent">
                         <c:IconButton x:Name="BtnPrev" Icon="{StaticResource Icon.Prev}" ToolTip="{app:Shortcut PreviousFile, Label=Previous}" />
-                        <c:IconButton x:Name="BtnBack" Icon="{StaticResource Icon.Back}" ToolTip="{app:Shortcut SeekBack, Label=Back 5 s}" />
+                        <c:IconButton x:Name="BtnBack" Style="{StaticResource IconButton.Seek}" Padding="1,1,0,0" Icon="{StaticResource Icon.Back}" ToolTip="{app:Shortcut SeekBack, Label=Back 5 s}" />
                         <c:IconButton x:Name="BtnPlay" Style="{StaticResource IconButton.Play}" Icon="{StaticResource Icon.Pause}" ToolTip="{app:Shortcut PlayPause, Label=Pause}" />
-                        <c:IconButton x:Name="BtnForward" Icon="{StaticResource Icon.Forward}" ToolTip="{app:Shortcut SeekForward, Label=Forward 5 s}" />
+                        <c:IconButton x:Name="BtnForward" Style="{StaticResource IconButton.Seek}" Padding="0,1,1,0" Icon="{StaticResource Icon.Forward}" ToolTip="{app:Shortcut SeekForward, Label=Forward 5 s}" />
                         <c:IconButton x:Name="BtnNext" Icon="{StaticResource Icon.Next}" ToolTip="{app:Shortcut NextFile, Label=Next}" />
                     </StackPanel>
                     <StackPanel x:Name="RightGroup" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
