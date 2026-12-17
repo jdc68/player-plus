@@ -24,6 +24,7 @@ public partial class FolderDrawer : UserControl
         Binder = new PanelBinder(List);
 
         Header.MouseLeftButtonDown += OnHeaderDown;
+        BtnPin.Click += (_, _) => (window as MainWindow)?.TogglePin();
         BtnMin.Click += (_, _) => window.WindowState = WindowState.Minimized;
         BtnMax.Click += (_, _) => ToggleMaximize();
         BtnClose.Click += (_, _) => window.Close();
@@ -39,6 +40,8 @@ public partial class FolderDrawer : UserControl
     }
 
     internal PanelBinder Binder { get; }
+
+    internal void SetPinned(bool pinned) => ChromeWindow.ShowPin(BtnPin, pinned);
 
     internal bool IsFiltering { get; private set; }
 

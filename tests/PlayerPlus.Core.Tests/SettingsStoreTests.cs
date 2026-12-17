@@ -19,6 +19,7 @@ public sealed class SettingsStoreTests : IDisposable
         var s = SettingsStore.Load(File).Current;
         Assert.True(s.KeepRunning);
         Assert.True(s.ShowPanel);
+        Assert.False(s.PinOnTop);
         Assert.False(s.IncludeSubfolders);
         Assert.Equal(300, s.PhotoCacheMb);
         Assert.Equal(TimeSpan.FromSeconds(3), s.SlideshowInterval);
@@ -30,6 +31,7 @@ public sealed class SettingsStoreTests : IDisposable
         var store = SettingsStore.Load(File);
         store.Current.KeepRunning = false;
         store.Current.ShowPanel = false;
+        store.Current.PinOnTop = true;
         store.Current.IncludeSubfolders = true;
         store.Current.PhotoCacheMb = 500;
         store.Current.SlideshowSeconds = 10;
@@ -38,6 +40,7 @@ public sealed class SettingsStoreTests : IDisposable
         var s = SettingsStore.Load(File).Current;
         Assert.False(s.KeepRunning);
         Assert.False(s.ShowPanel);
+        Assert.True(s.PinOnTop);
         Assert.True(s.IncludeSubfolders);
         Assert.Equal(500, s.PhotoCacheMb);
         Assert.Equal(10, s.SlideshowSeconds);

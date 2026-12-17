@@ -45,6 +45,7 @@
             <!-- fixed height: the title must not jump when the window buttons move to the drawer -->
             <DockPanel x:Name="TopBar" VerticalAlignment="Top" Height="36">
                 <StackPanel x:Name="WindowButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                    <c:IconButton x:Name="BtnPin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Pin}" ToolTip="Pin on top" />
                     <c:IconButton x:Name="BtnMin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Minimize}" ToolTip="Minimize" />
                     <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
                     <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />

@@ -70,6 +70,7 @@ public partial class ChromeWindow : Window
         Root.MouseLeftButtonDown += OnMouseDown;
         Root.PreviewMouseDown += (_, _) => { if (!main.IsActive) main.Activate(); };
         Root.SizeChanged += (_, _) => UpdateClip();
+        BtnPin.Click += (_, _) => main.TogglePin();
         BtnMin.Click += (_, _) => main.WindowState = WindowState.Minimized;
         BtnMax.Click += (_, _) => ToggleMaximize();
         BtnClose.Click += (_, _) => main.Close();
@@ -212,6 +213,14 @@ public partial class ChromeWindow : Window
     private static string FolderName(string folder) => Path.GetFileName(folder) is { Length: > 0 } name ? name : folder;
 
     internal void ShowToast(string text) => ToastHost.Show(text);
+
+    internal void SetPinned(bool pinned) => ShowPin(BtnPin, pinned);
+
+    internal static void ShowPin(Controls.IconButton button, bool pinned)
+    {
+        button.IsActive = pinned;
+        button.ToolTip = pinned ? "Unpin" : "Pin on top";
+    }
 
     private MissingCodec? shownMissing;
 

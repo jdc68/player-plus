@@ -14,6 +14,7 @@
                     <TextBlock x:Name="FolderPath" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                 </StackPanel>
                 <StackPanel x:Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <c:IconButton x:Name="BtnPin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Pin}" ToolTip="Pin on top" />
                     <c:IconButton x:Name="BtnMin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Minimize}" ToolTip="Minimize" />
                     <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
                     <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />
