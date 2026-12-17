@@ -32,6 +32,8 @@ public partial class ChromeWindow : Window
     private const double CaptionHeight = 48;
     private const double CornerRadius = 8;
     private const double FilmItemWidth = 60;
+    // about a thumbnail and a half fades out at an edge with more photos behind it
+    private const double FilmFade = 90;
     private const int StartRecentCount = 8;
     private const int MenuRecentCount = 5;
     private const double DragThreshold = 4;
@@ -105,6 +107,7 @@ public partial class ChromeWindow : Window
         Root.LostMouseCapture += (_, _) => EndPress();
         FilmBinder = new PanelBinder(Film, FilmItemWidth);
         Film.PreviewMouseWheel += OnFilmWheel;
+        Film.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => UpdateFilmFade()));
         Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
         // keys always go to the main window
         Root.PreviewGotKeyboardFocus += (_, e) => e.Handled = true;
@@ -511,6 +514,31 @@ public partial class ChromeWindow : Window
         {
             Film.SelectedItem = item.DataContext;
         }
+    }
+
+    private (bool Left, bool Right, double Width) filmFade;
+
+    private void UpdateFilmFade()
+    {
+        if (VisualTreeHelper.GetChildrenCount(Film) == 0 || VisualTreeHelper.GetChild(Film, 0) is not ScrollViewer viewer) return;
+        var left = viewer.HorizontalOffset > 0.5;
+        var right = viewer.HorizontalOffset + viewer.ViewportWidth < viewer.ExtentWidth - 0.5;
+        var fade = (left, right, Film.ActualWidth);
+        if (fade == filmFade) return;
+        filmFade = fade;
+        if ((!left && !right) || Film.ActualWidth <= 0)
+        {
+            Film.OpacityMask = null;
+            return;
+        }
+        var edge = Math.Min(0.3, FilmFade / Film.ActualWidth);
+        var mask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+        mask.GradientStops.Add(new GradientStop(left ? Colors.Transparent : Colors.Black, 0));
+        mask.GradientStops.Add(new GradientStop(Colors.Black, edge));
+        mask.GradientStops.Add(new GradientStop(Colors.Black, 1 - edge));
+        mask.GradientStops.Add(new GradientStop(right ? Colors.Transparent : Colors.Black, 1));
+        mask.Freeze();
+        Film.OpacityMask = mask;
     }
 
     private void OnFilmWheel(object sender, MouseWheelEventArgs e)
