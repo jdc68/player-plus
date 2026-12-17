@@ -358,6 +358,7 @@ public partial class ChromeWindow : Window
         // the overlay takes no keyboard focus, and a ListBox item selects only once focused
         drawer.List.PreviewMouseLeftButtonDown += OnListMouseDown;
         Root.Children.Insert(Root.Children.IndexOf(Chrome) + 1, drawer);
+        FadeDrawer(chromeShown, 0);
         // a right click off the list is no player menu
         Root.ContextMenuOpening += (_, e) =>
         {
@@ -455,17 +456,28 @@ public partial class ChromeWindow : Window
         UpdateMedia();
         LiftSubtitles();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
+        FadeDrawer(true, 150);
     }
 
     private void HideChrome()
     {
         idle.Stop();
         // a paused video keeps its controls, as a stopped player would
-        if (!chromeShown || Menu.IsOpen || openMenus > 0 || IsOverControls() || (mode == ChromeMode.Video && main.MediaHost.Paused)) return;
+        if (!chromeShown || Menu.IsOpen || openMenus > 0 || IsOverControls() || hostedDrawer is { IsFiltering: true }
+            || (mode == ChromeMode.Video && main.MediaHost.Paused)) return;
         chromeShown = false;
         LiftSubtitles();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
+        FadeDrawer(false, 200);
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
+    }
+
+    // a hidden drawer lets the mouse through, so the first move brings it back
+    private void FadeDrawer(bool show, double ms)
+    {
+        if (hostedDrawer == null) return;
+        hostedDrawer.IsHitTestVisible = show;
+        hostedDrawer.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(ms)));
     }
 
     private bool IsOverControls() => OverDrawer || TopBar.IsMouseOver || BtnInfo.IsMouseOver || BtnCameraPreview.IsMouseOver || PhotoBar.IsMouseOver || BtnFilm.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
