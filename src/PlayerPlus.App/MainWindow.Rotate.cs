@@ -23,6 +23,7 @@ public partial class MainWindow
         if (ShownPhoto == null) return;
         ImageHost.Rotate(quarterTurns);
         Sharpen();
+        UpdateInfo();
         var turn = ImageHost.Turn;
         chrome?.ShowToast(turn == 0 ? "As saved" : $"{(turn == 90 ? "Turned right" : turn == 270 ? "Turned left" : "Turned 180°")} · {ShortcutExtension.Text(Command.SaveRotation)} saves");
     }
@@ -68,6 +69,8 @@ public partial class MainWindow
         }
         PerfLog.RotationSaved(p.Path, Stopwatch.GetElapsedTime(started).TotalMilliseconds, new FileInfo(p.Path).Length - before);
         ImageHost.RotationSaved();
+        infoRead = null;
+        UpdateInfo();
         ShellFiles.NotifyChanged(p.Path);
         ThumbnailLoader.Forget(p.Path);
         chrome?.ShowToast("Rotation saved");

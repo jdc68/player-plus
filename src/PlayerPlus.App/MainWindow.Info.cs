@@ -1,0 +1,112 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using PlayerPlus.Imaging;
+using PlayerPlus.Interop;
+
+namespace PlayerPlus.App;
+
+public partial class MainWindow
+{
+    private const double InfoWidth = 280;
+
+    private static readonly string[] InfoProperties =
+    [
+        "System.Photo.DateTaken", "System.Photo.CameraManufacturer", "System.Photo.CameraModel", "System.Photo.LensModel",
+        "System.Photo.FNumber", "System.Photo.ExposureTime", "System.Photo.ISOSpeed", "System.Photo.FocalLength",
+        "System.Size", "System.DateModified",
+    ];
+
+    private bool infoShown;
+    private (string Path, Dictionary<string, string> Values)? infoRead;
+
+    internal bool InfoShown => infoShown;
+
+    internal void ToggleInfo()
+    {
+        if (!infoShown && state.Mode != ChromeMode.Photo) return;
+        infoShown = !infoShown;
+        UpdateInfo();
+    }
+
+    // the panel follows the shown photo; the shell reads the file off the UI thread
+    private async void UpdateInfo()
+    {
+        var show = infoShown && state.Mode == ChromeMode.Photo && currentPath != null;
+        ZoomMap.Margin = new Thickness(0, 60, show ? 16 + InfoWidth + 12 : 16, 0);
+        if (!show)
+        {
+            chrome?.ShowInfo(null, []);
+            return;
+        }
+        var path = currentPath!;
+        if (infoRead is not { } read || !string.Equals(read.Path, path, StringComparison.OrdinalIgnoreCase))
+        {
+            chrome?.ShowInfo(Path.GetFileName(path), InfoRows(path, []));
+            Dictionary<string, string> values;
+            try
+            {
+                values = await Task.Run(() => ShellProperties.Read(path, InfoProperties));
+            }
+            catch (Exception e) when (e is COMException or InvalidCastException)
+            {
+                values = [];
+            }
+            infoRead = (path, values);
+            if (!string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase) || !infoShown) return;
+        }
+        chrome?.ShowInfo(Path.GetFileName(path), InfoRows(path, infoRead!.Value.Values));
+    }
+
+    private List<(string Label, string Value)> InfoRows(string path, Dictionary<string, string> v)
+    {
+        string? Get(string name) => v.TryGetValue(name, out var s) ? Clean(s) : null;
+        var rows = new List<(string, string)>();
+        void Add(string label, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value)) rows.Add((label, value));
+        }
+
+        Add("Taken", Get("System.Photo.DateTaken"));
+        var maker = Get("System.Photo.CameraManufacturer");
+        var model = Get("System.Photo.CameraModel");
+        Add("Camera", maker != null && model != null && !model.StartsWith(maker, StringComparison.OrdinalIgnoreCase) ? $"{maker} {model}" : model ?? maker);
+        Add("Lens", Get("System.Photo.LensModel"));
+        Add("Exposure", Join(Get("System.Photo.FNumber"), Get("System.Photo.ExposureTime"), Get("System.Photo.ISOSpeed"), Get("System.Photo.FocalLength")));
+        string? size = null;
+        if (ImageHost.Picture is { } p && string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase))
+        {
+            var (w, h) = p.Orientation.SwapsSides() ? (p.Height, p.Width) : (p.Width, p.Height);
+            size = $"{w} × {h} · {w * (double)h / 1e6:0.#} MP";
+        }
+        Add("Size", Join(size, Get("System.Size")));
+        Add("Modified", Get("System.DateModified"));
+        Add("Folder", Path.GetDirectoryName(path));
+        return rows;
+    }
+
+    private static string? Join(params string?[] parts)
+    {
+        var text = string.Join(" · ", parts.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return text.Length > 0 ? text : null;
+    }
+
+    // the shell wraps dates and numbers in direction marks
+    private static string Clean(string s) => new(s.Where(c => c is not ('‎' or '‏' or >= '‪' and <= '‮')).ToArray());
+
+    internal async void SetWallpaper()
+    {
+        if (ShownPhoto is not { } p) return;
+        var turned = ImageHost.Turn != 0;
+        try
+        {
+            await Task.Run(() => ShellDesktop.SetWallpaper(p.Path));
+        }
+        catch (Exception e) when (e is COMException or InvalidCastException or ArgumentException)
+        {
+            chrome?.ShowToast("Can't set this photo as the background");
+            return;
+        }
+        chrome?.ShowToast(turned ? "Set as desktop background, without the unsaved turn" : "Set as desktop background");
+    }
+}

@@ -19,7 +19,12 @@ public sealed class ImageView : FrameworkElement
     private const double FullFromZoom = 0.5;
     private const double PixelFromZoom = 3;
 
+    private const double CheckerSize = 8;
+
     private readonly MatrixTransform transform = new();
+    // tiles keep their size on screen at any zoom
+    private readonly ScaleTransform checkerScale = new();
+    private readonly DrawingBrush checker;
     private Viewport view;
     private Viewport start;
     private Viewport target;
@@ -37,6 +42,22 @@ public sealed class ImageView : FrameworkElement
     public ImageView()
     {
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
+        var dark = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C));
+        var light = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x2A));
+        dark.Freeze();
+        light.Freeze();
+        var squares = new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, CheckerSize, CheckerSize)), new RectangleGeometry(new Rect(CheckerSize, CheckerSize, CheckerSize, CheckerSize)) } };
+        var tile = new DrawingGroup { Children = { new GeometryDrawing(dark, null, new RectangleGeometry(new Rect(0, 0, CheckerSize * 2, CheckerSize * 2))), new GeometryDrawing(light, null, squares) } };
+        tile.Freeze();
+        checker = new DrawingBrush(tile)
+        {
+            TileMode = TileMode.Tile,
+            Viewport = new Rect(0, 0, CheckerSize * 2, CheckerSize * 2),
+            ViewportUnits = BrushMappingMode.Absolute,
+            Stretch = System.Windows.Media.Stretch.None,
+            Transform = checkerScale,
+        };
+        RenderOptions.SetCachingHint(checker, CachingHint.Cache);
     }
 
     public PhotoPicture? Picture { get; private set; }
@@ -256,6 +277,7 @@ public sealed class ImageView : FrameworkElement
     private void Apply(bool force = false)
     {
         transform.Matrix = HasView ? new Matrix(view.Scale, 0, 0, view.Scale, view.X, view.Y) : Matrix.Identity;
+        checkerScale.ScaleX = checkerScale.ScaleY = HasView ? 1 / view.Scale : 1;
         var source = Source();
         if (force || source != drawn)
         {
@@ -283,6 +305,9 @@ public sealed class ImageView : FrameworkElement
     {
         if (drawn.Picture is not { } shown || Picture is not { } p) return;
         dc.PushTransform(transform);
+        // see-through pixels show a checkerboard, not the window
+        if (shown.Bitmap is BitmapSource { Format: var format } && format == PixelFormats.Pbgra32)
+            dc.DrawRectangle(checker, null, new Rect(0, 0, view.ImageWidth, view.ImageHeight));
         dc.PushTransform(Orient(p));
         dc.DrawImage(shown.Bitmap, new Rect(0, 0, p.Width, p.Height));
         dc.Pop();

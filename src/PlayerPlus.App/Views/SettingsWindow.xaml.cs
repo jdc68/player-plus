@@ -26,7 +26,8 @@ public partial class SettingsWindow : Window
         Bind(ShowPanel, on => Change(() => s.ShowPanel = on));
         Bind(IncludeSubfolders, on => Change(() => s.IncludeSubfolders = on));
         Bind(StartWithWindows, SetAutostart);
-        PhotoCache.Click += (_, _) => ChoosePhotoCache();
+        PhotoCache.Click += (_, _) => Choose(PhotoCache, AppSettings.PhotoCacheChoices, s.PhotoCacheMb, mb => $"{mb} MB", mb => s.PhotoCacheMb = mb);
+        Slideshow.Click += (_, _) => Choose(Slideshow, AppSettings.SlideshowChoices, s.SlideshowSeconds, Seconds, n => s.SlideshowSeconds = n);
         BtnShowFile.Click += (_, _) => ShowFile();
         BtnClose.Click += (_, _) => Close();
         PreviewKeyDown += (_, e) =>
@@ -46,19 +47,21 @@ public partial class SettingsWindow : Window
         IncludeSubfolders.IsChecked = s.IncludeSubfolders;
         StartWithWindows.IsChecked = Autostart.IsOn;
         PhotoCacheValue.Text = $"{s.PhotoCacheMb} MB";
+        SlideshowValue.Text = Seconds(s.SlideshowSeconds);
         refreshing = false;
     }
 
-    private void ChoosePhotoCache()
+    private static string Seconds(int n) => n == 1 ? "1 second" : $"{n} seconds";
+
+    private void Choose(Button row, int[] choices, int current, Func<int, string> label, Action<int> set)
     {
-        var s = App.Settings.Current;
-        var menu = new ContextMenu { PlacementTarget = PhotoCache, Placement = PlacementMode.Bottom };
-        foreach (var mb in AppSettings.PhotoCacheChoices)
+        var menu = new ContextMenu { PlacementTarget = row, Placement = PlacementMode.Bottom };
+        foreach (var choice in choices)
         {
-            var item = new MenuItem { Header = $"{mb} MB", IsCheckable = true, IsChecked = mb == s.PhotoCacheMb };
+            var item = new MenuItem { Header = label(choice), IsCheckable = true, IsChecked = choice == current };
             item.Click += (_, _) =>
             {
-                Change(() => s.PhotoCacheMb = mb);
+                Change(() => set(choice));
                 Refresh();
             };
             menu.Items.Add(item);

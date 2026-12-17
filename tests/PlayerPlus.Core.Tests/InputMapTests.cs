@@ -67,6 +67,8 @@ public class InputMapTests
     [InlineData(Vk.Enter, KeyMods.None, InputMode.Media, Command.Fullscreen)]
     [InlineData(Gesture.DoubleClick, KeyMods.None, InputMode.Photo, Command.Fullscreen)]
     [InlineData(Vk.Escape, KeyMods.None, InputMode.Media, Command.ExitFullscreen)]
+    [InlineData('I', KeyMods.None, InputMode.Photo, Command.Info)]
+    [InlineData('B', KeyMods.Ctrl, InputMode.Photo, Command.SetWallpaper)]
     [InlineData('V', KeyMods.None, InputMode.Media, Command.Subtitles)]
     [InlineData('B', KeyMods.None, InputMode.Media, Command.AudioTrack)]
     [InlineData('0', KeyMods.None, InputMode.Photo, Command.ZoomFit)]

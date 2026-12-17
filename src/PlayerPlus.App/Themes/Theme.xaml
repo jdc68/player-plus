@@ -52,6 +52,7 @@
     <Geometry x:Key="Icon.Subtitles">M5,5.5 H19 A2,2 0 0 1 21,7.5 V16.5 A2,2 0 0 1 19,18.5 H5 A2,2 0 0 1 3,16.5 V7.5 A2,2 0 0 1 5,5.5 Z M10.6,10.3 A2.3,2.3 0 1 0 10.6,13.7 M17,10.3 A2.3,2.3 0 1 0 17,13.7</Geometry>
     <Geometry x:Key="Icon.AudioTrack">M4,10 V14 M8,7 V17 M12,4 V20 M16,8 V16 M20,10.5 V13.5</Geometry>
     <Geometry x:Key="Icon.Fullscreen">M4,9 V4 H9 M15,4 H20 V9 M20,15 V20 H15 M9,20 H4 V15</Geometry>
+    <Geometry x:Key="Icon.FullscreenExit">M4,9 H9 V4 M15,4 V9 H20 M20,15 H15 V20 M9,20 V15 H4</Geometry>
     <Geometry x:Key="Icon.Panel">M5,4.5 H19 A2,2 0 0 1 21,6.5 V17.5 A2,2 0 0 1 19,19.5 H5 A2,2 0 0 1 3,17.5 V6.5 A2,2 0 0 1 5,4.5 Z M14.5,4.5 V19.5</Geometry>
     <Geometry x:Key="Icon.Copy">M10.3,8.5 H17.7 A1.8,1.8 0 0 1 19.5,10.3 V17.7 A1.8,1.8 0 0 1 17.7,19.5 H10.3 A1.8,1.8 0 0 1 8.5,17.7 V10.3 A1.8,1.8 0 0 1 10.3,8.5 Z M15.5,8.5 V6.2 C15.5,5.2 14.8,4.5 13.8,4.5 H6.2 C5.2,4.5 4.5,5.2 4.5,6.2 V13.8 C4.5,14.8 5.2,15.5 6.2,15.5 H8.5</Geometry>
     <Geometry x:Key="Icon.Delete">M4.5,7 H19.5 M9.5,7 V5 H14.5 V7 M6.5,7 L7.5,19.5 H16.5 L17.5,7</Geometry>

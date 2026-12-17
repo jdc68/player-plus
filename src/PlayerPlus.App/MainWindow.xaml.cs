@@ -49,9 +49,13 @@ public partial class MainWindow : Window
         IsVisibleChanged += (_, _) =>
         {
             chrome?.Follow(IsVisible);
+            if (IsVisible) return;
             // a hidden player keeps no decoded photos
-            if (!IsVisible) ClearPhoto();
+            ClearPhoto();
+            StopSlideshow();
+            LeaveFullscreen();
         };
+        StateChanged += (_, _) => OnStateForFullscreen();
         ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, CreateChrome);
     }
 
@@ -245,12 +249,13 @@ public partial class MainWindow : Window
                 if (now != shownState)
                 {
                     shownState = now;
-                    chrome?.HoldForAnimation(now == WindowState.Minimized);
+                    if (!switchingScreen) chrome?.HoldForAnimation(now == WindowState.Minimized);
                 }
                 chrome?.Sync();
                 break;
             // runs before the WindowChrome hook, which would take the whole window
-            case User32.WM_NCCALCSIZE when wParam != 0 && User32.IsZoomed(hwnd):
+            // full screen covers the whole monitor, the taskbar too
+            case User32.WM_NCCALCSIZE when wParam != 0 && User32.IsZoomed(hwnd) && !IsFullscreen:
                 User32.ClipToWorkArea(lParam);
                 handled = true;
                 break;
@@ -284,6 +289,8 @@ public partial class MainWindow : Window
         ShowContent(path);
         Remember(path);
         SyncPanels();
+        RestartSlideshow();
+        UpdateInfo();
     }
 
     private void ShowContent(string path)
@@ -316,6 +323,7 @@ public partial class MainWindow : Window
         else
         {
             ClearPhoto();
+            StopSlideshow();
         }
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
@@ -331,6 +339,7 @@ public partial class MainWindow : Window
         if (picture.IsPreview && ImageHost.Picture is { IsPreview: false } shown && shown.Path == picture.Path) return;
         ImageHost.Show(picture);
         if (!picture.IsPreview) Sharpen();
+        if (infoShown) UpdateInfo();
         if (!picture.IsPreview && switchStarted != 0)
         {
             PerfLog.Switched(switchStarted, cached: false);
@@ -405,6 +414,7 @@ public partial class MainWindow : Window
         state = FolderState(dir);
         ReplaceFolder(dir, null, subfolders || App.Settings.Current.IncludeSubfolders);
         SyncPanels();
+        UpdateInfo();
     }
 
     // a folder opened with its subfolders keeps them while its files are played
@@ -589,6 +599,7 @@ public partial class MainWindow : Window
         Title = $"{state.Title} — Player+";
         ShowNoMedia();
         SyncPanels();
+        UpdateInfo();
     }
 
     private void ShowNoMedia()

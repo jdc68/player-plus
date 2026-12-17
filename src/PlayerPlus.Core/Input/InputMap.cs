@@ -35,6 +35,7 @@ public enum Command
     RotateLeft,
     RotateRight,
     SaveRotation,
+    SetWallpaper,
     Fullscreen,
     ExitFullscreen,
     Info,
@@ -203,6 +204,7 @@ public static class InputMap
         Key('R', photo, Command.RotateRight);
         Add('S', ctrl, photo, Command.SaveRotation);
         Key('I', photo, Command.Info);
+        Add('B', ctrl, photo, Command.SetWallpaper);
 
         Key('F', file, Command.Fullscreen);
         Key(Vk.Enter, file, Command.Fullscreen);

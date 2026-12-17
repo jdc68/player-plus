@@ -49,6 +49,18 @@
                     </DockPanel>
                 </Button>
 
+                <Button x:Name="Slideshow" Style="{StaticResource SettingRow}">
+                    <DockPanel>
+                        <TextBlock x:Name="SlideshowValue" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{StaticResource Brush.TextSecondary}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Slideshow speed" />
+                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                       Text="How long each photo stays. Space starts and stops the slideshow." />
+                        </StackPanel>
+                    </DockPanel>
+                </Button>
+
                 <Border Height="1" Margin="12,14,12,10" Background="{StaticResource Brush.Line}" />
                 <DockPanel Margin="12,0,4,0">
                     <Button x:Name="BtnShowFile" DockPanel.Dock="Right" Style="{StaticResource TextButton}" Content="Show file" />

@@ -21,6 +21,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.True(s.ShowPanel);
         Assert.False(s.IncludeSubfolders);
         Assert.Equal(300, s.PhotoCacheMb);
+        Assert.Equal(TimeSpan.FromSeconds(3), s.SlideshowInterval);
     }
 
     [Fact]
@@ -31,6 +32,7 @@ public sealed class SettingsStoreTests : IDisposable
         store.Current.ShowPanel = false;
         store.Current.IncludeSubfolders = true;
         store.Current.PhotoCacheMb = 500;
+        store.Current.SlideshowSeconds = 10;
         store.Save();
 
         var s = SettingsStore.Load(File).Current;
@@ -38,6 +40,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.False(s.ShowPanel);
         Assert.True(s.IncludeSubfolders);
         Assert.Equal(500, s.PhotoCacheMb);
+        Assert.Equal(10, s.SlideshowSeconds);
         Assert.False(System.IO.File.Exists(File + ".tmp"));
     }
 

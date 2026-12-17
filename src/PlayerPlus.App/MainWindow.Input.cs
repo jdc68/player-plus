@@ -58,8 +58,8 @@ public partial class MainWindow
         e.Handled = true;
     }
 
-    // commands of later stages (playback, full screen) do nothing yet
-    private void Run(Command command)
+    // commands of later stages (playback) do nothing yet
+    internal void Run(Command command)
     {
         switch (command)
         {
@@ -70,6 +70,11 @@ public partial class MainWindow
             case Command.RotateLeft: RotatePhoto(-1); break;
             case Command.RotateRight: RotatePhoto(1); break;
             case Command.SaveRotation: SaveRotation(); break;
+            case Command.Fullscreen: ToggleFullscreen(); break;
+            case Command.ExitFullscreen: Escape(); break;
+            case Command.Slideshow: ToggleSlideshow(); break;
+            case Command.Info: ToggleInfo(); break;
+            case Command.SetWallpaper: SetWallpaper(); break;
             case Command.PreviousFile: Step(-1); break;
             case Command.NextFile: Step(1); break;
             case Command.PreviousFolder: StepFolder(-1); break;

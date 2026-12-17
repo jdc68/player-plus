@@ -26,6 +26,11 @@
                 <MenuItem x:Name="MenuShowInFolder" Header="Show in folder" InputGestureText="{app:Shortcut ShowInFolder}" />
                 <MenuItem x:Name="MenuDelete" Header="Delete…" InputGestureText="{app:Shortcut Delete}" />
                 <MenuItem x:Name="MenuSaveRotation" Header="Save rotation" InputGestureText="{app:Shortcut SaveRotation}" />
+                <Separator x:Name="MenuPhotoSeparator" />
+                <MenuItem x:Name="MenuFullscreen" Header="Full screen" InputGestureText="{app:Shortcut Fullscreen}" />
+                <MenuItem x:Name="MenuSlideshow" Header="Slideshow" InputGestureText="{app:Shortcut Slideshow}" />
+                <MenuItem x:Name="MenuInfo" Header="Info" InputGestureText="{app:Shortcut Info}" />
+                <MenuItem x:Name="MenuWallpaper" Header="Set as desktop background" InputGestureText="{app:Shortcut SetWallpaper}" />
                 <Separator x:Name="MenuFileSeparator" />
                 <MenuItem Header="Settings…" InputGestureText="{app:Shortcut Settings}" Click="OnSettingsClick" />
                 <MenuItem Header="Exit" Click="OnExitClick" />
@@ -75,12 +80,13 @@
                 <TextBlock x:Name="CounterText" Grid.Column="1" Margin="16,0" Style="{StaticResource Text.Secondary}" FontSize="13"
                            Foreground="{StaticResource Brush.TextOnScrim}" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <c:IconButton Icon="{StaticResource Icon.ZoomOut}" ToolTip="Zoom out" />
-                    <Button Style="{StaticResource TextButton}" Content="Fit" ToolTip="Fit to window" />
-                    <c:IconButton Icon="{StaticResource Icon.ZoomIn}" ToolTip="Zoom in" />
+                    <c:IconButton x:Name="BtnZoomOut" Icon="{StaticResource Icon.ZoomOut}" ToolTip="{app:Shortcut ZoomOut, Label=Zoom out}" />
+                    <Button x:Name="BtnFit" Style="{StaticResource TextButton}" Content="Fit" ToolTip="{app:Shortcut ZoomFit, Label=Fit to window}" Focusable="False" />
+                    <c:IconButton x:Name="BtnZoomIn" Icon="{StaticResource Icon.ZoomIn}" ToolTip="{app:Shortcut ZoomIn, Label=Zoom in}" />
                     <Border Style="{StaticResource BarSeparator}" />
-                    <c:IconButton Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Info}" ToolTip="Info" />
+                    <c:IconButton x:Name="BtnInfo" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Info}" ToolTip="{app:Shortcut Info, Label=Info}" />
                     <c:IconButton x:Name="BtnPanelPhoto" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />
+                    <c:IconButton x:Name="BtnFullscreenPhoto" Icon="{StaticResource Icon.Fullscreen}" ToolTip="{app:Shortcut Fullscreen, Label=Full screen}" />
                 </StackPanel>
             </Grid>
 
@@ -108,7 +114,7 @@
                         <c:IconButton Icon="{StaticResource Icon.AudioTrack}" ToolTip="Audio track" />
                         <c:IconButton Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.AutoNext}" ToolTip="Play next automatically" />
                         <c:IconButton x:Name="BtnPanelVideo" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />
-                        <c:IconButton Icon="{StaticResource Icon.Fullscreen}" ToolTip="Full screen" />
+                        <c:IconButton x:Name="BtnFullscreenVideo" Icon="{StaticResource Icon.Fullscreen}" ToolTip="{app:Shortcut Fullscreen, Label=Full screen}" />
                     </StackPanel>
                 </DockPanel>
             </StackPanel>
@@ -125,6 +131,16 @@
                 <StackPanel x:Name="StartRecentRows" />
             </StackPanel>
         </StackPanel>
+
+        <!-- stays while the bars fade, closed with I or Esc -->
+        <Border x:Name="InfoPanel" Width="280" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,48,16,0"
+                Background="{StaticResource Brush.Menu}" BorderBrush="{StaticResource Brush.MenuBorder}" BorderThickness="1"
+                CornerRadius="6" Padding="16,14,16,16" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock x:Name="InfoTitle" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                <StackPanel x:Name="InfoRows" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
 
         <Border x:Name="DimLayer" Background="{StaticResource Brush.Dim}" Visibility="Collapsed" />
 

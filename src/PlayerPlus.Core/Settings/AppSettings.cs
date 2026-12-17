@@ -18,6 +18,12 @@ public sealed class AppSettings
     public static readonly int[] PhotoCacheChoices = [100, 300, 500, 1000];
 
     public long PhotoCacheBytes => Math.Clamp(PhotoCacheMb, 50, 8000) * 1024L * 1024;
+
+    public int SlideshowSeconds { get; set; } = 3;
+
+    public static readonly int[] SlideshowChoices = [2, 3, 5, 10];
+
+    public TimeSpan SlideshowInterval => TimeSpan.FromSeconds(Math.Clamp(SlideshowSeconds, 1, 600));
 }
 
 [JsonSourceGenerationOptions(

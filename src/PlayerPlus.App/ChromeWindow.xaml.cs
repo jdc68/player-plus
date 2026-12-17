@@ -77,6 +77,16 @@ public partial class ChromeWindow : Window
         MenuShowInFolder.Click += (_, _) => main.ShowInFolder();
         MenuDelete.Click += (_, _) => main.DeleteFiles();
         MenuSaveRotation.Click += (_, _) => main.SaveRotation();
+        MenuFullscreen.Click += (_, _) => main.ToggleFullscreen();
+        MenuSlideshow.Click += (_, _) => main.ToggleSlideshow();
+        MenuInfo.Click += (_, _) => main.ToggleInfo();
+        MenuWallpaper.Click += (_, _) => main.SetWallpaper();
+        BtnZoomOut.Click += (_, _) => main.Run(Command.ZoomOut);
+        BtnFit.Click += (_, _) => main.Run(Command.ZoomFit);
+        BtnZoomIn.Click += (_, _) => main.Run(Command.ZoomIn);
+        BtnInfo.Click += (_, _) => main.ToggleInfo();
+        BtnFullscreenPhoto.Click += (_, _) => main.ToggleFullscreen();
+        BtnFullscreenVideo.Click += (_, _) => main.ToggleFullscreen();
         BtnRotateLeft.Click += (_, _) => main.RotatePhoto(-1);
         BtnRotateRight.Click += (_, _) => main.RotatePhoto(1);
         Menu.Opened += (_, _) => UpdateFileMenu();
@@ -155,8 +165,13 @@ public partial class ChromeWindow : Window
         var file = main.HasFile ? Visibility.Visible : Visibility.Collapsed;
         MenuCopySeparator.Visibility = MenuCopy.Visibility = MenuShowInFolder.Visibility = MenuDelete.Visibility = file;
         MenuDelete.IsEnabled = main.CanDelete;
-        MenuSaveRotation.Visibility = main.HasFile && mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
+        var photo = main.HasFile && mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
+        MenuSaveRotation.Visibility = MenuPhotoSeparator.Visibility = MenuSlideshow.Visibility = MenuInfo.Visibility = MenuWallpaper.Visibility = photo;
+        MenuFullscreen.Visibility = main.HasFile || main.IsFullscreen ? Visibility.Visible : Visibility.Collapsed;
         MenuSaveRotation.IsEnabled = main.CanSaveRotation;
+        MenuFullscreen.Header = main.IsFullscreen ? "Exit full screen" : "Full screen";
+        MenuSlideshow.Header = main.InSlideshow ? "Stop slideshow" : "Slideshow";
+        MenuInfo.Header = main.InfoShown ? "Hide info" : "Info";
 
         foreach (var item in recentItems) Menu.Items.Remove(item);
         recentItems.Clear();
@@ -187,6 +202,31 @@ public partial class ChromeWindow : Window
     private static string FolderName(string folder) => Path.GetFileName(folder) is { Length: > 0 } name ? name : folder;
 
     internal void ShowToast(string text) => ToastHost.Show(text);
+
+    internal void SetFullscreen(bool on)
+    {
+        var icon = (Geometry)FindResource(on ? "Icon.FullscreenExit" : "Icon.Fullscreen");
+        var tip = ShortcutExtension.Text(on ? Command.ExitFullscreen : Command.Fullscreen, on ? "Exit full screen" : "Full screen");
+        BtnFullscreenPhoto.Icon = BtnFullscreenVideo.Icon = icon;
+        BtnFullscreenPhoto.ToolTip = BtnFullscreenVideo.ToolTip = tip;
+        UpdateClip();
+    }
+
+    // null title hides the panel
+    internal void ShowInfo(string? title, IReadOnlyList<(string Label, string Value)> rows)
+    {
+        BtnInfo.IsActive = title != null;
+        InfoPanel.Visibility = title != null ? Visibility.Visible : Visibility.Collapsed;
+        if (title == null) return;
+        InfoTitle.Text = title;
+        InfoTitle.ToolTip = title;
+        InfoRows.Children.Clear();
+        foreach (var (label, value) in rows)
+        {
+            InfoRows.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 10, 0, 0), FontSize = 12, Foreground = (Brush)FindResource("Brush.TextSecondary") });
+            InfoRows.Children.Add(new TextBlock { Text = value, Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
+        }
+    }
 
     internal void Dim(bool dim) => DimLayer.Visibility = dim ? Visibility.Visible : Visibility.Collapsed;
 
@@ -266,10 +306,10 @@ public partial class ChromeWindow : Window
         if (!chromeShown || Menu.IsOpen || IsOverControls()) return;
         chromeShown = false;
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
-        if (mode == ChromeMode.Video && Root.IsMouseOver) Root.Cursor = Cursors.None;
+        if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }
 
-    private bool IsOverControls() => TopBar.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver;
+    private bool IsOverControls() => TopBar.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
 
     private void ToggleMaximize() =>
         main.WindowState = main.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
@@ -285,7 +325,7 @@ public partial class ChromeWindow : Window
     // DWM rounds the main window, the overlay has to follow
     private void UpdateClip()
     {
-        Root.Clip = main.WindowState == WindowState.Maximized
+        Root.Clip = main.WindowState == WindowState.Maximized || main.IsFullscreen
             ? null
             : new RectangleGeometry(new Rect(Root.RenderSize), CornerRadius, CornerRadius);
     }
@@ -332,6 +372,11 @@ public partial class ChromeWindow : Window
                 Root.CaptureMouse();
             }
         }
+        else if (main.IsFullscreen)
+        {
+            // nothing to move or maximize, a double click leaves like on the picture
+            if (e.ClickCount == 2) main.ToggleFullscreen();
+        }
         else
         {
             if (e.ClickCount == 2)
@@ -354,6 +399,7 @@ public partial class ChromeWindow : Window
         if (!panning && !main.CanPan)
         {
             EndPress();
+            if (main.IsFullscreen) return true;
             User32.ReleaseCapture();
             User32.SendMessage(main.Hwnd, User32.WM_SYSCOMMAND, User32.SC_DRAGMOVE, 0);
             return true;
@@ -382,7 +428,7 @@ public partial class ChromeWindow : Window
     // WMSZ_* codes for SC_SIZE; corners reach a bit along each side
     private int EdgeAt(Point p)
     {
-        if (main.WindowState == WindowState.Maximized) return 0;
+        if (main.WindowState == WindowState.Maximized || main.IsFullscreen) return 0;
         double w = Root.ActualWidth, h = Root.ActualHeight;
         // with the drawer open the right side is inside the window
         bool l = p.X < Edge, r = !drawerShown && p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
