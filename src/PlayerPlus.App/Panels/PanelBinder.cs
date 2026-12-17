@@ -94,6 +94,12 @@ internal sealed class PanelBinder
             : items.FirstOrDefault(e => string.Equals(e.Path, current, StringComparison.OrdinalIgnoreCase));
     }
 
+    // the strip got a new width: unfolded from zero height or the window resized
+    public void Recenter()
+    {
+        if (centerItemWidth > 0) Center(slide: false);
+    }
+
     public void StopSlide()
     {
         if (!sliding) return;

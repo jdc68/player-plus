@@ -34,6 +34,7 @@ public partial class ChromeWindow : Window
     private const double FilmItemWidth = 60;
     // about a thumbnail and a half fades out at an edge with more photos behind it
     private const double FilmFade = 90;
+    private const double FoldMs = 160;
     private const int StartRecentCount = 8;
     private const int MenuRecentCount = 5;
     private const double DragThreshold = 4;
@@ -107,7 +108,7 @@ public partial class ChromeWindow : Window
         Root.LostMouseCapture += (_, _) => EndPress();
         FilmBinder = new PanelBinder(Film, FilmItemWidth, () => Chrome.Opacity > 0 && Film.IsVisible);
         Film.PreviewMouseWheel += OnFilmWheel;
-        Film.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => UpdateFilmFade()));
+        Film.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnFilmScrolled));
         Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
         // keys always go to the main window
         Root.PreviewGotKeyboardFocus += (_, e) => e.Handled = true;
@@ -289,7 +290,7 @@ public partial class ChromeWindow : Window
     // filmFolds: a photo folder, where the arrow folds the thumbnails away and back
     internal void SetPanel(bool film, bool filmFolds, bool drawer, bool active)
     {
-        Film.Visibility = film ? Visibility.Visible : Visibility.Collapsed;
+        if (film != filmOpen) FoldFilm(film, animate: IsVisible && FilmPanel.IsVisible);
         FilmPanel.Visibility = filmFolds ? Visibility.Visible : Visibility.Collapsed;
         BtnFilm.Icon = (Geometry)FindResource(film ? "Icon.ChevronDown" : "Icon.ChevronUp");
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
@@ -517,6 +518,46 @@ public partial class ChromeWindow : Window
     }
 
     private (bool Left, bool Right, double Width) filmFade;
+    private bool filmOpen;
+    private readonly ScaleTransform filmFold = new(1, 1);
+
+    // the strip folds down into the arrow and opens up from it
+    private void FoldFilm(bool open, bool animate)
+    {
+        filmOpen = open;
+        Film.LayoutTransform = filmFold;
+        if (!animate)
+        {
+            filmFold.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            Film.BeginAnimation(OpacityProperty, null);
+            filmFold.ScaleY = 1;
+            Film.Opacity = 1;
+            Film.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            return;
+        }
+        double from = 1;
+        if (open && Film.Visibility != Visibility.Visible)
+        {
+            from = 0;
+            Film.Visibility = Visibility.Visible;
+        }
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(FoldMs);
+        var fold = open
+            ? new DoubleAnimation(from == 0 ? 0 : filmFold.ScaleY, 1, duration) { EasingFunction = ease }
+            : new DoubleAnimation(0, duration) { EasingFunction = ease };
+        if (!open) fold.Completed += (_, _) => { if (!filmOpen) Film.Visibility = Visibility.Collapsed; };
+        filmFold.BeginAnimation(ScaleTransform.ScaleYProperty, fold);
+        Film.BeginAnimation(OpacityProperty, open
+            ? new DoubleAnimation(from == 0 ? 0 : Film.Opacity, 1, duration)
+            : new DoubleAnimation(0, duration));
+    }
+
+    private void OnFilmScrolled(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.ViewportWidthChange != 0 && e.ViewportWidth > 0) FilmBinder.Recenter();
+        UpdateFilmFade();
+    }
 
     private void UpdateFilmFade()
     {
