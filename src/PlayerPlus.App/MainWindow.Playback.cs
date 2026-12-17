@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
 using PlayerPlus.Core.Input;
@@ -17,6 +18,11 @@ public partial class MainWindow
     {
         MediaHost.SetVolume(App.Settings.Current.Volume);
         volumeSave.Tick += (_, _) => SaveVolume();
+        MediaHost.Leaving += (path, position, duration) =>
+        {
+            App.Positions.Remember(path, position, duration, DateTime.UtcNow);
+            SavePositions(wait: false);
+        };
         MediaHost.Ended += () =>
         {
             if (App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video) Step(1);
@@ -46,6 +52,38 @@ public partial class MainWindow
         SaveSettings();
         chrome?.UpdateSeekStep();
         chrome?.ShowToast($"Seek step {seconds} s");
+    }
+
+    // a long video goes on where it was left
+    private void PlayMedia(string path)
+    {
+        var start = App.Positions.Find(path);
+        MediaHost.Play(path, start: start);
+        if (start is not { } at) return;
+        var text = $"Resumed at {ChromeWindow.Clock(at, at)}";
+        // on a cold start the overlay comes after the video
+        if (chrome != null) chrome.ShowToast(text);
+        else pendingToast = text;
+    }
+
+    private string? pendingToast;
+
+    private static void SavePositions(bool wait)
+    {
+        var store = App.Positions;
+        if (!store.IsDirty) return;
+        var save = Task.Run(() =>
+        {
+            try
+            {
+                store.Save();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // the place is lost, the video still plays
+            }
+        });
+        if (wait) save.Wait(TimeSpan.FromSeconds(2));
     }
 
     internal void ToggleAutoNext()

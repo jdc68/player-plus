@@ -21,6 +21,7 @@ public sealed class MediaView : UserControl
     private bool restarted;
     private double volume = 100;
     private double speed = 1;
+    private double? startAt;
 
     public MediaView()
     {
@@ -29,7 +30,7 @@ public sealed class MediaView : UserControl
         // on a cold start the file comes before the window is on screen
         Surface.Built += () => Dispatcher.BeginInvoke(() =>
         {
-            if (Path != null && player == null) Play(Path, IsAnimation);
+            if (Path != null && player == null) Play(Path, IsAnimation, startAt);
         });
     }
 
@@ -62,13 +63,17 @@ public sealed class MediaView : UserControl
     public event Action<string, double, double>? Playing;
     // pause, volume, duration or chapters moved
     public event Action? Changed;
+    // a video or song is left: path, position and duration, for the place to come back to
+    public event Action<string, double, double>? Leaving;
     // a video or song played to its end, not an animation
     public event Action? Ended;
 
     // an animated photo loops, is never stretched above 100% and sits on the photo background
-    public void Play(string path, bool animation = false)
+    public void Play(string path, bool animation = false, double? start = null)
     {
+        Leave();
         Path = path;
+        startAt = start;
         IsAnimation = animation;
         ClearState();
         started = Stopwatch.GetTimestamp();
@@ -80,6 +85,7 @@ public sealed class MediaView : UserControl
             mpv.Set("pause", false);
             mpv.Set("loop-file", animation ? "inf" : "no");
             mpv.Set("speed", animation ? 1.0 : speed);
+            mpv.Set("start", start is { } at ? Invariant(at) : "none");
             mpv.Set("video-unscaled", animation ? "downscale-big" : "no");
             mpv.Set("background-color", animation ? PhotoBackground : "#000000");
             mpv.Set("video-zoom", 0.0);
@@ -176,8 +182,15 @@ public sealed class MediaView : UserControl
         player = null;
     }
 
+    private void Leave()
+    {
+        if (Path == null || IsAnimation || Duration <= 0) return;
+        Leaving?.Invoke(Path, Position, Duration);
+    }
+
     private void Stop(bool wait)
     {
+        Leave();
         Path = null;
         IsAnimation = false;
         ClearState();

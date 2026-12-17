@@ -282,6 +282,8 @@ public partial class MainWindow : Window
         SaveRecent();
         SaveVolume();
         exiting = true;
+        MediaHost.Stop();
+        SavePositions(wait: true);
         MediaHost.Shutdown();
         Close();
         Application.Current.Shutdown();
@@ -349,6 +351,8 @@ public partial class MainWindow : Window
     {
         chrome = new ChromeWindow(this) { Owner = this };
         chrome.FilmBinder.Activated += e => ShowFile(e.Path, fromPanel: true);
+        if (pendingToast != null) chrome.ShowToast(pendingToast);
+        pendingToast = null;
         ApplyPin();
         ShowCodecHints(codecHints.Missing, codecHints.Camera);
         SyncPanels();
@@ -416,7 +420,7 @@ public partial class MainWindow : Window
         }
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
-        if (mode == ChromeMode.Video) MediaHost.Play(path);
+        if (mode == ChromeMode.Video) PlayMedia(path);
         if (cached != null) PlayAnimation(cached);
 
         if (chrome != null && state.Mode != ChromeMode.Empty && state.Mode != mode)
