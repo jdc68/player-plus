@@ -386,7 +386,7 @@ public partial class ChromeWindow : Window
 
     private void ToggleMaximize() => main.ToggleMaximize();
 
-    // full screen counts as maximized: the button brings the small window back
+    // full screen counts as maximized: the button leaves it
     private void OnMainStateChanged()
     {
         var maximized = main.WindowState == WindowState.Maximized || main.IsFullscreen;
