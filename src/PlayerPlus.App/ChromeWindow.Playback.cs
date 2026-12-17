@@ -32,6 +32,7 @@ public partial class ChromeWindow
         BtnForward.Click += (_, _) => main.Run(Command.SeekForward);
         BtnPrev.Click += (_, _) => main.Run(Command.PreviousFile);
         BtnNext.Click += (_, _) => main.Run(Command.NextFile);
+        TransportGroup.MouseLeftButtonDown += (_, e) => e.Handled = true;
         BtnMute.Click += (_, _) => main.Run(Command.Mute);
         Media.Changed += UpdateMedia;
         clock.Tick += (_, _) =>

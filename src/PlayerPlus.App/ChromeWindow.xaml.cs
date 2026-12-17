@@ -101,7 +101,7 @@ public partial class ChromeWindow : Window
         BtnRotateLeft.Click += (_, _) => main.RotatePhoto(-1);
         BtnPhotoPrev.Click += (_, _) => main.Run(Command.PreviousFile);
         BtnPhotoNext.Click += (_, _) => main.Run(Command.NextFile);
-        // a click on a disabled arrow is no double click on the photo
+        // a click on a disabled arrow is no double click on the photo or video
         CounterGroup.MouseLeftButtonDown += (_, e) => e.Handled = true;
         BtnRotateRight.Click += (_, _) => main.RotatePhoto(1);
         Menu.Opened += (_, _) => UpdateFileMenu();
@@ -138,6 +138,8 @@ public partial class ChromeWindow : Window
         CounterGroup.Visibility = state.Count > 0 ? Visibility.Visible : Visibility.Hidden;
         BtnPhotoPrev.IsEnabled = state.Position != 1;
         BtnPhotoNext.IsEnabled = state.Position != state.Count;
+        BtnPrev.IsEnabled = state.Count > 0 && state.Position != 1;
+        BtnNext.IsEnabled = state.Count > 0 && state.Position != state.Count;
         if (state.Count != counterWidthFor) FitCounter(state.Count);
     }
 

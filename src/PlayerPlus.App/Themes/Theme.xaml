@@ -466,8 +466,22 @@
         </Setter>
     </Style>
 
+    <!-- the whole bar width takes the mouse, the line stays thin -->
     <ControlTemplate x:Key="ScrollThumb" TargetType="Thumb">
-        <Border Margin="2" CornerRadius="2" Background="#2EFFFFFF" />
+        <Border Background="Transparent">
+            <Border x:Name="Line" Margin="2" CornerRadius="2" Background="#2EFFFFFF" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Line" Property="Background" Value="#55FFFFFF" />
+            </Trigger>
+            <Trigger Property="IsDragging" Value="True">
+                <Setter TargetName="Line" Property="Background" Value="#70FFFFFF" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <ControlTemplate x:Key="ScrollPage" TargetType="RepeatButton">
+        <Border Background="Transparent" />
     </ControlTemplate>
     <Style TargetType="ScrollBar">
         <Setter Property="Width" Value="8" />
@@ -476,6 +490,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
                     <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Track.DecreaseRepeatButton>
+                            <RepeatButton Command="ScrollBar.PageUpCommand" Template="{StaticResource ScrollPage}" Focusable="False" />
+                        </Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton>
+                            <RepeatButton Command="ScrollBar.PageDownCommand" Template="{StaticResource ScrollPage}" Focusable="False" />
+                        </Track.IncreaseRepeatButton>
                         <Track.Thumb>
                             <Thumb Template="{StaticResource ScrollThumb}" />
                         </Track.Thumb>

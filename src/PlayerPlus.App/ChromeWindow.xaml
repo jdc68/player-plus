@@ -142,7 +142,7 @@
                         </Grid>
                         <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Time}" Width="40" VerticalAlignment="Center" Text="100%" />
                     </StackPanel>
-                    <StackPanel x:Name="TransportGroup" Grid.Column="1" Orientation="Horizontal">
+                    <StackPanel x:Name="TransportGroup" Grid.Column="1" Orientation="Horizontal" Background="Transparent">
                         <c:IconButton x:Name="BtnPrev" Icon="{StaticResource Icon.Prev}" ToolTip="{app:Shortcut PreviousFile, Label=Previous}" />
                         <c:IconButton x:Name="BtnBack" Icon="{StaticResource Icon.Back}" ToolTip="{app:Shortcut SeekBack, Label=Back 5 s}" />
                         <c:IconButton x:Name="BtnPlay" Style="{StaticResource IconButton.Play}" Icon="{StaticResource Icon.Pause}" ToolTip="{app:Shortcut PlayPause, Label=Pause}" />

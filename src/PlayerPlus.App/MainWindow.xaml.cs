@@ -328,6 +328,9 @@ public partial class MainWindow : Window
                 }
                 chrome?.Sync();
                 break;
+            case User32.WM_NCHITTEST when drawer != null && drawer.OnScrollBar((short)(lParam & 0xFFFF), (short)((lParam >> 16) & 0xFFFF)):
+                handled = true;
+                return User32.HTCLIENT;
             // runs before the WindowChrome hook, which would take the whole window
             // full screen covers the whole monitor, the taskbar too
             case User32.WM_NCCALCSIZE when wParam != 0 && User32.IsZoomed(hwnd) && !IsFullscreen:

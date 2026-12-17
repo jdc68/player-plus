@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using PlayerPlus.App.Panels;
@@ -16,6 +17,20 @@ public partial class FolderDrawer : UserControl
     private readonly Window window;
     private FolderModel? model;
     private bool syncingChips;
+
+    private ScrollBar? scrollBar;
+
+    // the window's resize border lies over the bar, the bar wins while there is something to scroll
+    internal bool OnScrollBar(int screenX, int screenY)
+    {
+        if (!IsVisible) return false;
+        if (scrollBar == null && VisualTreeHelper.GetChildrenCount(List) > 0 && VisualTreeHelper.GetChild(List, 0) is ScrollViewer viewer)
+            scrollBar = viewer.Template.FindName("PART_VerticalScrollBar", viewer) as ScrollBar;
+        if (scrollBar is not { IsVisible: true, Maximum: > 0 }) return false;
+        var p = scrollBar.PointFromScreen(new Point(screenX, screenY));
+        // the bottom corner still resizes
+        return p.X >= 0 && p.X < scrollBar.ActualWidth && p.Y >= 0 && p.Y < scrollBar.ActualHeight - 12;
+    }
 
     internal FolderDrawer(Window window)
     {
