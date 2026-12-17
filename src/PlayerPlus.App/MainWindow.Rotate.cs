@@ -50,6 +50,11 @@ public partial class MainWindow
             chrome?.ShowToast("Rotation can be saved only in JPEG");
             return;
         }
+        if (!JpegOrientation.HoldsJpeg(p.Path))
+        {
+            chrome?.ShowToast("Can't save: the file is named .jpg but is not a JPEG inside");
+            return;
+        }
         var ask = ConfirmDialog.Create("Save the rotation?", Path.GetFileName(p.Path),
             ("Save as copy", Key.C), ("Replace original", Key.R));
         if (!ShowModal(ask)) return;

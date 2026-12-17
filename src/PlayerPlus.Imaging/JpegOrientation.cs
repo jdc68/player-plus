@@ -14,6 +14,21 @@ public static partial class JpegOrientation
 
     public static bool CanWrite(string path) => Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
+    // a .jpg may hold a PNG or something else; an unreadable file is left to the write to report
+    public static bool HoldsJpeg(string path)
+    {
+        Span<byte> head = stackalloc byte[3];
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return file.ReadAtLeast(head, 3, throwOnEndOfStream: false) == 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
     // false when the file already says so
     public static bool Write(string path, PhotoOrientation orientation)
     {

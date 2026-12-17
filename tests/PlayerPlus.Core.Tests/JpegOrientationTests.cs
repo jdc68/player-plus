@@ -164,6 +164,19 @@ public sealed class JpegOrientationTests : IDisposable
         Assert.Single(Directory.GetFiles(dir));
     }
 
+    [Fact]
+    public void Png_named_jpg_is_seen()
+    {
+        var fake = Path.Combine(dir, "latest.jpg");
+        File.WriteAllBytes(fake, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        var empty = Path.Combine(dir, "empty.jpg");
+        File.WriteAllBytes(empty, []);
+
+        Assert.False(JpegOrientation.HoldsJpeg(fake));
+        Assert.False(JpegOrientation.HoldsJpeg(empty));
+        Assert.True(JpegOrientation.HoldsJpeg(Jpeg("real.jpg")));
+    }
+
     [Theory]
     [InlineData("a.JPG", true)]
     [InlineData("a.jpeg", true)]
