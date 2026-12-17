@@ -46,7 +46,6 @@ public partial class ChromeWindow : Window
     private readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private nint hwnd;
     private bool prewarmCloaked;
-    private bool drawerShown;
     private Point lastMouse = new(double.NaN, double.NaN);
     private bool chromeShown;
     private ChromeMode mode;
@@ -347,6 +346,10 @@ public partial class ChromeWindow : Window
 
     private FolderDrawer? hostedDrawer;
 
+    // the drawer floats: this far from the right edge and from the bars, below the window buttons
+    private const double DrawerGap = 20;
+    private const double DrawerTop = 48;
+
     // over the right of the picture, from the top down to the bars; the picture keeps its size
     internal void HostDrawer(FolderDrawer drawer)
     {
@@ -368,14 +371,14 @@ public partial class ChromeWindow : Window
     private void PlaceDrawer()
     {
         if (hostedDrawer == null) return;
-        static double Above(FrameworkElement bar) => bar.IsVisible ? bar.ActualHeight + bar.Margin.Bottom + 8 : 0;
+        static double Above(FrameworkElement bar) => bar.IsVisible ? bar.ActualHeight + bar.Margin.Bottom : 0;
         var bottom = mode switch
         {
             ChromeMode.Video => Above(VideoBar),
             ChromeMode.Photo => Math.Max(Above(PhotoBar), Above(FilmPanel)),
             _ => 0,
         };
-        var margin = new Thickness(0, 0, 0, bottom);
+        var margin = new Thickness(0, DrawerTop, DrawerGap, bottom + DrawerGap);
         if (hostedDrawer.Margin != margin) hostedDrawer.Margin = margin;
     }
 
@@ -387,11 +390,8 @@ public partial class ChromeWindow : Window
         FilmPanel.Visibility = filmFolds ? Visibility.Visible : Visibility.Collapsed;
         BtnFilm.Icon = (Geometry)FindResource(film ? "Icon.ChevronDown" : "Icon.ChevronUp");
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
-        drawerShown = drawer;
-        WindowButtons.Visibility = drawer ? Visibility.Collapsed : Visibility.Visible;
         // what sits at the right moves left of the drawer
-        var right = drawer ? FolderDrawer.DrawerWidth : 0;
-        TopBar.Margin = new Thickness(0, 0, right, 0);
+        var right = drawer ? FolderDrawer.DrawerWidth + DrawerGap : 0;
         BtnInfo.Margin = new Thickness(0, 40, 16 + right, 0);
         InfoPanel.Margin = ZoomMap.Margin = new Thickness(0, 80, 16 + right, 0);
         PlaceDrawer();
@@ -590,10 +590,8 @@ public partial class ChromeWindow : Window
     {
         if (main.WindowState == WindowState.Maximized || main.IsFullscreen) return 0;
         double w = Root.ActualWidth, h = Root.ActualHeight;
-        // the drawer's scroll bar wins over the right edge while there is something to scroll
-        var bar = drawerShown && hostedDrawer != null && Root.PointToScreen(p) is var s && hostedDrawer.OnScrollBar((int)s.X, (int)s.Y);
-        bool l = p.X < Edge, r = !bar && p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
-        bool lc = p.X < Corner, rc = !bar && p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;
+        bool l = p.X < Edge, r = p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
+        bool lc = p.X < Corner, rc = p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;
         if ((t && lc) || (l && tc)) return 4;
         if ((t && rc) || (r && tc)) return 5;
         if ((b && lc) || (l && bc)) return 7;

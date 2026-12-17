@@ -6,18 +6,13 @@
              FontFamily="{StaticResource Font.UI}"
              FontSize="13"
              Foreground="{StaticResource Brush.Text}">
-    <Border Background="{StaticResource Brush.Panel}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1,0,0,0">
+    <!-- a card floating over the picture, the window buttons stay in the overlay's top bar -->
+    <Border Background="{StaticResource Brush.Panel}" BorderBrush="{StaticResource Brush.Line}" BorderThickness="1" CornerRadius="12" Padding="0,0,0,10">
         <DockPanel>
             <Grid x:Name="Header" DockPanel.Dock="Top" Background="Transparent">
-                <StackPanel Margin="18,18,0,12">
+                <StackPanel Margin="18,16,18,12">
                     <TextBlock x:Name="FolderName" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="FolderPath" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                </StackPanel>
-                <StackPanel x:Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                    <c:IconButton x:Name="BtnPin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Pin}" ToolTip="Pin on top" />
-                    <c:IconButton x:Name="BtnMin" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Minimize}" ToolTip="Minimize" />
-                    <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
-                    <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />
                 </StackPanel>
             </Grid>
             <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Brush.Line}" />

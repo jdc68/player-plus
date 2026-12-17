@@ -244,7 +244,6 @@ public partial class MainWindow : Window
     {
         Topmost = pinned;
         chrome?.SetPinned(pinned);
-        drawer?.SetPinned(pinned);
     }
 
     internal void ApplySettings()
@@ -686,7 +685,6 @@ public partial class MainWindow : Window
         // the drawer lies over the picture in the overlay; mpv's window can't be drawn over
         chrome?.HostDrawer(drawer);
         drawer.Binder.Activated += e => OpenFromSidebar(e.Path);
-        drawer.SetPinned(pinned);
         drawer.List.ContextMenu = FileMenu();
         return drawer;
     }

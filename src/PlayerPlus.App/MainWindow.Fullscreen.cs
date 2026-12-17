@@ -43,7 +43,6 @@ public partial class MainWindow
         });
         ShellDesktop.MarkFullscreen(Hwnd, true);
         chrome?.SetFullscreen(true);
-        drawer?.UpdateMaxButton();
         PerfLog.Fullscreen(started, entered: true, MediaHost.FrameCounts);
     }
 
@@ -63,7 +62,6 @@ public partial class MainWindow
         Dwmapi.RoundCorners(Hwnd);
         Dwmapi.Border(Hwnd, true);
         chrome?.SetFullscreen(false);
-        drawer?.UpdateMaxButton();
     }
 
     private void Quietly(Action change)

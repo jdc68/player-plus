@@ -20,20 +20,6 @@ public partial class FolderDrawer : UserControl
     private FolderModel? model;
     private bool syncingChips;
 
-    private ScrollBar? scrollBar;
-
-    // the overlay's resize edge lies over the bar, the bar wins while there is something to scroll
-    internal bool OnScrollBar(int screenX, int screenY)
-    {
-        if (!IsVisible) return false;
-        if (scrollBar == null && VisualTreeHelper.GetChildrenCount(List) > 0 && VisualTreeHelper.GetChild(List, 0) is ScrollViewer viewer)
-            scrollBar = viewer.Template.FindName("PART_VerticalScrollBar", viewer) as ScrollBar;
-        if (scrollBar is not { IsVisible: true, Maximum: > 0 }) return false;
-        var p = scrollBar.PointFromScreen(new Point(screenX, screenY));
-        // the bottom corner still resizes
-        return p.X >= 0 && p.X < scrollBar.ActualWidth && p.Y >= 0 && p.Y < scrollBar.ActualHeight - 12;
-    }
-
     internal FolderDrawer(Window window)
     {
         this.window = window;
@@ -41,12 +27,6 @@ public partial class FolderDrawer : UserControl
         Binder = new PanelBinder(List);
 
         Header.MouseLeftButtonDown += OnHeaderDown;
-        BtnPin.Click += (_, _) => (window as MainWindow)?.TogglePin();
-        BtnMin.Click += (_, _) => window.WindowState = WindowState.Minimized;
-        BtnMax.Click += (_, _) => ToggleMaximize();
-        BtnClose.Click += (_, _) => window.Close();
-        window.StateChanged += (_, _) => UpdateMaxButton();
-        UpdateMaxButton();
 
         ChipAll.Checked += (_, _) => SetKind(null);
         ChipPhoto.Checked += (_, _) => SetKind(MediaKind.Photo);
@@ -58,7 +38,6 @@ public partial class FolderDrawer : UserControl
 
     internal PanelBinder Binder { get; }
 
-    internal void SetPinned(bool pinned) => ChromeWindow.ShowPin(BtnPin, pinned);
 
     internal bool IsFiltering { get; private set; }
 
@@ -161,10 +140,5 @@ public partial class FolderDrawer : UserControl
         else window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
-    internal void UpdateMaxButton()
-    {
-        var maximized = window.WindowState == WindowState.Maximized || window is MainWindow { IsFullscreen: true };
-        BtnMax.Icon = (Geometry)FindResource(maximized ? "Icon.Restore" : "Icon.Maximize");
-        BtnMax.ToolTip = maximized ? "Restore" : "Maximize";
-    }
+
 }
