@@ -34,7 +34,7 @@ internal sealed class PhotoLoader
     // the preview (EXIF thumbnail) and then the frame of the photo asked last
     public event Action<PhotoPicture>? Loaded;
 
-    public event Action<string>? Failed;
+    public event Action<string, MissingCodec?>? Failed;
 
     public event Action<PhotoPicture>? FullLoaded;
 
@@ -165,16 +165,21 @@ internal sealed class PhotoLoader
         try
         {
             var stamp = r.Path != null ? Stamp.Of(r.Path) : default;
-            using var photo = r.Path != null ? PhotoSource.Open(r.Path) : PhotoSource.Open(SampleJpeg());
+            PhotoSource photo;
+            try
+            {
+                photo = r.Path != null ? PhotoSource.Open(r.Path) : PhotoSource.Open(SampleJpeg());
+            }
+            catch (Exception e) when (r.Path != null && IsDecodeError(e) && RawPreview.IsRaw(r.Path))
+            {
+                ShowCameraPreview(r, e.HResult);
+                return;
+            }
+            using var _ = photo;
             if (r.Version != version) return;
             var opened = clock.Elapsed.TotalMilliseconds;
 
-            if (r.Turned == null && photo.Thumbnail() is { } thumb && r.Version == version)
-            {
-                var small = BitmapSource.Create(thumb.Width, thumb.Height, 96, 96, PixelFormats.Bgr32, null, thumb.Bgr32, thumb.Width * 4);
-                small.Freeze();
-                Post(r, new PhotoPicture(r.Path ?? "", small, photo.Width, photo.Height, photo.Orientation, IsPreview: true));
-            }
+            if (r.Turned == null && r.Version == version && Preview(r.Path, photo) is { } preview) Post(r, preview);
             var previewed = clock.Elapsed.TotalMilliseconds;
             if (r.Version != version) return;
 
@@ -187,8 +192,45 @@ internal sealed class PhotoLoader
         }
         catch (Exception e) when (IsDecodeError(e))
         {
-            if (r.Path != null && r.Version == version) dispatcher.BeginInvoke(() => Failed?.Invoke(r.Path));
+            if (r.Path == null || r.Version != version) return;
+            var missing = Codecs.Missing(r.Path, e.HResult);
+            dispatcher.BeginInvoke(() => Failed?.Invoke(r.Path, missing));
         }
+    }
+
+    // a RAW's own JPEG is sharper than its EXIF thumbnail and the RAW decode takes a second
+    private PhotoPicture? Preview(string? path, PhotoSource photo)
+    {
+        if (path != null && RawPreview.IsRaw(path))
+        {
+            try
+            {
+                if (RawPreview.Read(path) is { } jpeg)
+                {
+                    using var embedded = PhotoSource.Open(jpeg.Bytes);
+                    var (w, h) = Fit(embedded, photo.Orientation);
+                    return Frame(path, embedded, w, h) with { Width = photo.Width, Height = photo.Height, Orientation = photo.Orientation, IsPreview = true };
+                }
+            }
+            catch (Exception e) when (IsDecodeError(e))
+            {
+            }
+        }
+        if (photo.Thumbnail() is not { } thumb) return null;
+        var small = BitmapSource.Create(thumb.Width, thumb.Height, 96, 96, PixelFormats.Bgr32, null, thumb.Bgr32, thumb.Width * 4);
+        small.Freeze();
+        return new PhotoPicture(path ?? "", small, photo.Width, photo.Height, photo.Orientation, IsPreview: true);
+    }
+
+    // Windows can't decode the RAW, the camera's JPEG stands in for it
+    private void ShowCameraPreview(Request r, int error)
+    {
+        var jpeg = RawPreview.Read(r.Path!) ?? throw new InvalidDataException("No preview inside.");
+        using var embedded = PhotoSource.Open(jpeg.Bytes);
+        var orientation = jpeg.Orientation ?? embedded.Orientation;
+        var (w, h) = Fit(embedded, r.Turned ?? orientation);
+        var picture = Frame(r.Path!, embedded, w, h) with { Orientation = orientation, Missing = Codecs.Missing(r.Path!, error) };
+        Post(r, picture);
     }
 
     private void DecodeFull(Request r)

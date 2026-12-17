@@ -56,6 +56,10 @@
             <c:IconButton x:Name="BtnInfo" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,16,0" Style="{StaticResource IconButton.Muted}"
                           Icon="{StaticResource Icon.Info}" ToolTip="{app:Shortcut Info, Label=Info}" Visibility="Collapsed" />
 
+            <!-- a RAW Windows can't decode shows the camera's own JPEG -->
+            <Button x:Name="BtnCameraPreview" Style="{StaticResource TextButton}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,38,0,0"
+                    Focusable="False" Visibility="Collapsed" />
+
             <ListBox x:Name="Film" Style="{StaticResource PanelList}" ItemContainerStyle="{StaticResource FilmItem}"
                      VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,54" MaxWidth="660"
                      ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled"
@@ -133,6 +137,13 @@
                 <TextBlock Style="{StaticResource SettingsCaption}" Margin="12,30,12,4" Text="Recent" />
                 <StackPanel x:Name="StartRecentRows" />
             </StackPanel>
+        </StackPanel>
+
+        <StackPanel x:Name="CodecView" MaxWidth="460" Margin="24,0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="CodecTitle" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="15" />
+            <TextBlock x:Name="CodecDetail" Margin="0,6,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{StaticResource Brush.TextSecondary}" />
+            <StackPanel x:Name="CodecLinks" Margin="0,12,0,0" HorizontalAlignment="Center" />
         </StackPanel>
 
         <!-- stays while the bars fade, closed with I or Esc -->

@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -9,6 +11,7 @@ using System.IO;
 using PlayerPlus.App.Panels;
 using PlayerPlus.Core.Input;
 using PlayerPlus.Core.Recent;
+using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
 
 namespace PlayerPlus.App;
@@ -94,6 +97,7 @@ public partial class ChromeWindow : Window
         MenuOpenFolder.Click += (_, _) => main.PickFolder();
         BtnOpenFile.Click += (_, _) => main.PickFile();
         BtnOpenFolder.Click += (_, _) => main.PickFolder();
+        BtnCameraPreview.Click += (_, _) => OpenStore((StoreExtension)BtnCameraPreview.Tag);
         main.AcceptDrops(Root);
         Root.MouseWheel += (_, e) => e.Handled = main.HandleWheel(e.Delta, Root.PointToScreen(e.GetPosition(Root)));
         Root.MouseLeftButtonUp += (_, _) => EndPress();
@@ -204,6 +208,43 @@ public partial class ChromeWindow : Window
 
     internal void ShowToast(string text) => ToastHost.Show(text);
 
+    internal void ShowMissingCodec(MissingCodec? missing)
+    {
+        CodecView.Visibility = missing != null ? Visibility.Visible : Visibility.Collapsed;
+        CodecLinks.Children.Clear();
+        if (missing == null) return;
+        var names = string.Join(" and ", missing.Extensions.Select(e => e.Name));
+        CodecTitle.Text = $"Windows can't open {missing.Format} photos yet";
+        CodecDetail.Text = $"It needs {names} from Microsoft Store. The photo opens here once {(missing.Extensions.Count > 1 ? "they are" : "it is")} installed.";
+        foreach (var extension in missing.Extensions)
+        {
+            var button = new Button { Style = (Style)FindResource("TextButton"), Content = $"Get {extension.Name}", Focusable = false, HorizontalAlignment = HorizontalAlignment.Center };
+            button.Click += (_, _) => OpenStore(extension);
+            CodecLinks.Children.Add(button);
+        }
+    }
+
+    internal void ShowCameraPreview(MissingCodec? missing)
+    {
+        BtnCameraPreview.Visibility = missing != null ? Visibility.Visible : Visibility.Collapsed;
+        if (missing == null) return;
+        var extension = missing.Extensions[0];
+        BtnCameraPreview.Tag = extension;
+        BtnCameraPreview.Content = $"Camera preview · Get {extension.Name} for the full photo";
+    }
+
+    private void OpenStore(StoreExtension extension)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(extension.Link) { UseShellExecute = true });
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+        {
+            ShowToast("Microsoft Store didn't open");
+        }
+    }
+
     internal void SetFullscreen(bool on)
     {
         var icon = (Geometry)FindResource(on ? "Icon.FullscreenExit" : "Icon.Fullscreen");
@@ -310,7 +351,7 @@ public partial class ChromeWindow : Window
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }
 
-    private bool IsOverControls() => TopBar.IsMouseOver || BtnInfo.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
+    private bool IsOverControls() => TopBar.IsMouseOver || BtnInfo.IsMouseOver || BtnCameraPreview.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
 
     private void ToggleMaximize() => main.ToggleMaximize();
 

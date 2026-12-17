@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
+using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
 using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Formats;
@@ -27,6 +28,7 @@ public partial class MainWindow : Window
     private bool exiting;
     private nint focusBeforePrewarm;
     private FolderModel? folder;
+    private (MissingCodec? Missing, MissingCodec? Camera) codecHints;
     private FolderDrawer? drawer;
     private string? currentPath;
     private SettingsWindow? settingsWindow;
@@ -45,6 +47,7 @@ public partial class MainWindow : Window
         photos = new PhotoLoader(Dispatcher, App.Settings.Current.PhotoCacheBytes);
         photos.Loaded += OnPhoto;
         photos.Failed += OnPhotoFailed;
+        Activated += (_, _) => RetryMissingCodec();
         WireZoom();
         IsVisibleChanged += (_, _) =>
         {
@@ -268,6 +271,7 @@ public partial class MainWindow : Window
     {
         chrome = new ChromeWindow(this) { Owner = this };
         chrome.FilmBinder.Activated += e => ShowFile(e.Path, fromPanel: true);
+        ShowCodecHints(codecHints.Missing, codecHints.Camera);
         SyncPanels();
         if (prewarming)
         {
@@ -311,6 +315,7 @@ public partial class MainWindow : Window
             if (photos.Show(path, PhotoNeighbors(), w, h) is { } hit)
             {
                 ImageHost.Show(hit);
+                HideCodecHints();
                 PerfLog.Switched(started, cached: true);
                 if (photoClock != 0) PerfLog.PhotoShown(photoClock, preview: false);
                 photoClock = 0;
@@ -323,6 +328,7 @@ public partial class MainWindow : Window
         else
         {
             ClearPhoto();
+            HideCodecHints();
             StopSlideshow();
         }
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
@@ -338,6 +344,7 @@ public partial class MainWindow : Window
         if (!string.Equals(picture.Path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
         if (picture.IsPreview && ImageHost.Picture is { IsPreview: false } shown && shown.Path == picture.Path) return;
         ImageHost.Show(picture);
+        ShowCodecHints(null, picture.Missing);
         if (!picture.IsPreview) Sharpen();
         if (infoShown) UpdateInfo();
         if (!picture.IsPreview && switchStarted != 0)
@@ -350,12 +357,29 @@ public partial class MainWindow : Window
         if (!picture.IsPreview) photoClock = 0;
     }
 
-    private void OnPhotoFailed(string path)
+    private void OnPhotoFailed(string path, MissingCodec? missing)
     {
         if (!string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
         ImageHost.Show(null);
+        ShowCodecHints(missing, null);
         EmptyHint.Text = "Can't open this photo";
-        EmptyHint.Visibility = Visibility.Visible;
+        EmptyHint.Visibility = missing == null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // back from Microsoft Store, the extension may be there now
+    private void RetryMissingCodec()
+    {
+        if (currentPath != null && codecHints != default) ShowContent(currentPath);
+    }
+
+    private void HideCodecHints() => ShowCodecHints(null, null);
+
+    // kept here too: a quick failure comes before the overlay exists
+    private void ShowCodecHints(MissingCodec? missing, MissingCodec? camera)
+    {
+        codecHints = (missing, camera);
+        chrome?.ShowMissingCodec(missing);
+        chrome?.ShowCameraPreview(camera);
     }
 
     private void ClearPhoto()
@@ -408,6 +432,7 @@ public partial class MainWindow : Window
         dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
         Title = $"{Path.GetFileName(dir)} — Player+";
         EmptyHint.Visibility = Visibility.Collapsed;
+        HideCodecHints();
         ClearPhoto();
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;

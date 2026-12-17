@@ -55,6 +55,8 @@ public sealed unsafe class PhotoSource : IDisposable
         try
         {
             var size = path != null ? ReadFile(path) : Copy(file!);
+            if (path != null && Codecs.HiddenError(new ReadOnlySpan<byte>(data, (int)Math.Min(size, 64)), path) is not 0 and var hidden)
+                throw new COMException("The codec is hidden for a test.", hidden);
             stream = Wic.CreateStream();
             Wic.InitializeFromMemory(stream, data, size);
             decoder = Wic.CreateDecoder(stream);
