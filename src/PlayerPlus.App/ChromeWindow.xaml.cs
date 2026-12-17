@@ -49,6 +49,7 @@ public partial class ChromeWindow : Window
     private Point lastMouse = new(double.NaN, double.NaN);
     private bool chromeShown;
     private ChromeMode mode;
+    private int counterWidthFor = -1;
     private Point? press;
     private bool panning;
     private readonly List<MenuItem> recentItems = [];
@@ -98,6 +99,10 @@ public partial class ChromeWindow : Window
         BtnFullscreenVideo.Click += (_, _) => main.ToggleFullscreen();
         WirePlayback();
         BtnRotateLeft.Click += (_, _) => main.RotatePhoto(-1);
+        BtnPhotoPrev.Click += (_, _) => main.Run(Command.PreviousFile);
+        BtnPhotoNext.Click += (_, _) => main.Run(Command.NextFile);
+        // a click on a disabled arrow is no double click on the photo
+        CounterGroup.MouseLeftButtonDown += (_, e) => e.Handled = true;
         BtnRotateRight.Click += (_, _) => main.RotatePhoto(1);
         Menu.Opened += (_, _) => UpdateFileMenu();
         MenuOpenFile.Click += (_, _) => main.PickFile();
@@ -130,6 +135,20 @@ public partial class ChromeWindow : Window
         TitleText.Text = state.Title;
         MetaText.Text = state.Meta;
         CounterText.Text = state.Count > 0 ? $"{(state.Position > 0 ? state.Position.ToString() : "–")} / {state.Count}" : "";
+        CounterGroup.Visibility = state.Count > 0 ? Visibility.Visible : Visibility.Hidden;
+        BtnPhotoPrev.IsEnabled = state.Position != 1;
+        BtnPhotoNext.IsEnabled = state.Position != state.Count;
+        if (state.Count != counterWidthFor) FitCounter(state.Count);
+    }
+
+    // the arrows stay put while paging: room for the widest position of this count
+    private void FitCounter(int count)
+    {
+        counterWidthFor = count;
+        var text = new FormattedText($"{count} / {count}", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(CounterText.FontFamily, CounterText.FontStyle, CounterText.FontWeight, CounterText.FontStretch),
+            CounterText.FontSize, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        CounterText.MinWidth = Math.Ceiling(text.WidthIncludingTrailingWhitespace);
     }
 
     internal PanelBinder FilmBinder { get; }
