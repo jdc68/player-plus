@@ -105,7 +105,7 @@ public partial class ChromeWindow : Window
         Root.MouseWheel += (_, e) => e.Handled = main.HandleWheel(e.Delta, Root.PointToScreen(e.GetPosition(Root)));
         Root.MouseLeftButtonUp += (_, _) => EndPress();
         Root.LostMouseCapture += (_, _) => EndPress();
-        FilmBinder = new PanelBinder(Film, FilmItemWidth);
+        FilmBinder = new PanelBinder(Film, FilmItemWidth, () => Chrome.Opacity > 0 && Film.IsVisible);
         Film.PreviewMouseWheel += OnFilmWheel;
         Film.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => UpdateFilmFade()));
         Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
@@ -544,6 +544,7 @@ public partial class ChromeWindow : Window
     private void OnFilmWheel(object sender, MouseWheelEventArgs e)
     {
         if (VisualTreeHelper.GetChildrenCount(Film) == 0 || VisualTreeHelper.GetChild(Film, 0) is not ScrollViewer viewer) return;
+        FilmBinder.StopSlide();
         viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset - e.Delta / 120.0 * FilmItemWidth * 3);
         e.Handled = true;
     }

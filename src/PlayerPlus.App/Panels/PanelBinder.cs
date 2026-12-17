@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -7,15 +8,22 @@ namespace PlayerPlus.App.Panels;
 
 internal sealed class PanelBinder
 {
+    private const double SlideMs = 160;
+
     private readonly ListBox list;
     private readonly double centerItemWidth;
+    private readonly Func<bool> canSlide;
     private bool syncing;
+    private bool sliding;
+    private double slideFrom, slideTo;
+    private long slideStarted;
 
-    // centerItemWidth > 0 keeps the current item in the middle of a horizontal strip
-    public PanelBinder(ListBox list, double centerItemWidth = 0)
+    // centerItemWidth > 0 keeps the current item in the middle of a horizontal strip; canSlide says the strip is in sight
+    public PanelBinder(ListBox list, double centerItemWidth = 0, Func<bool>? canSlide = null)
     {
         this.list = list;
         this.centerItemWidth = centerItemWidth;
+        this.canSlide = canSlide ?? (() => false);
         list.SelectionChanged += OnSelectionChanged;
     }
 
@@ -57,7 +65,7 @@ internal sealed class PanelBinder
 
         if (centerItemWidth > 0) viewer?.ScrollToHorizontalOffset(offset);
         else viewer?.ScrollToVerticalOffset(offset);
-        if (centerItemWidth > 0) Center();
+        if (centerItemWidth > 0) Center(slide: false);
     }
 
     public void SetCurrent(string path)
@@ -73,7 +81,7 @@ internal sealed class PanelBinder
             syncing = false;
         }
         if (centerItemWidth > 0)
-            Center();
+            Center(slide: true);
         else if (list.SelectedItem != null)
             list.ScrollIntoView(list.SelectedItem);
     }
@@ -86,11 +94,47 @@ internal sealed class PanelBinder
             : items.FirstOrDefault(e => string.Equals(e.Path, current, StringComparison.OrdinalIgnoreCase));
     }
 
-    private void Center()
+    public void StopSlide()
+    {
+        if (!sliding) return;
+        sliding = false;
+        CompositionTarget.Rendering -= OnSlideFrame;
+    }
+
+    private void Center(bool slide)
     {
         list.UpdateLayout();
         if (Viewer() is not { } viewer || list.SelectedIndex < 0) return;
-        viewer.ScrollToHorizontalOffset(list.SelectedIndex * centerItemWidth - (viewer.ViewportWidth - centerItemWidth) / 2);
+        var target = list.SelectedIndex * centerItemWidth - (viewer.ViewportWidth - centerItemWidth) / 2;
+        target = Math.Clamp(target, 0, Math.Max(0, viewer.ExtentWidth - viewer.ViewportWidth));
+        var from = viewer.HorizontalOffset;
+        // a far jump or a strip nobody sees just lands
+        if (!slide || !canSlide() || Math.Abs(target - from) < 1 || Math.Abs(target - from) > viewer.ViewportWidth)
+        {
+            StopSlide();
+            viewer.ScrollToHorizontalOffset(target);
+            return;
+        }
+        // a slide on its way goes on from where it is
+        slideFrom = from;
+        slideTo = target;
+        slideStarted = Stopwatch.GetTimestamp();
+        if (sliding) return;
+        sliding = true;
+        CompositionTarget.Rendering += OnSlideFrame;
+    }
+
+    private void OnSlideFrame(object? sender, EventArgs e)
+    {
+        if (Viewer() is not { } viewer)
+        {
+            StopSlide();
+            return;
+        }
+        var t = Math.Min(1, Stopwatch.GetElapsedTime(slideStarted).TotalMilliseconds / SlideMs);
+        var eased = 1 - Math.Pow(1 - t, 3);
+        viewer.ScrollToHorizontalOffset(slideFrom + (slideTo - slideFrom) * eased);
+        if (t >= 1) StopSlide();
     }
 
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
