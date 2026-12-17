@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
+using PlayerPlus.Core.Playback;
 using PlayerPlus.Media;
 
 namespace PlayerPlus.App.Views;
@@ -15,6 +16,7 @@ public sealed class MediaView : UserControl
     private static readonly TimeSpan ReleaseWait = TimeSpan.FromSeconds(2);
     private const string PhotoBackground = "#0D0D0D";
     public const double MaxVolume = 200;
+    private const long DefaultSubtitleMargin = 22;
 
     private MpvPlayer? player;
     private long started;
@@ -59,6 +61,19 @@ public sealed class MediaView : UserControl
 
     public IReadOnlyList<MediaChapter> Chapters { get; private set; } = [];
 
+    public IReadOnlyList<MediaTrack> Tracks { get; private set; } = [];
+
+    public MediaTrack? Subtitle => Tracks.FirstOrDefault(t => t.Kind == TrackKind.Subtitle && t.Selected);
+
+    public MediaTrack? Audio => Tracks.FirstOrDefault(t => t.Kind == TrackKind.Audio && t.Selected);
+
+    public double SubtitleDelay { get; private set; }
+
+    public double SubtitleScale { get; private set; } = 1;
+
+    // after a file loads: its tracks are known, the caller picks subtitles and audio
+    public event Action? TracksLoaded;
+
     public event Action<string, string>? Failed;
     public event Action<string, double, double>? Playing;
     // pause, volume, duration or chapters moved
@@ -86,6 +101,9 @@ public sealed class MediaView : UserControl
             mpv.Set("loop-file", animation ? "inf" : "no");
             mpv.Set("speed", animation ? 1.0 : speed);
             mpv.Set("start", start is { } at ? Invariant(at) : "none");
+            // subtitles start off for every file, the app turns them on after the load
+            mpv.Set("sid", "no");
+            mpv.Set("aid", "auto");
             mpv.Set("video-unscaled", animation ? "downscale-big" : "no");
             mpv.Set("background-color", animation ? PhotoBackground : "#000000");
             mpv.Set("video-zoom", 0.0);
@@ -161,6 +179,59 @@ public sealed class MediaView : UserControl
             p.Set("video-zoom", zoom);
             p.Set("video-pan-x", panX);
             p.Set("video-pan-y", panY);
+        });
+    }
+
+    public void SelectTrack(TrackKind kind, long? id)
+    {
+        var name = kind == TrackKind.Audio ? "aid" : "sid";
+        Try(p => p.Set(name, id is { } n ? n.ToString(CultureInfo.InvariantCulture) : "no"));
+    }
+
+    // mpv picks the audio by language on its own, from the next file on
+    private long subtitleMargin = DefaultSubtitleMargin;
+
+    // part of the window height kept free under the subtitles
+    public void LiftSubtitles(double part)
+    {
+        // mpv counts the margin on a 720-line window
+        var margin = DefaultSubtitleMargin + (long)Math.Round(Math.Clamp(part, 0, 0.5) * 720);
+        if (margin == subtitleMargin) return;
+        subtitleMargin = margin;
+        Try(p => p.Set("sub-margin-y", margin));
+    }
+
+    private string? audioLanguage;
+
+    public void PreferAudio(string? language)
+    {
+        audioLanguage = language;
+        Try(p => p.Set("alang", language ?? ""));
+    }
+
+    public void AddSubtitle(string path) => Try(p => p.Command("sub-add", path, "select"));
+
+    // the new value is known at once, for the menu that stays open
+    public void ShiftSubtitles(double seconds)
+    {
+        SubtitleDelay = Math.Round(SubtitleDelay + seconds, 1);
+        Try(p => p.Set("sub-delay", SubtitleDelay));
+    }
+
+    public void ScaleSubtitles(double factor)
+    {
+        SubtitleScale = Math.Clamp(Math.Round(SubtitleScale * factor, 2), 0.5, 3);
+        Try(p => p.Set("sub-scale", SubtitleScale));
+    }
+
+    public void ResetSubtitles()
+    {
+        SubtitleDelay = 0;
+        SubtitleScale = 1;
+        Try(p =>
+        {
+            p.Set("sub-delay", 0.0);
+            p.Set("sub-scale", 1.0);
         });
     }
 
@@ -248,6 +319,13 @@ public sealed class MediaView : UserControl
                 new("input-vo-keyboard", "no"),
                 new("input-cursor", "no"),
                 new("cursor-autohide", "no"),
+                // a file.srt next to file.mkv, or file.en.srt, comes in by itself
+                new("sub-auto", "fuzzy"),
+                new("sid", "no"),
+                // text subtitles stay at the bottom of the window when the video is zoomed (0.7)
+                new("sub-ass-force-margins", "yes"),
+                new("sub-margin-y", subtitleMargin.ToString()),
+                new("alang", audioLanguage ?? ""),
             ], SynchronizationContext.Current);
         }
         catch (MpvException e)
@@ -259,6 +337,11 @@ public sealed class MediaView : UserControl
         player.FileEnded += OnEnded;
         player.PlaybackRestarted += OnRestarted;
         player.FileLoaded += ReadChapters;
+        player.FileLoaded += () =>
+        {
+            ReadTracks();
+            TracksLoaded?.Invoke();
+        };
         player.PropertyChanged += OnProperty;
         try
         {
@@ -267,6 +350,11 @@ public sealed class MediaView : UserControl
             player.Observe("eof-reached", MpvFormat.Flag);
             player.Observe("volume", MpvFormat.Double);
             player.Observe("mute", MpvFormat.Flag);
+            player.Observe("aid", MpvFormat.String);
+            player.Observe("sid", MpvFormat.String);
+            player.Observe("track-list/count", MpvFormat.Int64);
+            player.Observe("sub-delay", MpvFormat.Double);
+            player.Observe("sub-scale", MpvFormat.Double);
         }
         catch (MpvException)
         {
@@ -287,6 +375,9 @@ public sealed class MediaView : UserControl
                 break;
             case "volume" when value is double v: volume = Math.Round(v); break;
             case "mute": Muted = value is true; break;
+            case "aid" or "sid" or "track-list/count": ReadTracks(); break;
+            case "sub-delay": SubtitleDelay = value as double? ?? 0; break;
+            case "sub-scale": SubtitleScale = value as double? ?? 1; break;
             default: return;
         }
         Changed?.Invoke();
@@ -312,11 +403,40 @@ public sealed class MediaView : UserControl
         Changed?.Invoke();
     }
 
+    private void ReadTracks()
+    {
+        if (player == null) return;
+        var tracks = new List<MediaTrack>();
+        try
+        {
+            var count = player.GetLong("track-list/count") ?? 0;
+            for (var i = 0; i < count; i++)
+            {
+                var kind = player.GetString($"track-list/{i}/type") switch
+                {
+                    "audio" => TrackKind.Audio,
+                    "sub" => TrackKind.Subtitle,
+                    "video" => TrackKind.Video,
+                    _ => (TrackKind?)null,
+                };
+                if (kind == null || player.GetLong($"track-list/{i}/id") is not { } id) continue;
+                tracks.Add(new MediaTrack(id, kind.Value, player.GetString($"track-list/{i}/lang"), player.GetString($"track-list/{i}/title"),
+                    player.GetFlag($"track-list/{i}/external") == true, player.GetFlag($"track-list/{i}/selected") == true));
+            }
+        }
+        catch (MpvException)
+        {
+        }
+        Tracks = tracks;
+        Changed?.Invoke();
+    }
+
     private void ClearState()
     {
         Duration = 0;
         AtEnd = false;
         Chapters = [];
+        Tracks = [];
         Changed?.Invoke();
     }
 

@@ -390,6 +390,7 @@ public partial class ChromeWindow : Window
         if (chromeShown) return;
         chromeShown = true;
         UpdateMedia();
+        LiftSubtitles();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
     }
 
@@ -397,8 +398,9 @@ public partial class ChromeWindow : Window
     {
         idle.Stop();
         // a paused video keeps its controls, as a stopped player would
-        if (!chromeShown || Menu.IsOpen || IsOverControls() || (mode == ChromeMode.Video && main.MediaHost.Paused)) return;
+        if (!chromeShown || Menu.IsOpen || openMenus > 0 || IsOverControls() || (mode == ChromeMode.Video && main.MediaHost.Paused)) return;
         chromeShown = false;
+        LiftSubtitles();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }

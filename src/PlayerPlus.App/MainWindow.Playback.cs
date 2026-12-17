@@ -18,6 +18,7 @@ public partial class MainWindow
     {
         MediaHost.SetVolume(App.Settings.Current.Volume);
         volumeSave.Tick += (_, _) => SaveVolume();
+        WireTracks();
         MediaHost.Leaving += (path, position, duration) =>
         {
             App.Positions.Remember(path, position, duration, DateTime.UtcNow);

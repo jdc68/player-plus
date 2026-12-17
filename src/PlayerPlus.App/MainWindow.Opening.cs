@@ -42,6 +42,7 @@ public partial class MainWindow
     internal void OpenDropped(IReadOnlyList<string> paths, bool subfolders)
     {
         if (paths.Count == 0 || modal != null || inSystemDialog) return;
+        if (AddSubtitles(paths)) return;
         if (Directory.Exists(paths[0]))
             ShowFolder(paths[0], subfolders);
         else if (File.Exists(paths[0]))

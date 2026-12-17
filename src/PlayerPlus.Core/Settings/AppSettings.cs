@@ -40,6 +40,11 @@ public sealed class AppSettings
 
     // at the end of a video or song the next one of the panel plays
     public bool AutoNext { get; set; }
+
+    // the language picked last; offered first in the next file
+    public string? AudioLanguage { get; set; }
+
+    public string? SubtitleLanguage { get; set; }
 }
 
 [JsonSourceGenerationOptions(

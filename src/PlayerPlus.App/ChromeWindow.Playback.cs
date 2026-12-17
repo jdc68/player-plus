@@ -35,6 +35,8 @@ public partial class ChromeWindow
         BtnBack.Click += (_, _) => main.Run(Command.SeekBack);
         BtnForward.Click += (_, _) => main.Run(Command.SeekForward);
         BtnSpeed.Click += (_, _) => OpenSpeedMenu();
+        BtnSubtitles.Click += (_, _) => OpenSubtitleMenu();
+        BtnAudioTrack.Click += (_, _) => OpenAudioMenu();
         BtnAutoNext.Click += (_, _) => main.ToggleAutoNext();
         UpdateAutoNext();
         BtnBack.ContextMenuOpening += OnSeekMenu;
@@ -164,6 +166,7 @@ public partial class ChromeWindow
             shownSpeed = media.Speed;
             BtnSpeed.Content = PlaybackSpeed.Label(shownSpeed);
         }
+        BtnSubtitles.IsActive = media.Subtitle != null;
 
         var volume = media.Volume;
         VolumeBar.Value = volume;
@@ -233,7 +236,7 @@ public partial class ChromeWindow
             item.Click += (_, _) => main.SetSeekStep(seconds);
             menu.Items.Add(item);
         }
-        menu.IsOpen = true;
+        OpenMenu(menu);
     }
 
     internal void UpdateAutoNext()
@@ -253,7 +256,91 @@ public partial class ChromeWindow
             item.Click += (_, _) => main.SetSpeed(speed);
             menu.Items.Add(item);
         }
+        OpenMenu(menu);
+    }
+
+    // the controls stay while a menu from them is open
+    private int openMenus;
+
+    private void OpenMenu(ContextMenu menu)
+    {
+        openMenus++;
+        menu.Closed += (_, _) =>
+        {
+            openMenus--;
+            ShowChrome();
+        };
         menu.IsOpen = true;
+    }
+
+    // subtitles go above the controls while they are shown
+    private void LiftSubtitles()
+    {
+        var shown = chromeShown && mode == ChromeMode.Video && ActualHeight > 0;
+        Media.LiftSubtitles(shown ? (VideoBar.ActualHeight + VideoBar.Margin.Bottom) / ActualHeight : 0);
+    }
+
+    private void OpenSubtitleMenu()
+    {
+        var menu = new ContextMenu { PlacementTarget = BtnSubtitles, Placement = PlacementMode.Top, MinWidth = 200 };
+        menu.Items.Add(new MenuItem { Header = "Subtitles", Style = (Style)FindResource("MenuCaption") });
+        var off = new MenuItem { Header = "Off", IsCheckable = true, IsChecked = Media.Subtitle == null };
+        off.Click += (_, _) => main.SetSubtitle(null, remember: false);
+        menu.Items.Add(off);
+        foreach (var track in Media.Tracks.Where(t => t.Kind == TrackKind.Subtitle))
+        {
+            var item = new MenuItem { Header = track.Label, IsCheckable = true, IsChecked = track.Selected };
+            item.Click += (_, _) => main.SetSubtitle(track, remember: true);
+            menu.Items.Add(item);
+        }
+        var add = new MenuItem { Header = "Add subtitle file…" };
+        add.Click += (_, _) => main.PickSubtitleFile();
+        menu.Items.Add(add);
+
+        menu.Items.Add(new Separator());
+        var delay = new MenuItem { Style = (Style)FindResource("MenuCaption") };
+        var size = new MenuItem { Style = (Style)FindResource("MenuCaption") };
+        void Show()
+        {
+            delay.Header = $"Delay {Media.SubtitleDelay:+0.0;-0.0;0.0} s";
+            size.Header = $"Size {Media.SubtitleScale * 100:0}%";
+        }
+        void Add(string header, Action act)
+        {
+            var item = new MenuItem { Header = header, StaysOpenOnClick = true };
+            item.Click += (_, _) =>
+            {
+                act();
+                Show();
+            };
+            menu.Items.Add(item);
+        }
+        Show();
+        menu.Items.Add(delay);
+        Add("Earlier by 0.1 s", () => Media.ShiftSubtitles(-0.1));
+        Add("Later by 0.1 s", () => Media.ShiftSubtitles(0.1));
+        menu.Items.Add(size);
+        Add("Smaller", () => Media.ScaleSubtitles(1 / 1.1));
+        Add("Bigger", () => Media.ScaleSubtitles(1.1));
+        Add("Reset delay and size", Media.ResetSubtitles);
+        OpenMenu(menu);
+    }
+
+    private void OpenAudioMenu()
+    {
+        var menu = new ContextMenu { PlacementTarget = BtnAudioTrack, Placement = PlacementMode.Top, MinWidth = 200 };
+        menu.Items.Add(new MenuItem { Header = "Audio track", Style = (Style)FindResource("MenuCaption") });
+        var audio = Media.Tracks.Where(t => t.Kind == TrackKind.Audio).ToList();
+        if (audio.Count == 0) menu.Items.Add(new MenuItem { Header = "No audio", IsEnabled = false });
+        for (var i = 0; i < audio.Count; i++)
+        {
+            var track = audio[i];
+            var place = i + 1;
+            var item = new MenuItem { Header = track.Label, IsCheckable = true, IsChecked = track.Selected };
+            item.Click += (_, _) => main.SetAudio(track, place, audio.Count);
+            menu.Items.Add(item);
+        }
+        OpenMenu(menu);
     }
 
     internal static string Clock(double seconds, double duration)
