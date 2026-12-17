@@ -14,10 +14,12 @@ public sealed class MediaView : UserControl
 {
     private static readonly TimeSpan ReleaseWait = TimeSpan.FromSeconds(2);
     private const string PhotoBackground = "#0D0D0D";
+    public const double MaxVolume = 200;
 
     private MpvPlayer? player;
     private long started;
     private bool restarted;
+    private double volume = 100;
 
     public MediaView()
     {
@@ -37,14 +39,32 @@ public sealed class MediaView : UserControl
 
     public bool IsAnimation { get; private set; }
 
+    // read when asked: a per-frame event would wake the UI 60 times a second
+    public double Position => Path != null && player?.GetDouble("time-pos") is { } t ? t : 0;
+
+    public double Duration { get; private set; }
+
+    public bool Paused { get; private set; }
+
+    public bool AtEnd { get; private set; }
+
+    public double Volume => volume;
+
+    public bool Muted { get; private set; }
+
+    public IReadOnlyList<MediaChapter> Chapters { get; private set; } = [];
+
     public event Action<string, string>? Failed;
     public event Action<string, double, double>? Playing;
+    // pause, volume, duration or chapters moved
+    public event Action? Changed;
 
     // an animated photo loops, is never stretched above 100% and sits on the photo background
     public void Play(string path, bool animation = false)
     {
         Path = path;
         IsAnimation = animation;
+        ClearState();
         started = Stopwatch.GetTimestamp();
         restarted = false;
         if (Player() is not { } mpv) return;
@@ -71,12 +91,42 @@ public sealed class MediaView : UserControl
     // the file is free for delete or rename once this returns
     public void Release() => Stop(wait: true);
 
-    // the pause state after the toggle
+    // the pause state after the toggle; at the end it plays again from the start
     public bool TogglePause()
     {
-        Try(p => p.Command("cycle", "pause"));
+        Try(p =>
+        {
+            if (AtEnd && !IsAnimation)
+            {
+                p.Command("seek", "0", "absolute+exact");
+                p.Set("pause", false);
+            }
+            else
+            {
+                p.Command("cycle", "pause");
+            }
+        });
         return player?.GetFlag("pause") == true;
     }
+
+    // keyframes are quick enough to follow a dragged thumb, the drop lands exactly
+    public void Seek(double seconds, bool exact = true) =>
+        Try(p => p.Command("seek", Invariant(Math.Max(0, seconds)), exact ? "absolute+exact" : "absolute+keyframes"));
+
+    public void SeekBy(double seconds) => Try(p => p.Command("seek", Invariant(seconds), "relative+exact"));
+
+    public void SetVolume(double value)
+    {
+        volume = Math.Clamp(Math.Round(value), 0, MaxVolume);
+        Try(p =>
+        {
+            p.Set("volume", volume);
+            p.Set("mute", false);
+        });
+        Changed?.Invoke();
+    }
+
+    public void ToggleMute() => Try(p => p.Set("mute", !Muted));
 
     // the photo view's zoom and pan, which the hidden first frame keeps, drawn by mpv
     public void ShowView(Viewport view)
@@ -116,6 +166,7 @@ public sealed class MediaView : UserControl
     {
         Path = null;
         IsAnimation = false;
+        ClearState();
         Try(p =>
         {
             if (wait) p.StopAndWait(ReleaseWait);
@@ -153,7 +204,8 @@ public sealed class MediaView : UserControl
                 new("hwdec", "auto-safe"),
                 new("idle", "yes"),
                 new("keep-open", "yes"),
-                new("volume-max", "200"),
+                new("volume-max", Invariant(MaxVolume)),
+                new("volume", Invariant(volume)),
                 // see-through pixels as in the photo view
                 new("background", "tiles"),
                 new("background-tile-color-0", "#1C1C1C"),
@@ -177,8 +229,65 @@ public sealed class MediaView : UserControl
         PerfLog.MediaEngine(Stopwatch.GetElapsedTime(clock).TotalMilliseconds, warm);
         player.FileEnded += OnEnded;
         player.PlaybackRestarted += OnRestarted;
+        player.FileLoaded += ReadChapters;
+        player.PropertyChanged += OnProperty;
+        try
+        {
+            player.Observe("duration", MpvFormat.Double);
+            player.Observe("pause", MpvFormat.Flag);
+            player.Observe("eof-reached", MpvFormat.Flag);
+            player.Observe("volume", MpvFormat.Double);
+            player.Observe("mute", MpvFormat.Flag);
+        }
+        catch (MpvException)
+        {
+        }
         return player;
     }
+
+    private void OnProperty(string name, object? value)
+    {
+        switch (name)
+        {
+            case "duration": Duration = value as double? ?? 0; break;
+            case "pause": Paused = value is true; break;
+            case "eof-reached": AtEnd = value is true; break;
+            case "volume" when value is double v: volume = Math.Round(v); break;
+            case "mute": Muted = value is true; break;
+            default: return;
+        }
+        Changed?.Invoke();
+    }
+
+    private void ReadChapters()
+    {
+        if (player == null) return;
+        var chapters = new List<MediaChapter>();
+        try
+        {
+            var count = player.GetLong("chapter-list/count") ?? 0;
+            for (var i = 0; i < count; i++)
+            {
+                if (player.GetDouble($"chapter-list/{i}/time") is not { } time) continue;
+                chapters.Add(new MediaChapter(time, player.GetString($"chapter-list/{i}/title")));
+            }
+        }
+        catch (MpvException)
+        {
+        }
+        Chapters = chapters;
+        Changed?.Invoke();
+    }
+
+    private void ClearState()
+    {
+        Duration = 0;
+        AtEnd = false;
+        Chapters = [];
+        Changed?.Invoke();
+    }
+
+    private static string Invariant(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private void OnEnded(MpvEndFile end)
     {
@@ -194,6 +303,8 @@ public sealed class MediaView : UserControl
         Playing?.Invoke(Path, Stopwatch.GetElapsedTime(started).TotalMilliseconds, player?.GetDouble("duration") ?? 0);
     }
 }
+
+public sealed record MediaChapter(double Time, string? Title);
 
 public sealed class VideoSurface : HwndHost
 {

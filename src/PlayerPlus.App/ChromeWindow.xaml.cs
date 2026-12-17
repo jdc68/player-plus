@@ -95,6 +95,7 @@ public partial class ChromeWindow : Window
         BtnInfo.Click += (_, _) => main.ToggleInfo();
         BtnFullscreenPhoto.Click += (_, _) => main.ToggleFullscreen();
         BtnFullscreenVideo.Click += (_, _) => main.ToggleFullscreen();
+        WirePlayback();
         BtnRotateLeft.Click += (_, _) => main.RotatePhoto(-1);
         BtnRotateRight.Click += (_, _) => main.RotatePhoto(1);
         Menu.Opened += (_, _) => UpdateFileMenu();
@@ -123,6 +124,7 @@ public partial class ChromeWindow : Window
         PhotoBar.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Hidden;
         VideoBar.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Hidden;
         BtnInfo.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
+        if (mode == ChromeMode.Video) UpdateMedia();
         BottomScrim.Visibility = mode == ChromeMode.Empty ? Visibility.Hidden : Visibility.Visible;
         TitleText.Text = state.Title;
         MetaText.Text = state.Meta;
@@ -364,13 +366,15 @@ public partial class ChromeWindow : Window
         Root.Cursor = null;
         if (chromeShown) return;
         chromeShown = true;
+        UpdateMedia();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
     }
 
     private void HideChrome()
     {
         idle.Stop();
-        if (!chromeShown || Menu.IsOpen || IsOverControls()) return;
+        // a paused video keeps its controls, as a stopped player would
+        if (!chromeShown || Menu.IsOpen || IsOverControls() || (mode == ChromeMode.Video && main.MediaHost.Paused)) return;
         chromeShown = false;
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;

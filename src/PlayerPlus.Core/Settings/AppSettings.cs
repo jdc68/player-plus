@@ -24,6 +24,9 @@ public sealed class AppSettings
     public static readonly int[] SlideshowChoices = [2, 3, 5, 10];
 
     public TimeSpan SlideshowInterval => TimeSpan.FromSeconds(Math.Clamp(SlideshowSeconds, 1, 600));
+
+    // percent, shared by every video and song
+    public int Volume { get; set; } = 100;
 }
 
 [JsonSourceGenerationOptions(

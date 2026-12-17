@@ -16,6 +16,7 @@ public enum Command
     SpeedUp,
     VolumeUp,
     VolumeDown,
+    Mute,
     Subtitles,
     AudioTrack,
     PreviousFile,
@@ -176,6 +177,7 @@ public static class InputMap
         Key(Vk.Down, media, Command.VolumeDown);
         Key(Gesture.WheelUp, media, Command.VolumeUp);
         Key(Gesture.WheelDown, media, Command.VolumeDown);
+        Key('M', media, Command.Mute);
         Key('V', media, Command.Subtitles);
         Key('B', media, Command.AudioTrack);
 

@@ -77,7 +77,10 @@ public partial class MainWindow
             case Command.RotateLeft: RotatePhoto(-1); break;
             case Command.RotateRight: RotatePhoto(1); break;
             case Command.SaveRotation: SaveRotation(); break;
-            case Command.PlayPause when state.Mode == ChromeMode.Video: MediaHost.TogglePause(); break;
+            case Command.PlayPause or Command.SeekBack or Command.SeekForward or Command.SeekBackLong or Command.SeekForwardLong
+                or Command.VolumeUp or Command.VolumeDown or Command.Mute when state.Mode == ChromeMode.Video:
+                RunPlayback(command);
+                break;
             // on an animation Space pauses it, a running slideshow still stops first
             case Command.Slideshow when AnimationShown && !InSlideshow:
                 chrome?.ShowToast(MediaHost.TogglePause() ? "Paused" : "Playing");

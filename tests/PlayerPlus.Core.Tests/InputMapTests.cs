@@ -53,6 +53,7 @@ public class InputMapTests
     [InlineData(Vk.PageDown, KeyMods.None, InputMode.Media, Command.NextFile)]
     [InlineData(Vk.PageUp, KeyMods.Ctrl, InputMode.Media, Command.PreviousFolder)]
     [InlineData(Vk.Up, KeyMods.None, InputMode.Media, Command.VolumeUp)]
+    [InlineData('M', KeyMods.None, InputMode.Media, Command.Mute)]
     [InlineData(Vk.Up, KeyMods.None, InputMode.Photo, Command.ZoomIn)]
     [InlineData(Gesture.WheelDown, KeyMods.None, InputMode.Media, Command.VolumeDown)]
     [InlineData(Gesture.WheelDown, KeyMods.None, InputMode.Photo, Command.ZoomOut)]

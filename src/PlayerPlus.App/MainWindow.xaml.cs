@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         photos.Failed += OnPhotoFailed;
         MediaHost.Failed += OnMediaFailed;
         MediaHost.Playing += OnMediaPlaying;
+        WirePlayback();
         Activated += (_, _) => RetryMissingCodec();
         WireZoom();
         IsVisibleChanged += (_, _) =>
@@ -269,6 +270,7 @@ public partial class MainWindow : Window
     internal void Exit()
     {
         SaveRecent();
+        SaveVolume();
         exiting = true;
         MediaHost.Shutdown();
         Close();
