@@ -48,11 +48,13 @@
                     <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
                     <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />
                 </StackPanel>
-                <c:IconButton x:Name="BtnInfo" DockPanel.Dock="Right" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Info}" IconSize="16"
-                              ToolTip="{app:Shortcut Info, Label=Info}" Visibility="Collapsed" />
                 <TextBlock Style="{StaticResource Text.OnScrim}" Margin="20,0,16,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
 <Run x:Name="TitleText" FontWeight="Medium" Text="Player+" /><Run Text="&#x2003;" /><Run x:Name="MetaText" Foreground="{StaticResource Brush.TextOnScrim}" /></TextBlock>
             </DockPanel>
+
+            <!-- under the window buttons, above its panel -->
+            <c:IconButton x:Name="BtnInfo" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,16,0" Style="{StaticResource IconButton.Muted}"
+                          Icon="{StaticResource Icon.Info}" ToolTip="{app:Shortcut Info, Label=Info}" Visibility="Collapsed" />
 
             <ListBox x:Name="Film" Style="{StaticResource PanelList}" ItemContainerStyle="{StaticResource FilmItem}"
                      VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,54" MaxWidth="660"
@@ -134,7 +136,7 @@
         </StackPanel>
 
         <!-- stays while the bars fade, closed with I or Esc -->
-        <Border x:Name="InfoPanel" Width="280" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,48,16,0"
+        <Border x:Name="InfoPanel" Width="280" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,80,16,0"
                 Background="{StaticResource Brush.Menu}" BorderBrush="{StaticResource Brush.MenuBorder}" BorderThickness="1"
                 CornerRadius="6" Padding="16,14,16,16" Visibility="Collapsed">
             <StackPanel>

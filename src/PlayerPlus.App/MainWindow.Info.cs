@@ -33,7 +33,7 @@ public partial class MainWindow
     private async void UpdateInfo()
     {
         var show = infoShown && state.Mode == ChromeMode.Photo && currentPath != null;
-        ZoomMap.Margin = new Thickness(0, 60, show ? 16 + InfoWidth + 12 : 16, 0);
+        ZoomMap.Margin = new Thickness(0, 80, show ? 16 + InfoWidth + 12 : 16, 0);
         if (!show)
         {
             chrome?.ShowInfo(null, []);

@@ -310,7 +310,7 @@ public partial class ChromeWindow : Window
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }
 
-    private bool IsOverControls() => TopBar.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
+    private bool IsOverControls() => TopBar.IsMouseOver || BtnInfo.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
 
     private void ToggleMaximize() =>
         main.WindowState = main.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

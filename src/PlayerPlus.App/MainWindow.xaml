@@ -25,7 +25,7 @@
                    Visibility="Collapsed" />
         <v:ImageView x:Name="ImageHost" Visibility="Collapsed" />
         <v:MediaView x:Name="MediaHost" Visibility="Collapsed" />
-        <v:ZoomMap x:Name="ZoomMap" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,60,16,0" />
+        <v:ZoomMap x:Name="ZoomMap" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,80,16,0" />
         <!-- dims the drawer under a dialog; the overlay dims the rest -->
         <Border x:Name="DimLayer" Grid.Column="1" Panel.ZIndex="10" Background="{StaticResource Brush.Dim}" Visibility="Collapsed" />
     </Grid>
