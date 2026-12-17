@@ -208,9 +208,15 @@ public partial class ChromeWindow : Window
 
     internal void ShowToast(string text) => ToastHost.Show(text);
 
+    private MissingCodec? shownMissing;
+
     internal void ShowMissingCodec(MissingCodec? missing)
     {
         CodecView.Visibility = missing != null ? Visibility.Visible : Visibility.Collapsed;
+        // the retry on activation comes mid-click, a rebuilt button would never get the click
+        if (missing != null && shownMissing != null && missing.Format == shownMissing.Format
+            && missing.Extensions.SequenceEqual(shownMissing.Extensions)) return;
+        shownMissing = missing;
         CodecLinks.Children.Clear();
         if (missing == null) return;
         var names = string.Join(" and ", missing.Extensions.Select(e => e.Name));
