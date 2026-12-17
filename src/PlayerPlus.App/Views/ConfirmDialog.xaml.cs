@@ -47,6 +47,12 @@ public partial class ConfirmDialog : Window
         return dialog;
     }
 
+    public void Note(string text)
+    {
+        NoteText.Text = text;
+        NoteText.Visibility = Visibility.Visible;
+    }
+
     private void Choose(bool other)
     {
         ChoseOther = other;

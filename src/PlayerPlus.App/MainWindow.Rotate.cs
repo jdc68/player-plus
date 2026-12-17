@@ -37,84 +37,94 @@ public partial class MainWindow
         if (PhotoSource.FitSize(p.Width, p.Height, p.Orientation, w, h).Width > bitmap.PixelWidth) photos.Refine(p.Path, p.Orientation);
     }
 
-    internal void SaveRotation()
+    private bool savingRotation;
+
+    internal async void SaveRotation()
     {
-        if (ShownPhoto is not { } p) return;
+        if (savingRotation || ShownPhoto is not { } p) return;
         if (ImageHost.Turn == 0)
         {
             chrome?.ShowToast("Nothing to save, the photo is not turned");
             return;
         }
-        if (!JpegOrientation.CanWrite(p.Path))
-        {
-            chrome?.ShowToast("Rotation can be saved only in JPEG");
-            return;
-        }
-        if (!JpegOrientation.HoldsJpeg(p.Path))
-        {
-            chrome?.ShowToast("Can't save: the file is named .jpg but is not a JPEG inside");
-            return;
-        }
-        var ask = ConfirmDialog.Create("Save the rotation?", Path.GetFileName(p.Path),
-            ("Save as copy", Key.C), ("Replace original", Key.R));
-        if (!ShowModal(ask)) return;
-        // the shown photo may change meanwhile
-        if (ShownPhoto is not { } shown || !string.Equals(shown.Path, p.Path, StringComparison.OrdinalIgnoreCase) || ImageHost.Turn == 0) return;
-        p = shown;
-        if (!ask.ChoseOther)
-        {
-            SaveRotatedCopy(p);
-            return;
-        }
-
-        var started = Stopwatch.GetTimestamp();
-        long before;
+        var path = p.Path;
+        var name = Path.GetFileName(path);
+        RotationPlan plan;
         try
         {
-            before = new FileInfo(p.Path).Length;
-            JpegOrientation.Write(p.Path, p.Orientation);
+            plan = PhotoRotation.Plan(path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or COMException)
         {
-            chrome?.ShowToast(e switch
-            {
-                UnauthorizedAccessException => "Not saved: the file is read-only",
-                FileNotFoundException or DirectoryNotFoundException => "Not saved: the file is gone",
-                InvalidDataException or COMException => "Not saved: can't change this file",
-                _ => "Not saved: the file is in use",
-            });
+            chrome?.ShowToast(NotSaved(e, copy: false));
             return;
         }
-        PerfLog.RotationSaved(p.Path, Stopwatch.GetElapsedTime(started).TotalMilliseconds, new FileInfo(p.Path).Length - before);
-        ImageHost.RotationSaved();
+        if (plan.Kind == RotationSave.NoEncoder)
+        {
+            chrome?.ShowToast($"Rotation can't be saved in {plan.Format}, Windows has no encoder for it");
+            return;
+        }
+        if (plan.Kind == RotationSave.Animated)
+        {
+            chrome?.ShowToast("Rotation can't be saved in an animated image");
+            return;
+        }
+
+        var ask = ConfirmDialog.Create("Save the rotation?", name, ("Save as copy", Key.C), ("Replace original", Key.R));
+        if (plan.Kind == RotationSave.Lossy) ask.Note($"{plan.Format} is written again at the highest quality, a small loss is possible.");
+        else if (!string.Equals(plan.Extension, Path.GetExtension(path), StringComparison.OrdinalIgnoreCase))
+            ask.Note($"It is a {plan.Format} inside, so a copy is named {plan.Extension}.");
+        if (!ShowModal(ask)) return;
+        // the shown photo may change meanwhile
+        if (ShownPhoto is not { } shown || !string.Equals(shown.Path, path, StringComparison.OrdinalIgnoreCase) || ImageHost.Turn == 0) return;
+
+        var copy = !ask.ChoseOther;
+        var orientation = shown.Orientation;
+        var encode = plan.Kind != RotationSave.Tag;
+        var started = Stopwatch.GetTimestamp();
+        long before = 0;
+        string written;
+        savingRotation = true;
+        try
+        {
+            before = new FileInfo(path).Length;
+            if (encode) chrome?.ShowToast("Saving…");
+            written = encode
+                ? await Task.Run(() => PhotoRotation.Save(path, orientation, copy))
+                : PhotoRotation.Save(path, orientation, copy);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or COMException or NotSupportedException)
+        {
+            chrome?.ShowToast(NotSaved(e, copy));
+            return;
+        }
+        finally
+        {
+            savingRotation = false;
+        }
+        PerfLog.RotationSaved(written, Stopwatch.GetElapsedTime(started).TotalMilliseconds, new FileInfo(written).Length - before);
+        if (copy)
+        {
+            chrome?.ShowToast($"Saved as {Path.GetFileName(written)}");
+            return;
+        }
+
+        ShellFiles.NotifyChanged(path);
+        ThumbnailLoader.Forget(path);
         infoRead = null;
+        if (!encode) ImageHost.RotationSaved();
+        // new pixels, the photo is decoded again
+        else if (string.Equals(currentPath, path, StringComparison.OrdinalIgnoreCase)) ShowContent(path);
         UpdateInfo();
-        ShellFiles.NotifyChanged(p.Path);
-        ThumbnailLoader.Forget(p.Path);
         chrome?.ShowToast("Rotation saved");
     }
 
-    // the original stays on screen, still turned
-    private void SaveRotatedCopy(PhotoPicture p)
+    private static string NotSaved(Exception e, bool copy) => e switch
     {
-        var started = Stopwatch.GetTimestamp();
-        string copy;
-        try
-        {
-            copy = JpegOrientation.WriteCopy(p.Path, p.Orientation);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or COMException)
-        {
-            chrome?.ShowToast(e switch
-            {
-                UnauthorizedAccessException => "Not saved: can't write in this folder",
-                FileNotFoundException or DirectoryNotFoundException => "Not saved: the file is gone",
-                InvalidDataException or COMException => "Not saved: can't change this file",
-                _ => "Not saved: the copy can't be written",
-            });
-            return;
-        }
-        PerfLog.RotationSaved(copy, Stopwatch.GetElapsedTime(started).TotalMilliseconds, new FileInfo(copy).Length - new FileInfo(p.Path).Length);
-        chrome?.ShowToast($"Saved as {Path.GetFileName(copy)}");
-    }
+        UnauthorizedAccessException => copy ? "Not saved: can't write in this folder" : "Not saved: the file is read-only",
+        FileNotFoundException or DirectoryNotFoundException => "Not saved: the file is gone",
+        NotSupportedException => "Not saved: Windows can't write this format",
+        InvalidDataException or COMException => "Not saved: can't change this file",
+        _ => copy ? "Not saved: the copy can't be written" : "Not saved: the file is in use",
+    };
 }

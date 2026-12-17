@@ -177,17 +177,6 @@ public sealed class JpegOrientationTests : IDisposable
         Assert.True(JpegOrientation.HoldsJpeg(Jpeg("real.jpg")));
     }
 
-    [Theory]
-    [InlineData("a.JPG", true)]
-    [InlineData("a.jpeg", true)]
-    [InlineData("a.jfif", true)]
-    [InlineData("a.png", false)]
-    [InlineData("a.heic", false)]
-    public void Only_jpeg_is_written(string name, bool can)
-    {
-        Assert.Equal(can, JpegOrientation.CanWrite(name));
-    }
-
     private static PhotoOrientation Read(string path)
     {
         using var photo = PhotoSource.Open(path);

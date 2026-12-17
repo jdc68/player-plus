@@ -10,10 +10,6 @@ public static partial class JpegOrientation
     private const ushort TypeShort = 3;
     private const ushort TypeLong = 4;
 
-    private static readonly string[] Extensions = [".jpg", ".jpeg", ".jpe", ".jfif"];
-
-    public static bool CanWrite(string path) => Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
-
     // a .jpg may hold a PNG or something else; an unreadable file is left to the write to report
     public static bool HoldsJpeg(string path)
     {
@@ -45,30 +41,11 @@ public static partial class JpegOrientation
     {
         var after = With(File.ReadAllBytes(path), orientation);
         Check(after, orientation);
-        var modified = File.GetLastWriteTimeUtc(path);
-        for (var n = 1; ; n++)
+        return PhotoRotation.PlaceNew(path, Path.GetExtension(path), copy =>
         {
-            var copy = CopyPath(path, n);
-            try
-            {
-                using (var file = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    file.Write(after);
-                }
-                // like an Explorer copy, so it sorts next to the original
-                File.SetLastWriteTimeUtc(copy, modified);
-                return copy;
-            }
-            catch (IOException) when (File.Exists(copy) && n < 1000)
-            {
-            }
-        }
-    }
-
-    public static string CopyPath(string path, int n = 1)
-    {
-        var name = Path.GetFileNameWithoutExtension(path) + (n == 1 ? " (rotated)" : $" (rotated {n})") + Path.GetExtension(path);
-        return Path.Combine(Path.GetDirectoryName(path) ?? "", name);
+            using var file = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            file.Write(after);
+        }, File.GetLastWriteTimeUtc(path));
     }
 
     // must read back right before it goes to disk

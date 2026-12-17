@@ -19,6 +19,7 @@
             <TextBlock x:Name="Heading" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" />
             <TextBlock x:Name="Detail" Margin="0,6,4,0" Foreground="{StaticResource Brush.TextSecondary}" FontSize="12"
                        TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="NoteText" Margin="0,10,4,0" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" />
             <StackPanel Margin="0,18,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BtnCancel" Style="{StaticResource TextButton}" Content="Cancel" IsCancel="True" Margin="0,0,4,0" />
                 <Button x:Name="BtnOther" Style="{StaticResource TextButton}" Margin="0,0,4,0" Visibility="Collapsed" />
