@@ -210,6 +210,15 @@ public sealed class MediaView : UserControl
         });
     }
 
+    // perf log only: frames mpv dropped or showed late so far in this file
+    public string? FrameCounts()
+    {
+        string? counts = null;
+        if (Path != null && !IsAnimation)
+            Try(p => counts = $"dropped={p.GetLong("frame-drop-count") ?? 0}\tdecoder_dropped={p.GetLong("decoder-frame-drop-count") ?? 0}\tdelayed={p.GetLong("vo-delayed-frame-count") ?? 0}");
+        return counts;
+    }
+
     public void ShowVideoView(VideoView view)
     {
         if (!view.IsValid) return;

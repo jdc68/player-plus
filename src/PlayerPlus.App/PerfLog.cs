@@ -67,10 +67,14 @@ internal static class PerfLog
     public static bool Enabled => Path != null;
 
     // from the key to the first frame at the new size
-    public static void Fullscreen(long startedAt, bool entered)
+    public static void Fullscreen(long startedAt, bool entered, Func<string?> video)
     {
         if (Path == null) return;
-        AfterFrame(() => Write($"fullscreen\t{(entered ? "enter" : "leave")}_ms={Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds:F1}"));
+        AfterFrame(() =>
+        {
+            var ms = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
+            Write($"fullscreen\t{(entered ? "enter" : "leave")}_ms={ms:F1}{(video() is { } frames ? "\t" + frames : "")}");
+        });
     }
 
     public static void RotationSaved(string file, double ms, long grew)

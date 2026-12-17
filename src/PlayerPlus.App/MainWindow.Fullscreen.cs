@@ -43,7 +43,7 @@ public partial class MainWindow
         ShellDesktop.MarkFullscreen(Hwnd, true);
         chrome?.SetFullscreen(true);
         drawer?.UpdateMaxButton();
-        PerfLog.Fullscreen(started, entered: true);
+        PerfLog.Fullscreen(started, entered: true, MediaHost.FrameCounts);
     }
 
     private void LeaveFullscreen()
@@ -52,7 +52,7 @@ public partial class MainWindow
         var started = Stopwatch.GetTimestamp();
         EndFullscreen();
         Quietly(() => User32.SetWindowPlacement(Hwnd, placement));
-        PerfLog.Fullscreen(started, entered: false);
+        PerfLog.Fullscreen(started, entered: false, MediaHost.FrameCounts);
     }
 
     private void EndFullscreen()
