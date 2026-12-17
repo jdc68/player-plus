@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows;
 using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Formats;
 
@@ -10,15 +11,26 @@ public partial class MainWindow
 
     private MediaKind? CurrentKind => currentPath != null && MediaFormats.KindOf(currentPath) is var kind && FolderKinds.Order.Contains(kind) ? kind : null;
 
-    // a kind opens where it was left in this folder, or on its first file
+    // a kind opens where it was left in this folder, or on its first file; the side panel stays open
     internal void SwitchKind(MediaKind kind)
     {
-        if (folder == null || CurrentKind == kind) return;
+        if (folder == null) return;
         var all = folder.AllItems;
-        var path = kindMemory.Recall(folder.Folder, kind) is { } last && IndexIn(all, last) >= 0
-            ? last
+        var path = CurrentKind == kind ? null
+            : kindMemory.Recall(folder.Folder, kind) is { } last && IndexIn(all, last) >= 0 ? last
             : all.FirstOrDefault(e => e.Kind == kind)?.Path;
-        if (path != null) ShowFile(path, fromPanel: false);
+        if (path == null)
+        {
+            folder.Filter = kind;
+            return;
+        }
+        if (drawer is { Visibility: Visibility.Visible })
+        {
+            if (kind == MediaKind.Photo) App.Settings.Current.ShowPhotoSidebar = true;
+            else App.Settings.Current.ShowPanel = true;
+            SaveSettings();
+        }
+        ShowFile(path, fromPanel: false);
     }
 
     private void StepKind(int step)

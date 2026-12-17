@@ -10,6 +10,9 @@ public sealed class AppSettings
 
     public bool ShowPanel { get; set; } = true;
 
+    // the side panel next to a photo, beside the thumbnails
+    public bool ShowPhotoSidebar { get; set; }
+
     public bool IncludeSubfolders { get; set; }
 
     // decoded photos kept for instant switching

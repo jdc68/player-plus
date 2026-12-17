@@ -178,6 +178,13 @@ public partial class MainWindow : Window
             : targets.Count == 1 ? "Moved to the Recycle Bin" : $"Moved {targets.Count} files to the Recycle Bin");
     }
 
+    // the thumbnails stay with Tab, the button beside them opens the side panel
+    internal void TogglePhotoSidebar()
+    {
+        App.Settings.Current.ShowPhotoSidebar = !App.Settings.Current.ShowPhotoSidebar;
+        ApplySettings();
+    }
+
     internal void TogglePanel()
     {
         App.Settings.Current.ShowPanel = !App.Settings.Current.ShowPanel;
@@ -635,7 +642,8 @@ public partial class MainWindow : Window
         chrome?.ShowStart(state.Mode == ChromeMode.Empty && folder == null);
 
         var panelShown = App.Settings.Current.ShowPanel;
-        var showDrawer = panelShown && folder != null && state.Mode == ChromeMode.Video;
+        var photoSidebar = App.Settings.Current.ShowPhotoSidebar;
+        var showDrawer = folder != null && (state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
         if (showDrawer) EnsureDrawer();
         if (drawer != null)
         {
@@ -649,10 +657,9 @@ public partial class MainWindow : Window
         }
 
         if (chrome == null) return;
-        chrome.SetKinds(folder != null && currentPath != null ? FolderKinds.Count(folder.AllItems) : [], CurrentKind);
         var photoFolder = folder != null && state.Mode == ChromeMode.Photo;
         var showFilm = panelShown && photoFolder;
-        chrome.SetPanel(showFilm, photoFolder, showDrawer, panelShown);
+        chrome.SetPanel(showFilm, photoFolder, showDrawer, state.Mode == ChromeMode.Photo ? photoSidebar : panelShown);
         if (showFilm)
         {
             chrome.FilmBinder.SetItems(folder!.Items);

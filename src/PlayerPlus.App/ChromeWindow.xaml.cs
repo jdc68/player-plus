@@ -79,6 +79,7 @@ public partial class ChromeWindow : Window
         main.StateChanged += (_, _) => OnMainStateChanged();
         BtnFilm.Click += (_, _) => main.TogglePanel();
         BtnPanelVideo.Click += (_, _) => main.TogglePanel();
+        BtnPanelPhoto.Click += (_, _) => main.TogglePhotoSidebar();
         BtnCopy.Click += (_, _) => main.CopyFiles();
         BtnShowInFolder.Click += (_, _) => main.ShowInFolder();
         BtnDelete.Click += (_, _) => main.DeleteFiles();
@@ -303,6 +304,7 @@ public partial class ChromeWindow : Window
 
     // the drawer lives in the main window, the overlay then covers only the content beside it
     // filmFolds: a photo folder, where the arrow folds the thumbnails away and back
+    // active: the side panel is open, or would be in this mode
     internal void SetPanel(bool film, bool filmFolds, bool drawer, bool active)
     {
         if (film != filmOpen) FoldFilm(film, animate: IsVisible && FilmPanel.IsVisible);
@@ -311,7 +313,7 @@ public partial class ChromeWindow : Window
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
         drawerShown = drawer;
         WindowButtons.Visibility = drawer ? Visibility.Collapsed : Visibility.Visible;
-        BtnPanelVideo.IsActive = active;
+        BtnPanelVideo.IsActive = BtnPanelPhoto.IsActive = active;
         Sync();
     }
 

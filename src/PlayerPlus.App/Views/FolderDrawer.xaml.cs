@@ -74,9 +74,12 @@ public partial class FolderDrawer : UserControl
         Binder.SetItems(model.Items);
     }
 
+    // a kind chip opens that kind where it was left, All only widens the list
     private void SetKind(MediaKind? kind)
     {
-        if (!syncingChips && model != null) model.Filter = kind;
+        if (syncingChips || model == null) return;
+        if (kind is { } k && window is MainWindow main) main.SwitchKind(k);
+        else model.Filter = kind;
     }
 
     // Ctrl+F; typed text goes here until Esc or Enter
