@@ -218,7 +218,7 @@ public partial class ChromeWindow : Window
 
     internal static void ShowPin(Controls.IconButton button, bool pinned)
     {
-        button.IsActive = pinned;
+        button.Icon = (Geometry)button.FindResource(pinned ? "Icon.Pinned" : "Icon.Pin");
         button.ToolTip = pinned ? "Unpin" : "Pin on top";
     }
 

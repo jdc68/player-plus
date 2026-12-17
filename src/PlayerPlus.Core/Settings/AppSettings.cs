@@ -10,9 +10,6 @@ public sealed class AppSettings
 
     public bool ShowPanel { get; set; } = true;
 
-    // the window stays above other windows
-    public bool PinOnTop { get; set; }
-
     public bool IncludeSubfolders { get; set; }
 
     // decoded photos kept for instant switching

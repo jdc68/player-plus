@@ -48,7 +48,6 @@ public partial class MainWindow : Window
         photos.Loaded += OnPhoto;
         photos.Failed += OnPhotoFailed;
         Activated += (_, _) => RetryMissingCodec();
-        ApplyPin();
         WireZoom();
         IsVisibleChanged += (_, _) =>
         {
@@ -212,18 +211,18 @@ public partial class MainWindow : Window
         DimLayer.Visibility = dim ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private bool pinned;
+
     internal void TogglePin()
     {
-        App.Settings.Current.PinOnTop = !App.Settings.Current.PinOnTop;
-        SaveSettings();
+        pinned = !pinned;
         ApplyPin();
-        chrome?.ShowToast(App.Settings.Current.PinOnTop ? "Pinned on top" : "Unpinned");
+        chrome?.ShowToast(pinned ? "Pinned on top" : "Unpinned");
     }
 
     // an owned window follows its owner, the overlay stays on top with the player
     private void ApplyPin()
     {
-        var pinned = App.Settings.Current.PinOnTop;
         Topmost = pinned;
         chrome?.SetPinned(pinned);
         drawer?.SetPinned(pinned);
@@ -605,7 +604,7 @@ public partial class MainWindow : Window
         Grid.SetColumn(drawer, 1);
         Layout.Children.Add(drawer);
         drawer.Binder.Activated += e => ShowFile(e.Path, fromPanel: true);
-        drawer.SetPinned(App.Settings.Current.PinOnTop);
+        drawer.SetPinned(pinned);
         drawer.List.ContextMenu = FileMenu();
         return drawer;
     }
