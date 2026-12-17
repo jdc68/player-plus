@@ -34,7 +34,10 @@ public partial class FolderDrawer : UserControl
         ChipAudio.Checked += (_, _) => SetKind(MediaKind.Audio);
 
         BtnClearFilter.Click += (_, _) => EndFilter(clear: true);
+        BtnClosePanel.Click += (_, _) => CloseRequested?.Invoke();
     }
+
+    internal event Action? CloseRequested;
 
     internal PanelBinder Binder { get; }
 
