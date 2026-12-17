@@ -313,7 +313,7 @@ internal sealed class PhotoLoader
             photo.CopyPixels(w, h, (nint)buffer, stride, size);
             var bitmap = BitmapSource.Create(w, h, 96, 96, photo.IsOpaque ? PixelFormats.Bgr32 : PixelFormats.Pbgra32, null, (nint)buffer, (int)size, stride);
             bitmap.Freeze();
-            return new PhotoPicture(path, bitmap, photo.Width, photo.Height, photo.Orientation, IsPreview: false);
+            return new PhotoPicture(path, bitmap, photo.Width, photo.Height, photo.Orientation, IsPreview: false, Animated: photo.IsAnimated);
         }
         finally
         {

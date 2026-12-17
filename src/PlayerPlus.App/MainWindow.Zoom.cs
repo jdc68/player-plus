@@ -54,7 +54,8 @@ public partial class MainWindow
     // video zoom comes with the video controls
     private void Zoom(Command command)
     {
-        if (state.Mode != ChromeMode.Photo) return;
+        // mpv draws the animation, zoom for it comes with video zoom (3.7)
+        if (state.Mode != ChromeMode.Photo || AnimationShown) return;
         var view = ImageHost.View;
         double dx = view.ViewWidth * PanStep, dy = view.ViewHeight * PanStep;
         switch (command)

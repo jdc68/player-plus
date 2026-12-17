@@ -161,6 +161,8 @@ public static class InputMap
         Key(Vk.Right, photo, Command.NextFile);
         Key(Vk.OemComma, media, Command.FrameBack);
         Key(Vk.OemPeriod, media, Command.FrameForward);
+        Key(Vk.OemComma, photo, Command.FrameBack);
+        Key(Vk.OemPeriod, photo, Command.FrameForward);
         Add('G', ctrl, media, Command.GoToTime);
         Key(Vk.OemOpenBracket, media, Command.SpeedDown);
         Key(Vk.OemCloseBracket, media, Command.SpeedUp);

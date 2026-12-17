@@ -7,7 +7,7 @@ using PlayerPlus.Imaging;
 namespace PlayerPlus.App.Views;
 
 public sealed record PhotoPicture(string Path, ImageSource Bitmap, int Width, int Height, PhotoOrientation Orientation, bool IsPreview,
-    MissingCodec? Missing = null)
+    MissingCodec? Missing = null, bool Animated = false)
 {
     // Width and Height are the stored photo, the bitmap may be a smaller copy
     public bool IsFull => !IsPreview && Bitmap is BitmapSource b && b.PixelWidth >= Width;

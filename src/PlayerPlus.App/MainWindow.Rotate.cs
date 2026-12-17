@@ -22,6 +22,11 @@ public partial class MainWindow
     internal void RotatePhoto(int quarterTurns)
     {
         if (ShownPhoto == null) return;
+        if (AnimationShown)
+        {
+            chrome?.ShowToast("Animations can't be turned yet");
+            return;
+        }
         ImageHost.Rotate(quarterTurns);
         Sharpen();
         UpdateInfo();

@@ -12,6 +12,7 @@ namespace PlayerPlus.App.Views;
 public sealed class MediaView : UserControl
 {
     private static readonly TimeSpan ReleaseWait = TimeSpan.FromSeconds(2);
+    private const string PhotoBackground = "#0D0D0D";
 
     private MpvPlayer? player;
     private long started;
@@ -24,7 +25,7 @@ public sealed class MediaView : UserControl
         // on a cold start the file comes before the window is on screen
         Surface.Built += () => Dispatcher.BeginInvoke(() =>
         {
-            if (Path != null && player == null) Play(Path);
+            if (Path != null && player == null) Play(Path, IsAnimation);
         });
     }
 
@@ -33,12 +34,16 @@ public sealed class MediaView : UserControl
     // the file mpv was asked for last; null once stopped
     public string? Path { get; private set; }
 
+    public bool IsAnimation { get; private set; }
+
     public event Action<string, string>? Failed;
     public event Action<string, double, double>? Playing;
 
-    public void Play(string path)
+    // an animated photo loops, is never stretched above 100% and sits on the photo background
+    public void Play(string path, bool animation = false)
     {
         Path = path;
+        IsAnimation = animation;
         started = Stopwatch.GetTimestamp();
         restarted = false;
         if (Player() is not { } mpv) return;
@@ -46,6 +51,9 @@ public sealed class MediaView : UserControl
         {
             // pause is global in mpv, a new file starts playing
             mpv.Set("pause", false);
+            mpv.Set("loop-file", animation ? "inf" : "no");
+            mpv.Set("video-unscaled", animation ? "downscale-big" : "no");
+            mpv.Set("background-color", animation ? PhotoBackground : "#000000");
             mpv.Load(path);
         }
         catch (MpvException e)
@@ -59,7 +67,14 @@ public sealed class MediaView : UserControl
     // the file is free for delete or rename once this returns
     public void Release() => Stop(wait: true);
 
-    public void TogglePause() => Try(p => p.Command("cycle", "pause"));
+    // the pause state after the toggle
+    public bool TogglePause()
+    {
+        Try(p => p.Command("cycle", "pause"));
+        return player?.GetFlag("pause") == true;
+    }
+
+    public void FrameStep(bool forward) => Try(p => p.Command(forward ? "frame-step" : "frame-back-step"));
 
     // loads libmpv off the UI thread and starts the engine, so the first video only loads its file
     public void Warm()
@@ -80,6 +95,7 @@ public sealed class MediaView : UserControl
     private void Stop(bool wait)
     {
         Path = null;
+        IsAnimation = false;
         Try(p =>
         {
             if (wait) p.StopAndWait(ReleaseWait);
@@ -118,6 +134,11 @@ public sealed class MediaView : UserControl
                 new("idle", "yes"),
                 new("keep-open", "yes"),
                 new("volume-max", "200"),
+                // see-through pixels as in the photo view
+                new("background", "tiles"),
+                new("background-tile-color-0", "#1C1C1C"),
+                new("background-tile-color-1", "#2A2A2A"),
+                new("background-tile-size", "8"),
                 new("osc", "no"),
                 new("load-scripts", "no"),
                 new("ytdl", "no"),

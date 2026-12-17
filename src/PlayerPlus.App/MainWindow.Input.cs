@@ -78,6 +78,12 @@ public partial class MainWindow
             case Command.RotateRight: RotatePhoto(1); break;
             case Command.SaveRotation: SaveRotation(); break;
             case Command.PlayPause when state.Mode == ChromeMode.Video: MediaHost.TogglePause(); break;
+            // on an animation Space pauses it, a running slideshow still stops first
+            case Command.Slideshow when AnimationShown && !InSlideshow:
+                chrome?.ShowToast(MediaHost.TogglePause() ? "Paused" : "Playing");
+                break;
+            case Command.FrameBack when MediaHost.Path != null: MediaHost.FrameStep(forward: false); break;
+            case Command.FrameForward when MediaHost.Path != null: MediaHost.FrameStep(forward: true); break;
             case Command.Fullscreen: ToggleFullscreen(); break;
             case Command.ExitFullscreen: Escape(); break;
             case Command.Maximize: ToggleMaximize(); break;

@@ -367,6 +367,7 @@ public partial class MainWindow : Window
         // anything that isn't a photo is left to mpv
         var mode = MediaFormats.KindOf(path) == MediaKind.Photo ? ChromeMode.Photo : ChromeMode.Video;
         EmptyHint.Visibility = Visibility.Collapsed;
+        PhotoPicture? cached = null;
         if (mode == ChromeMode.Photo)
         {
             MediaHost.Stop();
@@ -380,6 +381,7 @@ public partial class MainWindow : Window
             if (photos.Show(path, PhotoNeighbors(), w, h) is { } hit)
             {
                 ImageHost.Show(hit);
+                cached = hit;
                 HideCodecHints();
                 PerfLog.Switched(started, cached: true);
                 if (photoClock != 0) PerfLog.PhotoShown(photoClock, preview: false);
@@ -399,6 +401,7 @@ public partial class MainWindow : Window
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
         if (mode == ChromeMode.Video) MediaHost.Play(path);
+        if (cached != null) PlayAnimation(cached);
 
         if (chrome != null && state.Mode != ChromeMode.Empty && state.Mode != mode)
             chrome.ShowToast(mode == ChromeMode.Photo ? "Photo view" : "Media view");
@@ -410,6 +413,7 @@ public partial class MainWindow : Window
         if (!string.Equals(picture.Path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
         if (picture.IsPreview && ImageHost.Picture is { IsPreview: false } shown && shown.Path == picture.Path) return;
         ImageHost.Show(picture);
+        PlayAnimation(picture);
         ShowCodecHints(null, picture.Missing);
         if (!picture.IsPreview) Sharpen();
         if (infoShown) UpdateInfo();
@@ -432,17 +436,35 @@ public partial class MainWindow : Window
         EmptyHint.Visibility = missing == null ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private bool AnimationShown => state.Mode == ChromeMode.Photo && MediaHost.IsAnimation
+        && string.Equals(MediaHost.Path, currentPath, StringComparison.OrdinalIgnoreCase);
+
+    // the first frame from WIC stays on screen until mpv shows the moving one
+    private void PlayAnimation(PhotoPicture picture)
+    {
+        if (!picture.Animated || picture.IsPreview
+            || !string.Equals(picture.Path, currentPath, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(MediaHost.Path, picture.Path, StringComparison.OrdinalIgnoreCase)) return;
+        // hidden, not collapsed: the video window must exist to play into
+        MediaHost.Visibility = Visibility.Hidden;
+        MediaHost.Play(picture.Path, animation: true);
+    }
+
     private void OnMediaFailed(string path, string reason)
     {
         if (!string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
         MediaHost.Stop();
         MediaHost.Visibility = Visibility.Collapsed;
+        // an animation mpv can't play stays as its still first frame
+        if (state.Mode == ChromeMode.Photo) return;
         EmptyHint.Text = MpvLibrary.IsLoaded ? "Can't play this file" : "Can't load the video engine (libmpv-2.dll)";
         EmptyHint.Visibility = Visibility.Visible;
     }
 
     private void OnMediaPlaying(string path, double ms, double duration)
     {
+        if (state.Mode == ChromeMode.Photo && AnimationShown && string.Equals(path, MediaHost.Path, StringComparison.OrdinalIgnoreCase))
+            MediaHost.Visibility = Visibility.Visible;
         PerfLog.MediaPlaying(path, ms, duration, photoClock);
         photoClock = 0;
     }
