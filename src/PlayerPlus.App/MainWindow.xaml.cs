@@ -354,6 +354,7 @@ public partial class MainWindow : Window
         currentPath = path;
         openFirstFile = false;
         OpenFolder(path, fromPanel);
+        RememberKind(path);
         var after = folder?.IndexOf(path) ?? -1;
         if (before >= 0 && after >= 0 && after != before) lastStep = after > before ? 1 : -1;
         ShowContent(path);
@@ -622,7 +623,10 @@ public partial class MainWindow : Window
     private void SyncPanels()
     {
         if (folder is { } f && currentPath != null)
-            state = state with { Position = f.IndexOf(currentPath) + 1, Count = f.Items.Count };
+        {
+            var (position, count) = Place(f, currentPath);
+            state = state with { Position = position, Count = count };
+        }
         // the neighbours are known once the folder is read
         if (state.Mode == ChromeMode.Photo && currentPath != null && IsVisible) photos.Prefetch(currentPath, PhotoNeighbors());
         chrome?.Apply(state);
@@ -645,6 +649,7 @@ public partial class MainWindow : Window
         }
 
         if (chrome == null) return;
+        chrome.SetKinds(folder != null && currentPath != null ? FolderKinds.Count(folder.AllItems) : [], CurrentKind);
         var photoFolder = folder != null && state.Mode == ChromeMode.Photo;
         var showFilm = panelShown && photoFolder;
         chrome.SetPanel(showFilm, photoFolder, showDrawer, panelShown);
@@ -750,18 +755,19 @@ public partial class MainWindow : Window
     private static ChromeState FolderState(string dir) =>
         new(ChromeMode.Empty, Path.GetFileName(dir) is { Length: > 0 } name ? name : dir, Path.GetDirectoryName(dir) ?? "", 0, 0);
 
+    // stays within the kind on screen; a list showing another kind is passed over
     private void Step(int step)
     {
-        if (folder is not { Items: { Count: > 0 } items } || currentPath == null) return;
-        var i = folder.IndexOf(currentPath);
-        var next = i < 0 ? (step > 0 ? 0 : items.Count - 1) : i + step;
-        if (next >= 0 && next < items.Count) ShowFile(items[next].Path, fromPanel: true);
+        if (folder == null || currentPath == null || CurrentKind is not { } kind) return;
+        var items = folder.IndexOf(currentPath) >= 0 ? folder.Items : folder.AllItems;
+        var next = FolderKinds.Step(items, IndexIn(items, currentPath), step, kind);
+        if (next >= 0) ShowFile(items[next].Path, fromPanel: true);
     }
 
     private async void StepFolder(int step)
     {
         if (folder == null) return;
-        var filter = folder.Filter;
+        var filter = folder.Filter ?? CurrentKind;
         var from = folder.Folder;
         var first = await Task.Run(() => FirstFileNextTo(from, step, filter));
         if (first != null && folder?.Folder == from) ShowFile(first, fromPanel: true);

@@ -97,6 +97,8 @@ public partial class MainWindow
             case Command.NextFile: Step(1); break;
             case Command.PreviousFolder: StepFolder(-1); break;
             case Command.NextFolder: StepFolder(1); break;
+            case Command.NextKind: StepKind(1); break;
+            case Command.PreviousKind: StepKind(-1); break;
             case Command.TogglePanel: TogglePanel(); break;
             case Command.FilterPanel: drawer?.BeginFilter(); break;
             case Command.CopyFile: CopyFiles(); break;

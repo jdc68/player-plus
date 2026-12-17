@@ -93,8 +93,11 @@
                     <c:IconButton x:Name="BtnShowInFolder" Icon="{StaticResource Icon.ShowInFolder}" ToolTip="{app:Shortcut ShowInFolder, Label=Show in folder}" />
                     <c:IconButton x:Name="BtnDelete" Icon="{StaticResource Icon.Delete}" ToolTip="{app:Shortcut Delete, Label=Delete}" ToolTipService.ShowOnDisabled="True" />
                 </StackPanel>
-                <TextBlock x:Name="CounterText" Grid.Column="1" Margin="16,0" Style="{StaticResource Text.Secondary}" FontSize="13"
-                           Foreground="{StaticResource Brush.TextOnScrim}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0">
+                    <StackPanel x:Name="PhotoKinds" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed" />
+                    <TextBlock x:Name="CounterText" Style="{StaticResource Text.Secondary}" FontSize="13"
+                               Foreground="{StaticResource Brush.TextOnScrim}" />
+                </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <c:IconButton x:Name="BtnZoomOut" Icon="{StaticResource Icon.ZoomOut}" ToolTip="{app:Shortcut ZoomOut, Label=Zoom out}" />
                     <Button x:Name="BtnFit" Style="{StaticResource TextButton}" Content="Fit" ToolTip="{app:Shortcut ZoomFit, Label=Fit to window}" Focusable="False" />
@@ -137,7 +140,7 @@
                         </Grid>
                         <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Time}" Width="40" VerticalAlignment="Center" Text="100%" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource TextButton}" Content="1×" ToolTip="Speed" />
                         <c:IconButton Icon="{StaticResource Icon.Subtitles}" ToolTip="Subtitles" />
                         <c:IconButton Icon="{StaticResource Icon.AudioTrack}" ToolTip="Audio track" />
@@ -145,6 +148,7 @@
                         <c:IconButton x:Name="BtnPanelVideo" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />
                         <c:IconButton x:Name="BtnFullscreenVideo" Icon="{StaticResource Icon.Fullscreen}" ToolTip="{app:Shortcut Fullscreen, Label=Full screen}" />
                     </StackPanel>
+                    <StackPanel x:Name="VideoKinds" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed" />
                 </DockPanel>
             </StackPanel>
         </Grid>

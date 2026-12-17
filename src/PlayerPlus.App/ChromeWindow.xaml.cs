@@ -69,6 +69,8 @@ public partial class ChromeWindow : Window
         Root.PreviewMouseLeftButtonDown += OnPreviewMouseDown;
         Root.MouseLeftButtonDown += OnMouseDown;
         Root.PreviewMouseDown += (_, _) => { if (!main.IsActive) main.Activate(); };
+        // a click can't activate the overlay, an accessibility tool can; keys belong to the main window
+        Activated += (_, _) => main.Activate();
         Root.SizeChanged += (_, _) => UpdateClip();
         BtnPin.Click += (_, _) => main.TogglePin();
         BtnMin.Click += (_, _) => main.WindowState = WindowState.Minimized;

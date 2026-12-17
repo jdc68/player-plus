@@ -13,7 +13,7 @@ public sealed class FolderModel : IDisposable
     private readonly SynchronizationContext? context;
     private HashSet<string> paths = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> removedWhileLoading = new(StringComparer.OrdinalIgnoreCase);
-    private FolderEntry[] all = [];
+    private volatile FolderEntry[] all = [];
     private volatile FolderEntry[] items = [];
     private MediaKind? filter;
     private string nameFilter = "";
@@ -38,6 +38,9 @@ public sealed class FolderModel : IDisposable
     public bool IsLoaded => loaded;
 
     public IReadOnlyList<FolderEntry> Items => items;
+
+    // every file, whatever the filters
+    public IReadOnlyList<FolderEntry> AllItems => all;
 
     // null shows every kind
     public MediaKind? Filter

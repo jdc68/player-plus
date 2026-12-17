@@ -35,6 +35,7 @@ public sealed class FolderModelTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(["b.mp4", "e.mkv"], Names(model));
         model.Filter = MediaKind.Audio;
         Assert.Equal(["c.flac"], Names(model));
+        Assert.Equal(5, model.AllItems.Count);
         model.Filter = null;
         Assert.Equal(5, model.Items.Count);
         Assert.Equal(3, model.IndexOf(Path.Combine(root, "D.PNG")));

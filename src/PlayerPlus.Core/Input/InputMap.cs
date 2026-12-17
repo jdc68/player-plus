@@ -23,6 +23,8 @@ public enum Command
     NextFile,
     PreviousFolder,
     NextFolder,
+    NextKind,
+    PreviousKind,
     ZoomIn,
     ZoomOut,
     ZoomFit,
@@ -218,6 +220,8 @@ public static class InputMap
         Key(Vk.Escape, file, Command.ExitFullscreen);
 
         Key(Vk.Tab, file, Command.TogglePanel);
+        Add(Vk.Tab, ctrl, file, Command.NextKind);
+        Add(Vk.Tab, ctrl | shift, file, Command.PreviousKind);
         Add('F', ctrl, media, Command.FilterPanel);
 
         Add('C', ctrl, file, Command.CopyFile);
