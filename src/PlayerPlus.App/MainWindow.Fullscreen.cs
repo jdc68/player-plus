@@ -94,6 +94,7 @@ public partial class MainWindow
             StopSlideshow(toast: true);
             return;
         }
-        if (infoShown) ToggleInfo();
+        if (InPip) LeavePip();
+        else if (infoShown) ToggleInfo();
     }
 }

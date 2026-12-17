@@ -259,6 +259,17 @@ public partial class ChromeWindow
         OpenMenu(menu);
     }
 
+    private void FillAspectMenu()
+    {
+        MenuAspect.Items.Clear();
+        foreach (var aspect in VideoShape.Aspects)
+        {
+            var item = new MenuItem { Header = VideoShape.AspectLabel(aspect), IsCheckable = true, IsChecked = aspect == Media.Aspect };
+            item.Click += (_, _) => main.SetAspect(aspect);
+            MenuAspect.Items.Add(item);
+        }
+    }
+
     // the controls stay while a menu from them is open
     private int openMenus;
 

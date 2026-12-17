@@ -19,6 +19,12 @@ public enum Command
     Mute,
     Subtitles,
     AudioTrack,
+    Screenshot,
+    AbLoop,
+    AspectRatio,
+    RotateVideo,
+    PictureInPicture,
+    AlwaysOnTop,
     PreviousFile,
     NextFile,
     PreviousFolder,
@@ -182,6 +188,12 @@ public static class InputMap
         Key('M', media, Command.Mute);
         Key('V', media, Command.Subtitles);
         Key('B', media, Command.AudioTrack);
+        Key('S', media, Command.Screenshot);
+        Key('L', media, Command.AbLoop);
+        Key('A', media, Command.AspectRatio);
+        Key('R', media, Command.RotateVideo);
+        Add('P', ctrl, media, Command.PictureInPicture);
+        Add('T', ctrl, any, Command.AlwaysOnTop);
 
         Key(Vk.Up, photo, Command.ZoomIn);
         Key(Vk.Down, photo, Command.ZoomOut);

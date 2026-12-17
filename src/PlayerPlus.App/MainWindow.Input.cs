@@ -88,6 +88,12 @@ public partial class MainWindow
             case Command.GoToTime when state.Mode == ChromeMode.Video: GoToTime(); break;
             case Command.Subtitles when state.Mode == ChromeMode.Video: ToggleSubtitles(); break;
             case Command.AudioTrack when state.Mode == ChromeMode.Video: NextAudio(); break;
+            case Command.Screenshot: SaveScreenshot(); break;
+            case Command.AbLoop: ToggleLoop(); break;
+            case Command.AspectRatio: NextAspect(); break;
+            case Command.RotateVideo: RotateVideo(); break;
+            case Command.PictureInPicture: TogglePip(); break;
+            case Command.AlwaysOnTop: TogglePin(); break;
             case Command.FrameBack when MediaHost.Path != null: MediaHost.FrameStep(forward: false); break;
             case Command.FrameForward when MediaHost.Path != null: MediaHost.FrameStep(forward: true); break;
             case Command.Fullscreen: ToggleFullscreen(); break;

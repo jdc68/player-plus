@@ -28,8 +28,14 @@
                 <MenuItem x:Name="MenuShowInFolder" Header="Show in folder" InputGestureText="{app:Shortcut ShowInFolder}" />
                 <MenuItem x:Name="MenuDelete" Header="Delete…" InputGestureText="{app:Shortcut Delete}" />
                 <MenuItem x:Name="MenuSaveRotation" Header="Save rotation" InputGestureText="{app:Shortcut SaveRotation}" />
+                <MenuItem x:Name="MenuScreenshot" Header="Save screenshot" InputGestureText="{app:Shortcut Screenshot}" />
+                <MenuItem x:Name="MenuLoop" Header="A-B loop: set start" InputGestureText="{app:Shortcut AbLoop}" />
+                <MenuItem x:Name="MenuAspect" Header="Aspect ratio" />
+                <MenuItem x:Name="MenuRotateVideo" Header="Rotate 90°" InputGestureText="{app:Shortcut RotateVideo}" />
+                <MenuItem x:Name="MenuPip" Header="Picture in picture" InputGestureText="{app:Shortcut PictureInPicture}" />
                 <Separator x:Name="MenuPhotoSeparator" />
                 <MenuItem x:Name="MenuFullscreen" Header="Full screen" InputGestureText="{app:Shortcut Fullscreen}" />
+                <MenuItem x:Name="MenuOnTop" Header="Always on top" IsCheckable="True" InputGestureText="{app:Shortcut AlwaysOnTop}" />
                 <MenuItem x:Name="MenuSlideshow" Header="Slideshow" InputGestureText="{app:Shortcut Slideshow}" />
                 <MenuItem x:Name="MenuInfo" Header="Info" InputGestureText="{app:Shortcut Info}" />
                 <MenuItem x:Name="MenuWallpaper" Header="Set as desktop background" InputGestureText="{app:Shortcut SetWallpaper}" />

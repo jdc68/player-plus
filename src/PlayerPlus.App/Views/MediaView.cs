@@ -71,6 +71,15 @@ public sealed class MediaView : UserControl
 
     public double SubtitleScale { get; private set; } = 1;
 
+    // null is the file's own shape
+    public string? Aspect { get; private set; }
+
+    public int Rotation { get; private set; }
+
+    public double? LoopFrom { get; private set; }
+
+    public double? LoopTo { get; private set; }
+
     // after a file loads: its tracks are known, the caller picks subtitles and audio
     public event Action? TracksLoaded;
 
@@ -90,6 +99,9 @@ public sealed class MediaView : UserControl
         Path = path;
         startAt = start;
         IsAnimation = animation;
+        Aspect = null;
+        Rotation = 0;
+        LoopFrom = LoopTo = null;
         ClearState();
         started = Stopwatch.GetTimestamp();
         restarted = false;
@@ -109,6 +121,10 @@ public sealed class MediaView : UserControl
             mpv.Set("video-zoom", 0.0);
             mpv.Set("video-pan-x", 0.0);
             mpv.Set("video-pan-y", 0.0);
+            mpv.Set("ab-loop-a", "no");
+            mpv.Set("ab-loop-b", "no");
+            mpv.Set("video-aspect-override", "-1");
+            mpv.Set("video-rotate", 0L);
             mpv.Load(path);
         }
         catch (MpvException e)
@@ -189,6 +205,66 @@ public sealed class MediaView : UserControl
     }
 
     // mpv picks the audio by language on its own, from the next file on
+    // mpv steps through start set, end set and off
+    public (double? From, double? To) ToggleLoop()
+    {
+        double? from = null, to = null;
+        Try(p =>
+        {
+            p.Command("ab-loop");
+            from = LoopPoint(p.GetString("ab-loop-a"));
+            to = LoopPoint(p.GetString("ab-loop-b"));
+        });
+        (LoopFrom, LoopTo) = (from, to);
+        return (from, to);
+    }
+
+    private static double? LoopPoint(string? value) =>
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) ? seconds : null;
+
+    public void SetAspect(string? aspect)
+    {
+        Aspect = aspect;
+        Try(p => p.Set("video-aspect-override", aspect ?? "-1"));
+    }
+
+    public void Rotate()
+    {
+        Rotation = VideoShape.NextRotation(Rotation);
+        Try(p => p.Set("video-rotate", (long)Rotation));
+    }
+
+    // the picture as shown, after aspect and rotation
+    public (long Width, long Height)? ShownSize()
+    {
+        long? width = null, height = null;
+        Try(p =>
+        {
+            width = p.GetLong("dwidth");
+            height = p.GetLong("dheight");
+        });
+        if (width is not > 0 || height is not > 0) return null;
+        return Rotation % 180 == 0 ? (width.Value, height.Value) : (height.Value, width.Value);
+    }
+
+    // the frame as on screen, subtitles too; off the UI thread, a 4K PNG takes a while
+    public Task<bool> SaveFrame(string file)
+    {
+        if (player is not { } p || Path == null || IsAnimation) return Task.FromResult(false);
+        return Task.Run(() =>
+        {
+            try
+            {
+                p.Command("screenshot-to-file", file, "subtitles");
+                return System.IO.File.Exists(file);
+            }
+            catch (Exception e) when (e is MpvException or ObjectDisposedException)
+            {
+                return false;
+            }
+        });
+    }
+
     private long subtitleMargin = DefaultSubtitleMargin;
 
     // part of the window height kept free under the subtitles
@@ -326,6 +402,10 @@ public sealed class MediaView : UserControl
                 new("sub-ass-force-margins", "yes"),
                 new("sub-margin-y", subtitleMargin.ToString()),
                 new("alang", audioLanguage ?? ""),
+                new("screenshot-format", "png"),
+                // a light compression keeps a 4K frame well under a second
+                new("screenshot-png-compression", "3"),
+                new("screenshot-high-bit-depth", "no"),
             ], SynchronizationContext.Current);
         }
         catch (MpvException e)

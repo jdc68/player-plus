@@ -118,7 +118,7 @@ public partial class MainWindow : Window
     {
         if (state.Mode == ChromeMode.Video)
         {
-            chrome?.ShowToast("Copying a video frame isn't ready yet");
+            CopyFrame();
             return;
         }
         if (copyingPicture || ShownPhoto is not { } shown) return;
@@ -230,6 +230,8 @@ public partial class MainWindow : Window
     }
 
     private bool pinned;
+
+    internal bool Pinned => pinned;
 
     internal void TogglePin()
     {
@@ -653,7 +655,8 @@ public partial class MainWindow : Window
 
         var panelShown = App.Settings.Current.ShowPanel;
         var photoSidebar = App.Settings.Current.ShowPhotoSidebar;
-        var showDrawer = folder != null && (state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
+        // the small picture-in-picture window is only the video
+        var showDrawer = folder != null && !InPip && (state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
         if (showDrawer) EnsureDrawer();
         if (drawer != null)
         {
