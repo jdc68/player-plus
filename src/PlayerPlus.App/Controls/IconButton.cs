@@ -12,6 +12,9 @@ public class IconButton : Button
     public static readonly DependencyProperty IconSizeProperty =
         DependencyProperty.Register(nameof(IconSize), typeof(double), typeof(IconButton), new PropertyMetadata(18.0));
 
+    public static readonly DependencyProperty IconFillProperty =
+        DependencyProperty.Register(nameof(IconFill), typeof(Brush), typeof(IconButton));
+
     public static readonly DependencyProperty IsActiveProperty =
         DependencyProperty.Register(nameof(IsActive), typeof(bool), typeof(IconButton));
 
@@ -28,6 +31,12 @@ public class IconButton : Button
     {
         get => (Geometry?)GetValue(IconProperty);
         set => SetValue(IconProperty, value);
+    }
+
+    public Brush? IconFill
+    {
+        get => (Brush?)GetValue(IconFillProperty);
+        set => SetValue(IconFillProperty, value);
     }
 
     public double IconSize

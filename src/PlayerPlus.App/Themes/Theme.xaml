@@ -71,7 +71,7 @@
     <Geometry x:Key="Icon.AutoNext">M4,7 H15 M4,12 H11 M4,17 H9 M14,13 V20 L19.5,16.5 Z</Geometry>
     <Geometry x:Key="Icon.Check">M5,12.5 L9.5,17 L19,7.5</Geometry>
     <Geometry x:Key="Icon.Pin">M14.5,4 L20,9.5 M16.2,5.7 L11.8,10.1 L8,10.6 L13.4,16 L13.9,12.2 L18.3,7.8 M10.7,13.3 L5,19</Geometry>
-    <Geometry x:Key="Icon.Pinned">M8,3 L16,3 M9.5,3 L9.5,9 L6.5,13 L17.5,13 L14.5,9 L14.5,3 M12,13 L12,21</Geometry>
+    <Geometry x:Key="Icon.Pinned">M8,3 L16,3 M9.5,3 L14.5,3 L14.5,9 L17.5,13 L6.5,13 L9.5,9 Z M12,13 L12,21</Geometry>
     <Geometry x:Key="Icon.ChevronDown">M5,9 L12,16 L19,9</Geometry>
     <Geometry x:Key="Icon.ChevronUp">M5,15 L12,8 L19,15</Geometry>
 
@@ -107,7 +107,7 @@
                     <Border x:Name="Bg" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
                         <Viewbox Width="{TemplateBinding IconSize}" Height="{TemplateBinding IconSize}">
                             <Canvas Width="24" Height="24">
-                                <Path x:Name="Glyph" Data="{TemplateBinding Icon}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                                <Path x:Name="Glyph" Data="{TemplateBinding Icon}" Fill="{TemplateBinding IconFill}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                             </Canvas>
                         </Viewbox>
