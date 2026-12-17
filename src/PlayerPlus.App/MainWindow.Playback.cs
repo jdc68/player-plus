@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
 using PlayerPlus.Core.Input;
+using PlayerPlus.Core.Playback;
 
 namespace PlayerPlus.App;
 
@@ -43,6 +44,12 @@ public partial class MainWindow
         chrome?.ShowToast($"Seek step {seconds} s");
     }
 
+    internal void SetSpeed(double speed)
+    {
+        MediaHost.SetSpeed(speed);
+        chrome?.ShowToast($"Speed {PlaybackSpeed.Label(speed)}");
+    }
+
     private void GoToTime()
     {
         if (MediaHost.Path == null || MediaHost.Duration <= 0) return;
@@ -62,6 +69,8 @@ public partial class MainWindow
             case Command.VolumeUp: SetVolume(MediaHost.Volume + VolumeStep); break;
             case Command.VolumeDown: SetVolume(MediaHost.Volume - VolumeStep); break;
             case Command.Mute: MediaHost.ToggleMute(); break;
+            case Command.SpeedUp: SetSpeed(PlaybackSpeed.Step(MediaHost.Speed, 1)); break;
+            case Command.SpeedDown: SetSpeed(PlaybackSpeed.Step(MediaHost.Speed, -1)); break;
         }
         // the wheel isn't a key, it shows the controls here
         chrome?.Poke();

@@ -7,6 +7,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
 using PlayerPlus.Core.Input;
+using PlayerPlus.Core.Playback;
 using PlayerPlus.Core.Settings;
 
 namespace PlayerPlus.App;
@@ -24,6 +25,7 @@ public partial class ChromeWindow
     private IReadOnlyList<MediaChapter>? shownChapters;
     private double shownDuration = -1;
     private double shownMarksWidth = -1;
+    private double shownSpeed = 1;
 
     private MediaView Media => main.MediaHost;
 
@@ -32,6 +34,7 @@ public partial class ChromeWindow
         BtnPlay.Click += (_, _) => main.Run(Command.PlayPause);
         BtnBack.Click += (_, _) => main.Run(Command.SeekBack);
         BtnForward.Click += (_, _) => main.Run(Command.SeekForward);
+        BtnSpeed.Click += (_, _) => OpenSpeedMenu();
         BtnBack.ContextMenuOpening += OnSeekMenu;
         BtnForward.ContextMenuOpening += OnSeekMenu;
         UpdateSeekStep();
@@ -154,6 +157,12 @@ public partial class ChromeWindow
 
         if (!ReferenceEquals(media.Chapters, shownChapters) || duration != shownDuration) UpdateChapterMarks();
 
+        if (media.Speed != shownSpeed)
+        {
+            shownSpeed = media.Speed;
+            BtnSpeed.Content = PlaybackSpeed.Label(shownSpeed);
+        }
+
         var volume = media.Volume;
         VolumeBar.Value = volume;
         VolumeText.Text = $"{volume:0}%";
@@ -220,6 +229,19 @@ public partial class ChromeWindow
         {
             var item = new MenuItem { Header = $"{seconds} s", IsCheckable = true, IsChecked = seconds == step };
             item.Click += (_, _) => main.SetSeekStep(seconds);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    private void OpenSpeedMenu()
+    {
+        var menu = new ContextMenu { PlacementTarget = BtnSpeed, Placement = PlacementMode.Top, MinWidth = 150 };
+        menu.Items.Add(new MenuItem { Header = "Speed", Style = (Style)FindResource("MenuCaption") });
+        foreach (var speed in PlaybackSpeed.Choices)
+        {
+            var item = new MenuItem { Header = PlaybackSpeed.Label(speed), IsCheckable = true, IsChecked = Math.Abs(speed - Media.Speed) < 0.001 };
+            item.Click += (_, _) => main.SetSpeed(speed);
             menu.Items.Add(item);
         }
         menu.IsOpen = true;

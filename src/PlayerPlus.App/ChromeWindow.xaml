@@ -150,10 +150,10 @@
                         <c:IconButton x:Name="BtnNext" Icon="{StaticResource Icon.Next}" ToolTip="{app:Shortcut NextFile, Label=Next}" />
                     </StackPanel>
                     <StackPanel x:Name="RightGroup" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Style="{StaticResource TextButton}" Content="1×" ToolTip="Speed" />
-                        <c:IconButton Icon="{StaticResource Icon.Subtitles}" ToolTip="Subtitles" />
-                        <c:IconButton Icon="{StaticResource Icon.AudioTrack}" ToolTip="Audio track" />
-                        <c:IconButton Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.AutoNext}" ToolTip="Play next automatically" />
+                        <Button x:Name="BtnSpeed" Style="{StaticResource TextButton}" Content="1×" ToolTip="Speed ([ ])" />
+                        <c:IconButton x:Name="BtnSubtitles" Icon="{StaticResource Icon.Subtitles}" ToolTip="{app:Shortcut Subtitles, Label=Subtitles}" />
+                        <c:IconButton x:Name="BtnAudioTrack" Icon="{StaticResource Icon.AudioTrack}" ToolTip="{app:Shortcut AudioTrack, Label=Audio track}" />
+                        <c:IconButton x:Name="BtnAutoNext" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.AutoNext}" ToolTip="Play next automatically" />
                         <c:IconButton x:Name="BtnPanelVideo" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />
                         <c:IconButton x:Name="BtnFullscreenVideo" Icon="{StaticResource Icon.Fullscreen}" ToolTip="{app:Shortcut Fullscreen, Label=Full screen}" />
                     </StackPanel>

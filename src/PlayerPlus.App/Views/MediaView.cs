@@ -20,6 +20,7 @@ public sealed class MediaView : UserControl
     private long started;
     private bool restarted;
     private double volume = 100;
+    private double speed = 1;
 
     public MediaView()
     {
@@ -50,6 +51,9 @@ public sealed class MediaView : UserControl
 
     public double Volume => volume;
 
+    // the chosen speed holds for the next files, an animation always plays at 1×
+    public double Speed => speed;
+
     public bool Muted { get; private set; }
 
     public IReadOnlyList<MediaChapter> Chapters { get; private set; } = [];
@@ -73,6 +77,7 @@ public sealed class MediaView : UserControl
             // pause is global in mpv, a new file starts playing
             mpv.Set("pause", false);
             mpv.Set("loop-file", animation ? "inf" : "no");
+            mpv.Set("speed", animation ? 1.0 : speed);
             mpv.Set("video-unscaled", animation ? "downscale-big" : "no");
             mpv.Set("background-color", animation ? PhotoBackground : "#000000");
             mpv.Set("video-zoom", 0.0);
@@ -127,6 +132,13 @@ public sealed class MediaView : UserControl
     }
 
     public void ToggleMute() => Try(p => p.Set("mute", !Muted));
+
+    public void SetSpeed(double value)
+    {
+        speed = value;
+        if (!IsAnimation) Try(p => p.Set("speed", value));
+        Changed?.Invoke();
+    }
 
     // the photo view's zoom and pan, which the hidden first frame keeps, drawn by mpv
     public void ShowView(Viewport view)
@@ -206,6 +218,8 @@ public sealed class MediaView : UserControl
                 new("keep-open", "yes"),
                 new("volume-max", Invariant(MaxVolume)),
                 new("volume", Invariant(volume)),
+                // scaletempo2 keeps the pitch at any speed
+                new("audio-pitch-correction", "yes"),
                 // see-through pixels as in the photo view
                 new("background", "tiles"),
                 new("background-tile-color-0", "#1C1C1C"),

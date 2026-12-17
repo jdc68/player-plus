@@ -78,7 +78,7 @@ public partial class MainWindow
             case Command.RotateRight: RotatePhoto(1); break;
             case Command.SaveRotation: SaveRotation(); break;
             case Command.PlayPause or Command.SeekBack or Command.SeekForward or Command.SeekBackLong or Command.SeekForwardLong
-                or Command.VolumeUp or Command.VolumeDown or Command.Mute when state.Mode == ChromeMode.Video:
+                or Command.VolumeUp or Command.VolumeDown or Command.Mute or Command.SpeedUp or Command.SpeedDown when state.Mode == ChromeMode.Video:
                 RunPlayback(command);
                 break;
             // on an animation Space pauses it, a running slideshow still stops first
