@@ -12,10 +12,13 @@ public sealed class ZoomMap : FrameworkElement
 
     private static readonly Brush Shade = Frozen(new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0)));
     private static readonly Pen Frame = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF))), 1));
+    private static readonly Brush Blank = Frozen(new SolidColorBrush(Color.FromArgb(0x55, 0x80, 0x80, 0x80)));
     private static readonly Pen Seen = Frozen(new Pen(Brushes.White, 1.5));
 
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private PhotoPicture? picture;
+    // a video has no still to draw, only its outline
+    private bool frameOnly;
     private Viewport view;
     private bool shown;
 
@@ -36,8 +39,28 @@ public sealed class ZoomMap : FrameworkElement
             Fade(false);
             return;
         }
+        frameOnly = false;
         var resized = this.picture != picture || view.ImageWidth != this.view.ImageWidth || view.ImageHeight != this.view.ImageHeight;
         this.picture = picture;
+        this.view = view;
+        if (resized) InvalidateMeasure();
+        InvalidateVisual();
+        Fade(true);
+        idle.Stop();
+        idle.Start();
+    }
+
+    public void UpdateFrame(Viewport view, bool show)
+    {
+        if (!show || view.ImageWidth <= 0)
+        {
+            idle.Stop();
+            Fade(false);
+            return;
+        }
+        var resized = !frameOnly || view.ImageWidth != this.view.ImageWidth || view.ImageHeight != this.view.ImageHeight;
+        frameOnly = true;
+        picture = null;
         this.view = view;
         if (resized) InvalidateMeasure();
         InvalidateVisual();
@@ -49,18 +72,25 @@ public sealed class ZoomMap : FrameworkElement
     private double MapScale => view.ImageWidth > 0 ? Math.Min(Box / view.ImageWidth, Box / view.ImageHeight) : 0;
 
     protected override Size MeasureOverride(Size available) =>
-        picture == null ? default : new Size(Math.Round(view.ImageWidth * MapScale), Math.Round(view.ImageHeight * MapScale));
+        picture == null && !frameOnly ? default : new Size(Math.Round(view.ImageWidth * MapScale), Math.Round(view.ImageHeight * MapScale));
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (picture is not { } p || MapScale <= 0) return;
+        if ((picture == null && !frameOnly) || MapScale <= 0) return;
         var s = MapScale;
         var all = new Rect(0, 0, view.ImageWidth * s, view.ImageHeight * s);
-        dc.PushTransform(new ScaleTransform(s, s));
-        dc.PushTransform(ImageView.Orient(p));
-        dc.DrawImage(p.Bitmap, new Rect(0, 0, p.Width, p.Height));
-        dc.Pop();
-        dc.Pop();
+        if (picture is { } p)
+        {
+            dc.PushTransform(new ScaleTransform(s, s));
+            dc.PushTransform(ImageView.Orient(p));
+            dc.DrawImage(p.Bitmap, new Rect(0, 0, p.Width, p.Height));
+            dc.Pop();
+            dc.Pop();
+        }
+        else
+        {
+            dc.DrawRectangle(Blank, null, all);
+        }
 
         var (x, y, w, h) = view.Visible;
         var seen = new Rect(x * s, y * s, w * s, h * s);

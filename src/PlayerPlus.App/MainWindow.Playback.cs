@@ -19,6 +19,7 @@ public partial class MainWindow
         MediaHost.SetVolume(App.Settings.Current.Volume);
         volumeSave.Tick += (_, _) => SaveVolume();
         WireTracks();
+        WireVideoZoom();
         MediaHost.Leaving += (path, position, duration) =>
         {
             App.Positions.Remember(path, position, duration, DateTime.UtcNow);
@@ -59,6 +60,9 @@ public partial class MainWindow
     private void PlayMedia(string path)
     {
         var start = App.Positions.Find(path);
+        StopVideoZoom();
+        videoShown = videoTarget = default;
+        chrome?.UpdateVideoZoom(default, map: false);
         MediaHost.Play(path, start: start);
         if (start is not { } at) return;
         var text = $"Resumed at {ChromeWindow.Clock(at, at)}";

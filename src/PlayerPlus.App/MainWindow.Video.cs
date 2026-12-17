@@ -100,6 +100,7 @@ public partial class MainWindow
     {
         if (!VideoShown) return;
         MediaHost.SetAspect(aspect);
+        ResetVideoZoom();
         chrome?.ShowToast($"Aspect ratio {VideoShape.AspectLabel(aspect)}");
     }
 
@@ -109,6 +110,7 @@ public partial class MainWindow
     {
         if (!VideoShown) return;
         MediaHost.Rotate();
+        ResetVideoZoom();
         chrome?.ShowToast(MediaHost.Rotation == 0 ? "Rotation off" : $"Rotated {MediaHost.Rotation}°");
     }
 

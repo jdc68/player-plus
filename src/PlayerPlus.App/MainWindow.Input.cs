@@ -71,7 +71,7 @@ public partial class MainWindow
         switch (command)
         {
             case Command.ZoomIn or Command.ZoomOut or Command.ZoomFit or Command.Zoom100 or Command.PixelMode
-                or Command.PanLeft or Command.PanRight or Command.PanUp or Command.PanDown:
+                or Command.PanLeft or Command.PanRight or Command.PanUp or Command.PanDown or Command.FitFill:
                 Zoom(command);
                 break;
             case Command.RotateLeft: RotatePhoto(-1); break;

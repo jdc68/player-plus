@@ -9,6 +9,7 @@ using PlayerPlus.App.Views;
 using PlayerPlus.Core.Input;
 using PlayerPlus.Core.Playback;
 using PlayerPlus.Core.Settings;
+using PlayerPlus.Imaging;
 
 namespace PlayerPlus.App;
 
@@ -37,6 +38,7 @@ public partial class ChromeWindow
         BtnSpeed.Click += (_, _) => OpenSpeedMenu();
         BtnSubtitles.Click += (_, _) => OpenSubtitleMenu();
         BtnAudioTrack.Click += (_, _) => OpenAudioMenu();
+        BtnVideoZoom.Click += (_, _) => OpenZoomMenu();
         BtnAutoNext.Click += (_, _) => main.ToggleAutoNext();
         UpdateAutoNext();
         BtnBack.ContextMenuOpening += OnSeekMenu;
@@ -256,6 +258,32 @@ public partial class ChromeWindow
             item.Click += (_, _) => main.SetSpeed(speed);
             menu.Items.Add(item);
         }
+        OpenMenu(menu);
+    }
+
+    internal void UpdateVideoZoom(VideoView view, bool map)
+    {
+        var zoomed = view.IsValid && !view.IsFit;
+        BtnVideoZoom.Visibility = zoomed ? Visibility.Visible : Visibility.Collapsed;
+        if (zoomed) VideoZoomText.Text = view.IsFill ? "Fill" : $"{view.Scale * 100:0}%";
+        ZoomMap.UpdateFrame(new Viewport(view.FrameWidth, view.FrameHeight, view.ViewWidth, view.ViewHeight, 1, view.Scale, view.X, view.Y), map && zoomed);
+    }
+
+    private void OpenZoomMenu()
+    {
+        var menu = new ContextMenu { PlacementTarget = BtnVideoZoom, Placement = PlacementMode.Top, MinWidth = 150 };
+        menu.Items.Add(new MenuItem { Header = "Zoom", Style = (Style)FindResource("MenuCaption") });
+        void Add(string header, string? gesture, Action act)
+        {
+            var item = new MenuItem { Header = header, InputGestureText = gesture ?? "" };
+            item.Click += (_, _) => act();
+            menu.Items.Add(item);
+        }
+        Add("Fit (reset)", ShortcutExtension.Text(Command.ZoomFit), () => main.Run(Command.ZoomFit));
+        Add(App.Settings.Current.VideoFill ? "Fit to window" : "Fill the window", ShortcutExtension.Text(Command.FitFill), () => main.Run(Command.FitFill));
+        Add("100%", ShortcutExtension.Text(Command.Zoom100), () => main.ZoomVideoTo(1));
+        Add("200%", null, () => main.ZoomVideoTo(2));
+        Add("400%", null, () => main.ZoomVideoTo(4));
         OpenMenu(menu);
     }
 

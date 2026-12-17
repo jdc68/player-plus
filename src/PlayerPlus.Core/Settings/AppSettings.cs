@@ -41,6 +41,9 @@ public sealed class AppSettings
     // at the end of a video or song the next one of the panel plays
     public bool AutoNext { get; set; }
 
+    // Z: the video covers the window, no black bars
+    public bool VideoFill { get; set; }
+
     // the language picked last; offered first in the next file
     public string? AudioLanguage { get; set; }
 

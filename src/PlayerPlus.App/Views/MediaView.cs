@@ -83,6 +83,18 @@ public sealed class MediaView : UserControl
     // after a file loads: its tracks are known, the caller picks subtitles and audio
     public event Action? TracksLoaded;
 
+    // the shown size is known or changed: a new file, aspect or filter
+    public event Action? FrameSized;
+
+    public (double Width, double Height) PixelSize
+    {
+        get
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            return (ActualWidth * dpi.DpiScaleX, ActualHeight * dpi.DpiScaleY);
+        }
+    }
+
     public event Action<string, string>? Failed;
     public event Action<string, double, double>? Playing;
     // pause, volume, duration or chapters moved
@@ -198,13 +210,24 @@ public sealed class MediaView : UserControl
         });
     }
 
+    public void ShowVideoView(VideoView view)
+    {
+        if (!view.IsValid) return;
+        var (zoom, panX, panY) = view.ToMpv();
+        Try(p =>
+        {
+            p.Set("video-zoom", zoom);
+            p.Set("video-pan-x", panX);
+            p.Set("video-pan-y", panY);
+        });
+    }
+
     public void SelectTrack(TrackKind kind, long? id)
     {
         var name = kind == TrackKind.Audio ? "aid" : "sid";
         Try(p => p.Set(name, id is { } n ? n.ToString(CultureInfo.InvariantCulture) : "no"));
     }
 
-    // mpv picks the audio by language on its own, from the next file on
     // mpv steps through start set, end set and off
     public (double? From, double? To) ToggleLoop()
     {
@@ -279,6 +302,7 @@ public sealed class MediaView : UserControl
 
     private string? audioLanguage;
 
+    // mpv picks the audio by language on its own, from the next file on
     public void PreferAudio(string? language)
     {
         audioLanguage = language;
@@ -435,6 +459,8 @@ public sealed class MediaView : UserControl
             player.Observe("track-list/count", MpvFormat.Int64);
             player.Observe("sub-delay", MpvFormat.Double);
             player.Observe("sub-scale", MpvFormat.Double);
+            player.Observe("dwidth", MpvFormat.Int64);
+            player.Observe("dheight", MpvFormat.Int64);
         }
         catch (MpvException)
         {
@@ -458,6 +484,7 @@ public sealed class MediaView : UserControl
             case "aid" or "sid" or "track-list/count": ReadTracks(); break;
             case "sub-delay": SubtitleDelay = value as double? ?? 0; break;
             case "sub-scale": SubtitleScale = value as double? ?? 1; break;
+            case "dwidth" or "dheight": FrameSized?.Invoke(); break;
             default: return;
         }
         Changed?.Invoke();
@@ -533,6 +560,8 @@ public sealed class MediaView : UserControl
     {
         if (restarted || Path == null) return;
         restarted = true;
+        // a next file of the same size changes no size property
+        FrameSized?.Invoke();
         Playing?.Invoke(Path, Stopwatch.GetElapsedTime(started).TotalMilliseconds, player?.GetDouble("duration") ?? 0);
     }
 }

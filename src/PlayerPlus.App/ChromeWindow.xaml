@@ -147,6 +147,14 @@
                             <Slider x:Name="VolumeBar" Margin="4,0" Minimum="0" Maximum="200" Value="100" IsHitTestVisible="False" />
                         </Grid>
                         <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Time}" Width="40" VerticalAlignment="Center" Text="100%" />
+                        <!-- only while the video is zoomed or filled -->
+                        <Button x:Name="BtnVideoZoom" Style="{StaticResource TextButton}" Visibility="Collapsed" ToolTip="Zoom (Ctrl+wheel, 0 to fit)">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource Icon.Zoom}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" />
+                                <TextBlock x:Name="VideoZoomText" Text="100%" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                     <StackPanel x:Name="TransportGroup" Grid.Column="1" Orientation="Horizontal" Background="Transparent">
                         <c:IconButton x:Name="BtnPrev" Icon="{StaticResource Icon.Prev}" ToolTip="{app:Shortcut PreviousFile, Label=Previous}" />

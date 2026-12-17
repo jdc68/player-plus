@@ -40,9 +40,13 @@ public partial class MainWindow
         };
     }
 
-    internal bool CanPan => state.Mode == ChromeMode.Photo && ImageHost.IsZoomed;
+    internal bool CanPan => (state.Mode == ChromeMode.Photo && ImageHost.IsZoomed) || (VideoShown && VideoZoomed);
 
-    internal void PanBy(Vector by) => ImageHost.PanBy(by.X, by.Y);
+    internal void PanBy(Vector by)
+    {
+        if (VideoShown) PanVideo(by);
+        else ImageHost.PanBy(by.X, by.Y);
+    }
 
     // a wheel notch is one step; touchpad pinches come as Ctrl+wheel in small parts
     internal bool HandleWheel(int delta, Point screen)
@@ -56,6 +60,10 @@ public partial class MainWindow
             ImageHost.ZoomBy(Math.Pow(ZoomStep, delta / 120.0), at);
             ShowZoom();
         }
+        else if (command is Command.ZoomIn or Command.ZoomOut && VideoShown)
+        {
+            ZoomVideo(command, VideoPoint(screen), Math.Pow(ZoomStep, Math.Abs(delta) / 120.0));
+        }
         else
         {
             Run(command);
@@ -63,9 +71,13 @@ public partial class MainWindow
         return true;
     }
 
-    // video zoom comes with the video controls
     private void Zoom(Command command)
     {
+        if (VideoShown)
+        {
+            ZoomVideo(command);
+            return;
+        }
         if (state.Mode != ChromeMode.Photo) return;
         var view = ImageHost.View;
         double dx = view.ViewWidth * PanStep, dy = view.ViewHeight * PanStep;
