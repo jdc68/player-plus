@@ -12,9 +12,10 @@ public partial class MainWindow
 
     internal bool IsFullscreen => windowed != null;
 
+    // in full screen the restore button goes back to the small window, whatever was before
     internal void ToggleMaximize()
     {
-        if (IsFullscreen) LeaveFullscreen();
+        if (IsFullscreen) LeaveFullscreen(toNormal: true);
         else WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
@@ -41,13 +42,15 @@ public partial class MainWindow
         });
         ShellDesktop.MarkFullscreen(Hwnd, true);
         chrome?.SetFullscreen(true);
+        drawer?.UpdateMaxButton();
         PerfLog.Fullscreen(started, entered: true);
     }
 
-    private void LeaveFullscreen()
+    private void LeaveFullscreen(bool toNormal = false)
     {
         if (windowed is not { } placement) return;
         var started = Stopwatch.GetTimestamp();
+        if (toNormal) placement.ShowCmd = User32.SW_SHOWNORMAL;
         EndFullscreen();
         Quietly(() => User32.SetWindowPlacement(Hwnd, placement));
         PerfLog.Fullscreen(started, entered: false);
@@ -59,6 +62,7 @@ public partial class MainWindow
         ShellDesktop.MarkFullscreen(Hwnd, false);
         Dwmapi.RoundCorners(Hwnd);
         chrome?.SetFullscreen(false);
+        drawer?.UpdateMaxButton();
     }
 
     private void Quietly(Action change)

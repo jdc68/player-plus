@@ -135,12 +135,16 @@ public partial class FolderDrawer : UserControl
             window.DragMove();
     }
 
-    private void ToggleMaximize() =>
-        window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
-    private void UpdateMaxButton()
+    // the player's own toggle knows about full screen
+    private void ToggleMaximize()
     {
-        var maximized = window.WindowState == WindowState.Maximized;
+        if (window is MainWindow main) main.ToggleMaximize();
+        else window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    internal void UpdateMaxButton()
+    {
+        var maximized = window.WindowState == WindowState.Maximized || window is MainWindow { IsFullscreen: true };
         BtnMax.Icon = (Geometry)FindResource(maximized ? "Icon.Restore" : "Icon.Maximize");
         BtnMax.ToolTip = maximized ? "Restore" : "Maximize";
     }

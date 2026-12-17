@@ -69,8 +69,6 @@ public partial class ChromeWindow : Window
         Root.PreviewMouseLeftButtonDown += OnPreviewMouseDown;
         Root.MouseLeftButtonDown += OnMouseDown;
         Root.PreviewMouseDown += (_, _) => { if (!main.IsActive) main.Activate(); };
-        // a click can't activate the overlay, an accessibility tool can; keys belong to the main window
-        Activated += (_, _) => main.Activate();
         Root.SizeChanged += (_, _) => UpdateClip();
         BtnPin.Click += (_, _) => main.TogglePin();
         BtnMin.Click += (_, _) => main.WindowState = WindowState.Minimized;
@@ -278,7 +276,7 @@ public partial class ChromeWindow : Window
         var tip = ShortcutExtension.Text(on ? Command.ExitFullscreen : Command.Fullscreen, on ? "Exit full screen" : "Full screen");
         BtnFullscreenPhoto.Icon = BtnFullscreenVideo.Icon = icon;
         BtnFullscreenPhoto.ToolTip = BtnFullscreenVideo.ToolTip = tip;
-        UpdateClip();
+        OnMainStateChanged();
     }
 
     // null title hides the panel
@@ -388,9 +386,10 @@ public partial class ChromeWindow : Window
 
     private void ToggleMaximize() => main.ToggleMaximize();
 
+    // full screen counts as maximized: the button brings the small window back
     private void OnMainStateChanged()
     {
-        var maximized = main.WindowState == WindowState.Maximized;
+        var maximized = main.WindowState == WindowState.Maximized || main.IsFullscreen;
         BtnMax.Icon = (Geometry)FindResource(maximized ? "Icon.Restore" : "Icon.Maximize");
         BtnMax.ToolTip = maximized ? "Restore" : "Maximize";
         UpdateClip();
