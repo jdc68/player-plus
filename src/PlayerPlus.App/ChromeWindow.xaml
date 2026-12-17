@@ -61,16 +61,21 @@
             <Button x:Name="BtnCameraPreview" Style="{StaticResource TextButton}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,38,0,0"
                     Focusable="False" Visibility="Collapsed" />
 
-            <ListBox x:Name="Film" Style="{StaticResource PanelList}" ItemContainerStyle="{StaticResource FilmItem}"
-                     VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,54" MaxWidth="660"
-                     ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                     Visibility="Collapsed">
-                <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <VirtualizingStackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-            </ListBox>
+            <!-- the arrow stays over the bar when the thumbnails fold away -->
+            <StackPanel x:Name="FilmPanel" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,54" Visibility="Collapsed">
+                <c:IconButton x:Name="BtnFilm" Width="44" Height="22" IconSize="18" HorizontalAlignment="Center"
+                              Icon="{StaticResource Icon.ChevronDown}" />
+                <ListBox x:Name="Film" Style="{StaticResource PanelList}" ItemContainerStyle="{StaticResource FilmItem}"
+                         HorizontalAlignment="Center" MaxWidth="660"
+                         ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         Visibility="Collapsed">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+            </StackPanel>
 
             <Grid x:Name="PhotoBar" VerticalAlignment="Bottom" Margin="12,0,12,12" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
@@ -93,7 +98,6 @@
                     <Button x:Name="BtnFit" Style="{StaticResource TextButton}" Content="Fit" ToolTip="{app:Shortcut ZoomFit, Label=Fit to window}" Focusable="False" />
                     <c:IconButton x:Name="BtnZoomIn" Icon="{StaticResource Icon.ZoomIn}" ToolTip="{app:Shortcut ZoomIn, Label=Zoom in}" />
                     <Border Style="{StaticResource BarSeparator}" />
-                    <c:IconButton x:Name="BtnPanelPhoto" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />
                     <c:IconButton x:Name="BtnFullscreenPhoto" Icon="{StaticResource Icon.Fullscreen}" ToolTip="{app:Shortcut Fullscreen, Label=Full screen}" />
                 </StackPanel>
             </Grid>

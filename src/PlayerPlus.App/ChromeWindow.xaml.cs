@@ -71,7 +71,7 @@ public partial class ChromeWindow : Window
         BtnMax.Click += (_, _) => ToggleMaximize();
         BtnClose.Click += (_, _) => main.Close();
         main.StateChanged += (_, _) => OnMainStateChanged();
-        BtnPanelPhoto.Click += (_, _) => main.TogglePanel();
+        BtnFilm.Click += (_, _) => main.TogglePanel();
         BtnPanelVideo.Click += (_, _) => main.TogglePanel();
         BtnCopy.Click += (_, _) => main.CopyFiles();
         BtnShowInFolder.Click += (_, _) => main.ShowInFolder();
@@ -283,12 +283,15 @@ public partial class ChromeWindow : Window
     internal void Poke() => ShowChrome();
 
     // the drawer lives in the main window, the overlay then covers only the content beside it
-    internal void SetPanel(bool film, bool drawer, bool active)
+    // filmFolds: a photo folder, where the arrow folds the thumbnails away and back
+    internal void SetPanel(bool film, bool filmFolds, bool drawer, bool active)
     {
         Film.Visibility = film ? Visibility.Visible : Visibility.Collapsed;
+        FilmPanel.Visibility = filmFolds ? Visibility.Visible : Visibility.Collapsed;
+        BtnFilm.Icon = (Geometry)FindResource(film ? "Icon.ChevronDown" : "Icon.ChevronUp");
+        BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
         drawerShown = drawer;
         WindowButtons.Visibility = drawer ? Visibility.Collapsed : Visibility.Visible;
-        BtnPanelPhoto.IsActive = active;
         BtnPanelVideo.IsActive = active;
         Sync();
     }
@@ -358,7 +361,7 @@ public partial class ChromeWindow : Window
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }
 
-    private bool IsOverControls() => TopBar.IsMouseOver || BtnInfo.IsMouseOver || BtnCameraPreview.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
+    private bool IsOverControls() => TopBar.IsMouseOver || BtnInfo.IsMouseOver || BtnCameraPreview.IsMouseOver || PhotoBar.IsMouseOver || BtnFilm.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
 
     private void ToggleMaximize() => main.ToggleMaximize();
 

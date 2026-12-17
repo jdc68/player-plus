@@ -569,8 +569,9 @@ public partial class MainWindow : Window
         }
 
         if (chrome == null) return;
-        var showFilm = panelShown && folder != null && state.Mode == ChromeMode.Photo;
-        chrome.SetPanel(showFilm, showDrawer, panelShown);
+        var photoFolder = folder != null && state.Mode == ChromeMode.Photo;
+        var showFilm = panelShown && photoFolder;
+        chrome.SetPanel(showFilm, photoFolder, showDrawer, panelShown);
         if (showFilm)
         {
             chrome.FilmBinder.SetItems(folder!.Items);
@@ -615,7 +616,7 @@ public partial class MainWindow : Window
         EnsureDrawer().Visibility = Visibility.Visible;
         drawer!.Binder.SetItems(PrewarmEntries);
         if (chrome == null) return;
-        chrome.SetPanel(film: true, drawer: true, active: true);
+        chrome.SetPanel(film: true, filmFolds: true, drawer: true, active: true);
         chrome.FilmBinder.SetItems(PrewarmEntries);
     }
 
