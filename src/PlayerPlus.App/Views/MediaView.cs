@@ -24,6 +24,10 @@ public sealed class MediaView : UserControl
     private double volume = 100;
     private double speed = 1;
     private double? startAt;
+    private bool audioOnly;
+    private bool loopFile;
+    private string? queued;
+    private string? defaultAudioDisplay;
 
     public MediaView()
     {
@@ -32,7 +36,7 @@ public sealed class MediaView : UserControl
         // on a cold start the file comes before the window is on screen
         Surface.Built += () => Dispatcher.BeginInvoke(() =>
         {
-            if (Path != null && player == null) Play(Path, IsAnimation, startAt);
+            if (Path != null && player == null) Play(Path, IsAnimation, startAt, audioOnly, loopFile);
         });
     }
 
@@ -83,6 +87,14 @@ public sealed class MediaView : UserControl
     // after a file loads: its tracks are known, the caller picks subtitles and audio
     public event Action? TracksLoaded;
 
+    // a song's tags and format, once it plays
+    public AudioTags? Tags { get; private set; }
+
+    public event Action? TagsRead;
+
+    // the queued next song took over without a gap
+    public event Action<string>? Advanced;
+
     // the shown size is known or changed: a new file, aspect or filter
     public event Action? FrameSized;
 
@@ -104,13 +116,21 @@ public sealed class MediaView : UserControl
     // a video or song played to its end, not an animation
     public event Action? Ended;
 
+    // left its end again: played from the start or seeked back
+    public event Action? Resumed;
+
     // an animated photo loops, is never stretched above 100% and sits on the photo background
-    public void Play(string path, bool animation = false, double? start = null)
+    // a song shows no picture, mpv doesn't decode its cover
+    public void Play(string path, bool animation = false, double? start = null, bool audio = false, bool loop = false)
     {
         Leave();
         Path = path;
         startAt = start;
         IsAnimation = animation;
+        audioOnly = audio;
+        loopFile = loop;
+        queued = null;
+        Tags = null;
         Aspect = null;
         Rotation = 0;
         LoopFrom = LoopTo = null;
@@ -122,7 +142,9 @@ public sealed class MediaView : UserControl
         {
             // pause is global in mpv, a new file starts playing
             mpv.Set("pause", false);
-            mpv.Set("loop-file", animation ? "inf" : "no");
+            mpv.Set("loop-file", animation || loop ? "inf" : "no");
+            defaultAudioDisplay ??= mpv.GetString("audio-display") ?? "embedded-first";
+            mpv.Set("audio-display", audio ? "no" : defaultAudioDisplay);
             mpv.Set("speed", animation ? 1.0 : speed);
             mpv.Set("start", start is { } at ? Invariant(at) : "none");
             // subtitles start off for every file, the app turns them on after the load
@@ -146,6 +168,25 @@ public sealed class MediaView : UserControl
     }
 
     public void Stop() => Stop(wait: false);
+
+    // repeat one: the song plays again at its end
+    public void SetLoop(bool loop)
+    {
+        loopFile = loop;
+        if (!IsAnimation) Try(p => p.Set("loop-file", loop ? "inf" : "no"));
+    }
+
+    // the next song waits in mpv's playlist, so the sound runs on without a gap
+    public void Queue(string? next)
+    {
+        if (Path == null || IsAnimation || string.Equals(next, queued, StringComparison.OrdinalIgnoreCase)) return;
+        queued = next;
+        Try(p =>
+        {
+            p.Command("playlist-clear");
+            if (next != null) p.Command("loadfile", next, "append");
+        });
+    }
 
     // the file is free for delete or rename once this returns
     public void Release() => Stop(wait: true);
@@ -383,6 +424,8 @@ public sealed class MediaView : UserControl
         Leave();
         Path = null;
         IsAnimation = false;
+        queued = null;
+        Tags = null;
         ClearState();
         Try(p =>
         {
@@ -425,6 +468,9 @@ public sealed class MediaView : UserControl
                 new("volume", Invariant(volume)),
                 // scaletempo2 keeps the pitch at any speed
                 new("audio-pitch-correction", "yes"),
+                new("replaygain", "track"),
+                new("gapless-audio", "weak"),
+                new("prefetch-playlist", "yes"),
                 // see-through pixels as in the photo view
                 new("background", "tiles"),
                 new("background-tile-color-0", "#1C1C1C"),
@@ -459,6 +505,7 @@ public sealed class MediaView : UserControl
         PerfLog.MediaEngine(Stopwatch.GetElapsedTime(clock).TotalMilliseconds, warm);
         player.FileEnded += OnEnded;
         player.PlaybackRestarted += OnRestarted;
+        player.FileLoaded += OnLoaded;
         player.FileLoaded += ReadChapters;
         player.FileLoaded += () =>
         {
@@ -495,8 +542,10 @@ public sealed class MediaView : UserControl
             case "pause": Paused = value is true; break;
             case "eof-reached":
                 var ended = value is true && !AtEnd;
+                var resumed = value is not true && AtEnd;
                 AtEnd = value is true;
-                if (ended && !IsAnimation && Path != null) Dispatcher.BeginInvoke(() => Ended?.Invoke());
+                if (resumed && Path != null) Dispatcher.BeginInvoke(() => Resumed?.Invoke());
+                if (ended && !IsAnimation && Path != null && queued == null) Dispatcher.BeginInvoke(() => Ended?.Invoke());
                 break;
             case "volume" when value is double v: volume = Math.Round(v); break;
             case "mute": Muted = value is true; break;
@@ -575,10 +624,58 @@ public sealed class MediaView : UserControl
         Failed?.Invoke(Path, end.ErrorText ?? "playback failed");
     }
 
+    private void OnLoaded()
+    {
+        if (player is not { } p) return;
+        try
+        {
+            // a resume point is for this file only, not the queued one
+            if (startAt != null) p.Set("start", "none");
+            if (queued == null || !string.Equals(p.GetString("path"), queued, StringComparison.OrdinalIgnoreCase)) return;
+            Path = queued;
+            queued = null;
+            startAt = null;
+            Tags = null;
+            started = Stopwatch.GetTimestamp();
+            restarted = false;
+            AtEnd = false;
+            // the finished song leaves the list, the playing one is first again
+            p.Command("playlist-clear");
+        }
+        catch (MpvException)
+        {
+            return;
+        }
+        var path = Path;
+        Dispatcher.BeginInvoke(() => Advanced?.Invoke(path));
+    }
+
+    private void ReadTags()
+    {
+        if (player is not { } p || Path is not { } path || IsAnimation) return;
+        try
+        {
+            string? Tag(string key) => p.GetString($"metadata/by-key/{key}") is { Length: > 0 } value ? value.Trim() : null;
+            var title = Tag("title") ?? System.IO.Path.GetFileNameWithoutExtension(path);
+            var artist = Tag("artist") ?? Tag("album_artist");
+            var year = AudioTags.YearOf(Tag("date") ?? Tag("year") ?? Tag("originaldate"));
+            var format = AudioTags.FormatLabel(p.GetString("current-tracks/audio/codec"), p.GetString("audio-params/format"),
+                p.GetLong("current-tracks/audio/demux-samplerate") ?? p.GetLong("audio-params/samplerate"),
+                p.GetLong("current-tracks/audio/demux-bitrate") ?? (long?)p.GetDouble("audio-bitrate"));
+            Tags = new AudioTags(title, artist, Tag("album"), year, format);
+        }
+        catch (MpvException)
+        {
+            return;
+        }
+        TagsRead?.Invoke();
+    }
+
     private void OnRestarted()
     {
         if (restarted || Path == null) return;
         restarted = true;
+        if (audioOnly) ReadTags();
         // a next file of the same size changes no size property
         FrameSized?.Invoke();
         Playing?.Invoke(Path, Stopwatch.GetElapsedTime(started).TotalMilliseconds, player?.GetDouble("duration") ?? 0);

@@ -21,6 +21,8 @@ public partial class ChromeWindow
     // the time runs only while the controls are on screen
     private readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private bool scrubbing;
+    private bool scrubMoved;
+    private double scrubFrom;
     private double scrubTime;
     private bool? shownPaused;
     private IReadOnlyList<MediaChapter>? shownChapters;
@@ -61,18 +63,25 @@ public partial class ChromeWindow
             e.Handled = true;
             if (Media.Duration <= 0) return;
             scrubbing = SeekArea.CaptureMouse();
-            Scrub(e.GetPosition(SeekArea).X, exact: false);
+            scrubMoved = false;
+            scrubFrom = e.GetPosition(SeekArea).X;
+            // a click seeks once and exactly: a second seek near the end could land in the next queued song
+            Scrub(scrubFrom, exact: true);
         };
         SeekArea.MouseMove += (_, e) =>
         {
             var x = e.GetPosition(SeekArea).X;
-            if (scrubbing) Scrub(x, exact: false);
+            if (scrubbing && (scrubMoved || Math.Abs(x - scrubFrom) >= 1))
+            {
+                scrubMoved = true;
+                Scrub(x, exact: false);
+            }
             ShowSeekTip(x);
         };
         SeekArea.MouseLeftButtonUp += (_, e) =>
         {
             if (!scrubbing) return;
-            Scrub(e.GetPosition(SeekArea).X, exact: true);
+            if (scrubMoved) Scrub(e.GetPosition(SeekArea).X, exact: true);
             SeekArea.ReleaseMouseCapture();
         };
         SeekArea.LostMouseCapture += (_, _) =>

@@ -11,7 +11,8 @@ public static partial class ShellThumbnails
     private const int DIB_RGB_COLORS = 0;
 
     // call from an STA thread
-    public static ThumbnailPixels? Get(string path, int size)
+    // thumbnailOnly: no file type icon in place of a missing picture
+    public static ThumbnailPixels? Get(string path, int size, bool thumbnailOnly = false)
     {
         var iid = typeof(IShellItemImageFactory).GUID;
         if (SHCreateItemFromParsingName(path, 0, ref iid, out var factory) != 0 || factory == null) return null;
@@ -20,6 +21,7 @@ public static partial class ShellThumbnails
             // without THUMBNAILONLY the shell may hand back the file type icon, e.g. for RAW not yet in its cache
             if (factory.GetImage(new SIZE(size, size), SIIGBF_BIGGERSIZEOK | SIIGBF_THUMBNAILONLY, out var hbitmap) != 0 || hbitmap == 0)
             {
+                if (thumbnailOnly) return null;
                 if (factory.GetImage(new SIZE(size, size), SIIGBF_BIGGERSIZEOK, out hbitmap) != 0 || hbitmap == 0) return null;
             }
             try

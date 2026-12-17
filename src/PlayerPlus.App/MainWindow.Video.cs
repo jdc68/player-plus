@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
+using PlayerPlus.Core.Formats;
 using PlayerPlus.Core.Playback;
 using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
@@ -12,7 +13,7 @@ public partial class MainWindow
 {
     private bool savingFrame;
 
-    internal bool VideoShown => state.Mode == ChromeMode.Video && MediaHost.Path != null && !MediaHost.IsAnimation;
+    internal bool VideoShown => state.Mode == ChromeMode.Video && MediaHost.Path != null && !MediaHost.IsAnimation && CurrentKind != MediaKind.Audio;
 
     internal async void SaveScreenshot()
     {

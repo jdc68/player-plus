@@ -196,6 +196,8 @@ public static partial class User32
     }
 
     public const int SW_RESTORE = 9;
+    public const int SW_HIDE = 0;
+    public const int SW_SHOWMAXIMIZED = 3;
 
     public static WINDOWPLACEMENT Placement(nint hwnd)
     {

@@ -45,8 +45,34 @@
             </ContextMenu>
         </Grid.ContextMenu>
 
+        <!-- a song: its cover and tags; the bar below and the track list are the video's, laid out for it -->
+        <Grid x:Name="AudioCard" Background="{StaticResource Brush.AudioWindow}" Visibility="Collapsed">
+            <Grid x:Name="AudioColumn" HorizontalAlignment="Center" VerticalAlignment="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid x:Name="CoverBox" ClipToBounds="True" Background="#1C1C1C">
+                    <Path x:Name="CoverNote" Data="{StaticResource Icon.Note}" Width="64" Height="64" Stretch="Uniform"
+                          Stroke="#3D3D3D" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Image x:Name="CoverImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Grid>
+                <StackPanel x:Name="SongText" Grid.Row="1" Grid.ColumnSpan="2" Margin="22,18,22,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="SongTitle" FontSize="20" FontWeight="Medium" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               LineHeight="26" LineStackingStrategy="BlockLineHeight" MaxHeight="52" />
+                    <TextBlock x:Name="SongArtist" FontSize="14" Margin="0,2,0,0" Foreground="{StaticResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SongDetails" FontSize="12" Margin="0,3,0,0" Foreground="{StaticResource Brush.TextFaint}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+
         <Grid x:Name="Chrome">
-            <Border Height="140" VerticalAlignment="Top" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimTop}" />
+            <Border x:Name="TopScrim" Height="140" VerticalAlignment="Top" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimTop}" />
             <Border x:Name="BottomScrim" Height="190" VerticalAlignment="Bottom" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimBottom}" />
 
             <!-- fixed height: the title must not jump when the window buttons move to the drawer -->
@@ -161,11 +187,13 @@
                         </Button>
                     </StackPanel>
                     <StackPanel x:Name="TransportGroup" Grid.Column="1" Orientation="Horizontal" Background="Transparent">
+                        <c:IconButton x:Name="BtnShuffle" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Shuffle}" Visibility="Collapsed" />
                         <c:IconButton x:Name="BtnPrev" Icon="{StaticResource Icon.Prev}" ToolTip="{app:Shortcut PreviousFile, Label=Previous}" />
                         <c:IconButton x:Name="BtnBack" Style="{StaticResource IconButton.Seek}" Padding="1,1,0,0" Icon="{StaticResource Icon.Back}" ToolTip="{app:Shortcut SeekBack, Label=Back 5 s}" />
                         <c:IconButton x:Name="BtnPlay" Style="{StaticResource IconButton.Play}" Icon="{StaticResource Icon.Pause}" ToolTip="{app:Shortcut PlayPause, Label=Pause}" />
                         <c:IconButton x:Name="BtnForward" Style="{StaticResource IconButton.Seek}" Padding="0,1,1,0" Icon="{StaticResource Icon.Forward}" ToolTip="{app:Shortcut SeekForward, Label=Forward 5 s}" />
                         <c:IconButton x:Name="BtnNext" Icon="{StaticResource Icon.Next}" ToolTip="{app:Shortcut NextFile, Label=Next}" />
+                        <c:IconButton x:Name="BtnRepeat" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Repeat}" Visibility="Collapsed" />
                     </StackPanel>
                     <StackPanel x:Name="RightGroup" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="BtnSpeed" Style="{StaticResource TextButton}" Content="1×" ToolTip="Speed ([ ])" />

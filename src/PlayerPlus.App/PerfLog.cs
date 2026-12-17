@@ -56,6 +56,13 @@ internal static class PerfLog
         Write($"media_engine\tcreate_ms={ms:F1}\tlibrary_was_loaded={libraryLoaded}");
     }
 
+    // the queued song took over inside mpv, no new load
+    public static void SongAdvanced(string file)
+    {
+        if (Path == null) return;
+        Write($"song_advanced\tfile={System.IO.Path.GetFileName(file)}");
+    }
+
     // from loadfile to the first played frame, and from the client when the file came with the request
     public static void MediaPlaying(string file, double ms, double duration, long clientStartedAt)
     {

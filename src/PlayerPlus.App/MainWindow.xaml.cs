@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         MediaHost.Failed += OnMediaFailed;
         MediaHost.Playing += OnMediaPlaying;
         WirePlayback();
+        WireAudio();
         Activated += (_, _) => RetryMissingCodec();
         WireZoom();
         IsVisibleChanged += (_, _) =>
@@ -187,6 +188,12 @@ public partial class MainWindow : Window
 
     internal void TogglePanel()
     {
+        if (SongShown)
+        {
+            App.Settings.Current.ShowTrackList = !App.Settings.Current.ShowTrackList;
+            ApplySettings();
+            return;
+        }
         App.Settings.Current.ShowPanel = !App.Settings.Current.ShowPanel;
         settingsWindow?.Refresh();
         ApplySettings();
@@ -280,6 +287,7 @@ public partial class MainWindow : Window
 
     internal void Exit()
     {
+        RememberAudioPlace();
         SaveRecent();
         SaveVolume();
         exiting = true;
@@ -302,6 +310,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        RememberAudioPlace();
         SaveRecent();
         if (!exiting && App.Settings.Current.KeepRunning)
         {
@@ -349,6 +358,12 @@ public partial class MainWindow : Window
     {
         chrome = new ChromeWindow(this) { Owner = this };
         if (drawer != null) chrome.HostDrawer(drawer);
+        if (InAudio)
+        {
+            chrome.SetAudio(true);
+            if (songTags != null) chrome.ShowSong(songTags);
+            chrome.ShowCover(songCover);
+        }
         chrome.FilmBinder.Activated += e => ShowFile(e.Path, fromPanel: true);
         if (pendingToast != null) chrome.ShowToast(pendingToast);
         pendingToast = null;
@@ -384,7 +399,11 @@ public partial class MainWindow : Window
     {
         Title = $"{Path.GetFileName(path)} — Player+";
         // anything that isn't a photo is left to mpv
-        var mode = MediaFormats.KindOf(path) == MediaKind.Photo ? ChromeMode.Photo : ChromeMode.Video;
+        var kind = MediaFormats.KindOf(path);
+        var mode = kind == MediaKind.Photo ? ChromeMode.Photo : ChromeMode.Video;
+        var song = kind == MediaKind.Audio;
+        if (song) EnterAudio();
+        else LeaveAudio();
         EmptyHint.Visibility = Visibility.Collapsed;
         PhotoPicture? cached = null;
         if (mode == ChromeMode.Photo)
@@ -418,8 +437,10 @@ public partial class MainWindow : Window
             StopSlideshow();
         }
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
-        MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
+        // a song draws nothing, the overlay shows its card; hidden, not collapsed, mpv still needs the window
+        MediaHost.Visibility = mode != ChromeMode.Video ? Visibility.Collapsed : song ? Visibility.Hidden : Visibility.Visible;
         if (mode == ChromeMode.Video) PlayMedia(path);
+        if (song) ShowSongFile(path);
         if (cached != null) PlayAnimation(cached);
 
         if (chrome != null && state.Mode != ChromeMode.Empty && state.Mode != mode)
@@ -489,6 +510,7 @@ public partial class MainWindow : Window
             MediaHost.Visibility = Visibility.Visible;
             UpdateZoomMap();
         }
+        QueueNext();
         PerfLog.MediaPlaying(path, ms, duration, photoClock);
         photoClock = 0;
     }
@@ -643,6 +665,8 @@ public partial class MainWindow : Window
             var (position, count) = Place(f, currentPath);
             state = state with { Position = position, Count = count };
         }
+        // the folder came in or changed: the song to come may be another
+        QueueNext();
         // the neighbours are known once the folder is read
         if (state.Mode == ChromeMode.Photo && currentPath != null && IsVisible) photos.Prefetch(currentPath, PhotoNeighbors());
         chrome?.Apply(state);
@@ -653,7 +677,9 @@ public partial class MainWindow : Window
         var panelShown = App.Settings.Current.ShowPanel;
         var photoSidebar = App.Settings.Current.ShowPhotoSidebar;
         // the small picture-in-picture window is only the video
-        var showDrawer = folder != null && !InPip && (state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
+        var trackList = App.Settings.Current.ShowTrackList;
+        var showDrawer = folder != null && !InPip
+            && (SongShown ? trackList : state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
         if (showDrawer) EnsureDrawer();
         ZoomMap.Margin = new Thickness(0, 80, 16 + (showDrawer ? FolderDrawer.DrawerWidth : 0), 0);
         if (drawer != null)
@@ -670,7 +696,7 @@ public partial class MainWindow : Window
         if (chrome == null) return;
         var photoFolder = folder != null && state.Mode == ChromeMode.Photo;
         var showFilm = panelShown && photoFolder;
-        chrome.SetPanel(showFilm, photoFolder, showDrawer, state.Mode == ChromeMode.Photo ? photoSidebar : panelShown);
+        chrome.SetPanel(showFilm, photoFolder, showDrawer, state.Mode == ChromeMode.Photo ? photoSidebar : SongShown ? trackList : panelShown);
         if (showFilm)
         {
             chrome.FilmBinder.SetItems(folder!.Items);
@@ -770,6 +796,7 @@ public partial class MainWindow : Window
 
     private void ShowNoMedia()
     {
+        LeaveAudio();
         EmptyHint.Text = "No photos, videos or music in this folder";
         EmptyHint.Visibility = Visibility.Visible;
     }
@@ -781,6 +808,11 @@ public partial class MainWindow : Window
     private void Step(int step)
     {
         if (folder == null || currentPath == null || CurrentKind is not { } kind) return;
+        if (SongShown)
+        {
+            StepSong(step);
+            return;
+        }
         var items = folder.IndexOf(currentPath) >= 0 ? folder.Items : folder.AllItems;
         var next = FolderKinds.Step(items, IndexIn(items, currentPath), step, kind);
         if (next >= 0) ShowFile(items[next].Path, fromPanel: true);

@@ -103,6 +103,7 @@ public partial class ChromeWindow : Window
         BtnFullscreenPhoto.Click += (_, _) => main.ToggleFullscreen();
         BtnFullscreenVideo.Click += (_, _) => main.ToggleFullscreen();
         WirePlayback();
+        WireAudio();
         BtnRotateLeft.Click += (_, _) => main.RotatePhoto(-1);
         BtnPhotoPrev.Click += (_, _) => main.Run(Command.PreviousFile);
         BtnPhotoNext.Click += (_, _) => main.Run(Command.NextFile);
@@ -143,15 +144,17 @@ public partial class ChromeWindow : Window
         VideoBar.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Hidden;
         BtnInfo.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         if (mode == ChromeMode.Video) UpdateMedia();
-        BottomScrim.Visibility = mode == ChromeMode.Empty ? Visibility.Hidden : Visibility.Visible;
+        BottomScrim.Visibility = mode == ChromeMode.Empty || audioLayout ? Visibility.Hidden : Visibility.Visible;
         TitleText.Text = state.Title;
         MetaText.Text = state.Meta;
         CounterText.Text = state.Count > 0 ? $"{(state.Position > 0 ? state.Position.ToString() : "–")} / {state.Count}" : "";
         CounterGroup.Visibility = state.Count > 0 ? Visibility.Visible : Visibility.Hidden;
         BtnPhotoPrev.IsEnabled = state.Position != 1;
         BtnPhotoNext.IsEnabled = state.Position != state.Count;
-        BtnPrev.IsEnabled = state.Count > 0 && state.Position != 1;
-        BtnNext.IsEnabled = state.Count > 0 && state.Position != state.Count;
+        // shuffle and repeat all go on past either end
+        var wraps = audioLayout && (App.Settings.Current.Shuffle || App.Settings.Current.Repeat == Core.Playback.RepeatMode.All);
+        BtnPrev.IsEnabled = state.Count > 0 && (wraps || state.Position != 1);
+        BtnNext.IsEnabled = state.Count > 0 && (wraps || state.Position != state.Count);
         if (state.Count != counterWidthFor) FitCounter(state.Count);
     }
 
@@ -372,6 +375,16 @@ public partial class ChromeWindow : Window
     private void PlaceDrawer()
     {
         if (hostedDrawer == null) return;
+        if (audioLayout)
+        {
+            hostedDrawer.Width = double.NaN;
+            hostedDrawer.HorizontalAlignment = HorizontalAlignment.Stretch;
+            var audioMargin = AudioDrawerMargin();
+            if (hostedDrawer.Margin != audioMargin) hostedDrawer.Margin = audioMargin;
+            return;
+        }
+        hostedDrawer.Width = FolderDrawer.DrawerWidth;
+        hostedDrawer.HorizontalAlignment = HorizontalAlignment.Right;
         static double Above(FrameworkElement bar) => bar.IsVisible ? bar.ActualHeight + bar.Margin.Bottom : 0;
         var bottom = mode switch
         {
@@ -391,8 +404,10 @@ public partial class ChromeWindow : Window
         FilmPanel.Visibility = filmFolds ? Visibility.Visible : Visibility.Collapsed;
         BtnFilm.Icon = (Geometry)FindResource(film ? "Icon.ChevronDown" : "Icon.ChevronUp");
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
+        trackList = audioLayout && drawer;
+        LayoutAudio();
         // what sits at the right moves left of the drawer
-        var right = drawer ? FolderDrawer.DrawerWidth + DrawerGap : 0;
+        var right = drawer && !audioLayout ? FolderDrawer.DrawerWidth + DrawerGap : 0;
         BtnInfo.Margin = new Thickness(0, 40, 16 + right, 0);
         InfoPanel.Margin = ZoomMap.Margin = new Thickness(0, 80, 16 + right, 0);
         PlaceDrawer();
@@ -462,8 +477,8 @@ public partial class ChromeWindow : Window
     private void HideChrome()
     {
         idle.Stop();
-        // a paused video keeps its controls, as a stopped player would
-        if (!chromeShown || Menu.IsOpen || openMenus > 0 || IsOverControls() || hostedDrawer is { IsFiltering: true }
+        // a paused video keeps its controls, as a stopped player would; a song's card never fades
+        if (audioLayout || !chromeShown || Menu.IsOpen || openMenus > 0 || IsOverControls() || hostedDrawer is { IsFiltering: true }
             || (mode == ChromeMode.Video && main.MediaHost.Paused)) return;
         chromeShown = false;
         LiftSubtitles();

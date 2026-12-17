@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
+using PlayerPlus.Core.Formats;
 using PlayerPlus.Core.Input;
 using PlayerPlus.Core.Playback;
 
@@ -27,7 +28,7 @@ public partial class MainWindow
         };
         MediaHost.Ended += () =>
         {
-            if (App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video) Step(1);
+            if (SongShown ? PlaysOn : App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video) Step(1);
         };
     }
 
@@ -59,11 +60,14 @@ public partial class MainWindow
     // a long video goes on where it was left
     private void PlayMedia(string path)
     {
+        // the queued song is already playing
+        if (advancing && string.Equals(MediaHost.Path, path, StringComparison.OrdinalIgnoreCase)) return;
         var start = App.Positions.Find(path);
         StopVideoZoom();
         videoShown = videoTarget = default;
         chrome?.UpdateVideoZoom(default, map: false);
-        MediaHost.Play(path, start: start);
+        var song = MediaFormats.KindOf(path) == MediaKind.Audio;
+        MediaHost.Play(path, start: start, audio: song, loop: song && App.Settings.Current.Repeat == RepeatMode.One);
         if (start is not { } at) return;
         var text = $"Resumed at {ChromeWindow.Clock(at, at)}";
         // on a cold start the overlay comes after the video
@@ -97,6 +101,7 @@ public partial class MainWindow
         SaveSettings();
         chrome?.UpdateAutoNext();
         chrome?.ShowToast(on ? "Play next automatically" : "Stop at the end");
+        QueueNext();
     }
 
     internal void SetSpeed(double speed)

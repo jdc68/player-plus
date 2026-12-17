@@ -28,7 +28,8 @@ public partial class MainWindow
     // the window keeps its caption style and only covers the monitor; a maximized one is restored first, Windows pins it otherwise
     private void EnterFullscreen()
     {
-        if (IsFullscreen || state.Mode == ChromeMode.Empty || !IsVisible || WindowState == WindowState.Minimized) return;
+        // a song keeps its compact window
+        if (IsFullscreen || InAudio || state.Mode == ChromeMode.Empty || !IsVisible || WindowState == WindowState.Minimized) return;
         var started = Stopwatch.GetTimestamp();
         windowed = User32.Placement(Hwnd);
         var maximized = WindowState == WindowState.Maximized;

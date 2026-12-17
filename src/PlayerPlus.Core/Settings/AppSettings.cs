@@ -53,6 +53,18 @@ public sealed class AppSettings
     public string? AudioLanguage { get; set; }
 
     public string? SubtitleLanguage { get; set; }
+
+    // the compact song window's place on screen, in pixels
+    public int? AudioWindowX { get; set; }
+
+    public int? AudioWindowY { get; set; }
+
+    // the folder's songs under the song card
+    public bool ShowTrackList { get; set; }
+
+    public bool Shuffle { get; set; }
+
+    public Playback.RepeatMode Repeat { get; set; }
 }
 
 [JsonSourceGenerationOptions(
