@@ -38,6 +38,7 @@ public enum Command
     SetWallpaper,
     Fullscreen,
     ExitFullscreen,
+    Maximize,
     Info,
     TogglePanel,
     FilterPanel,
@@ -208,7 +209,8 @@ public static class InputMap
 
         Key('F', file, Command.Fullscreen);
         Key(Vk.Enter, file, Command.Fullscreen);
-        Key(Gesture.DoubleClick, file, Command.Fullscreen);
+        Key(Gesture.DoubleClick, photo, Command.Maximize);
+        Key(Gesture.DoubleClick, media, Command.Fullscreen);
         Key(Vk.Escape, file, Command.ExitFullscreen);
 
         Key(Vk.Tab, file, Command.TogglePanel);

@@ -312,8 +312,7 @@ public partial class ChromeWindow : Window
 
     private bool IsOverControls() => TopBar.IsMouseOver || BtnInfo.IsMouseOver || PhotoBar.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
 
-    private void ToggleMaximize() =>
-        main.WindowState = main.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void ToggleMaximize() => main.ToggleMaximize();
 
     private void OnMainStateChanged()
     {

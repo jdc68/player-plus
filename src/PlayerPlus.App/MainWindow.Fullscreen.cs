@@ -12,6 +12,12 @@ public partial class MainWindow
 
     internal bool IsFullscreen => windowed != null;
 
+    internal void ToggleMaximize()
+    {
+        if (IsFullscreen) LeaveFullscreen();
+        else WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
     internal void ToggleFullscreen()
     {
         if (IsFullscreen) LeaveFullscreen();
