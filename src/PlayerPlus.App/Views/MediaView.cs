@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
 using PlayerPlus.Media;
 
@@ -54,6 +55,9 @@ public sealed class MediaView : UserControl
             mpv.Set("loop-file", animation ? "inf" : "no");
             mpv.Set("video-unscaled", animation ? "downscale-big" : "no");
             mpv.Set("background-color", animation ? PhotoBackground : "#000000");
+            mpv.Set("video-zoom", 0.0);
+            mpv.Set("video-pan-x", 0.0);
+            mpv.Set("video-pan-y", 0.0);
             mpv.Load(path);
         }
         catch (MpvException e)
@@ -72,6 +76,22 @@ public sealed class MediaView : UserControl
     {
         Try(p => p.Command("cycle", "pause"));
         return player?.GetFlag("pause") == true;
+    }
+
+    // the photo view's zoom and pan, which the hidden first frame keeps, drawn by mpv
+    public void ShowView(Viewport view)
+    {
+        if (view.ImageWidth <= 0 || view.ImageHeight <= 0 || view.FitScale <= 0) return;
+        double w = view.ImageWidth * view.Scale, h = view.ImageHeight * view.Scale;
+        var zoom = Math.Log2(view.Scale / view.FitScale);
+        var panX = (view.X + w / 2 - view.ViewWidth / 2) / w;
+        var panY = (view.Y + h / 2 - view.ViewHeight / 2) / h;
+        Try(p =>
+        {
+            p.Set("video-zoom", zoom);
+            p.Set("video-pan-x", panX);
+            p.Set("video-pan-y", panY);
+        });
     }
 
     public void FrameStep(bool forward) => Try(p => p.Command(forward ? "frame-step" : "frame-back-step"));

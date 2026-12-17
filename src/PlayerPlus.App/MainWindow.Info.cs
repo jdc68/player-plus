@@ -34,6 +34,7 @@ public partial class MainWindow
     {
         var show = infoShown && state.Mode == ChromeMode.Photo && currentPath != null;
         ZoomMap.Margin = new Thickness(0, 80, show ? 16 + InfoWidth + 12 : 16, 0);
+        if (chrome != null) chrome.ZoomMap.Margin = ZoomMap.Margin;
         if (!show)
         {
             chrome?.ShowInfo(null, []);

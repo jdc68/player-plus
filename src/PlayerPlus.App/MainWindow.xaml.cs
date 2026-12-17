@@ -464,7 +464,12 @@ public partial class MainWindow : Window
     private void OnMediaPlaying(string path, double ms, double duration)
     {
         if (state.Mode == ChromeMode.Photo && AnimationShown && string.Equals(path, MediaHost.Path, StringComparison.OrdinalIgnoreCase))
+        {
+            // zoomed while mpv was starting
+            MediaHost.ShowView(ImageHost.View);
             MediaHost.Visibility = Visibility.Visible;
+            UpdateZoomMap();
+        }
         PerfLog.MediaPlaying(path, ms, duration, photoClock);
         photoClock = 0;
     }

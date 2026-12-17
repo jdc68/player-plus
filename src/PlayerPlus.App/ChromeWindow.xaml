@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:PlayerPlus.App.Controls"
+        xmlns:v="clr-namespace:PlayerPlus.App.Views"
         xmlns:app="clr-namespace:PlayerPlus.App"
         Title="Player+ controls"
         WindowStyle="None"
@@ -151,6 +152,9 @@
                        Foreground="{StaticResource Brush.TextSecondary}" />
             <StackPanel x:Name="CodecLinks" Margin="0,12,0,0" HorizontalAlignment="Center" />
         </StackPanel>
+
+        <!-- over an animation, which mpv draws above the main window -->
+        <v:ZoomMap x:Name="ZoomMap" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,80,16,0" />
 
         <!-- stays while the bars fade, closed with I or Esc -->
         <Border x:Name="InfoPanel" Width="280" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,80,16,0"

@@ -12,11 +12,23 @@ public partial class MainWindow
     // perf log only: the photo point under the wheel, checked when the zoom settles
     private (Point At, (double X, double Y) Image)? anchor;
 
+    // the main window's map is hidden under mpv, so an animation uses the overlay's
+    private void UpdateZoomMap()
+    {
+        var animation = AnimationShown && MediaHost.IsVisible;
+        ZoomMap.Update(animation ? null : ImageHost.Picture, ImageHost.View);
+        chrome?.ZoomMap.Update(animation ? ImageHost.Picture : null, ImageHost.View);
+    }
+
     private void WireZoom()
     {
         photos.FullLoaded += picture => ImageHost.ShowFull(picture);
         ImageHost.FullWanted += path => photos.LoadFull(path);
-        ImageHost.ViewChanged += () => ZoomMap.Update(ImageHost.Picture, ImageHost.View);
+        ImageHost.ViewChanged += () =>
+        {
+            UpdateZoomMap();
+            if (AnimationShown) MediaHost.ShowView(ImageHost.View);
+        };
         ImageHost.Animated += (frames, zoom) =>
         {
             PerfLog.Animated(frames, zoom);
@@ -54,8 +66,7 @@ public partial class MainWindow
     // video zoom comes with the video controls
     private void Zoom(Command command)
     {
-        // mpv draws the animation, zoom for it comes with video zoom (3.7)
-        if (state.Mode != ChromeMode.Photo || AnimationShown) return;
+        if (state.Mode != ChromeMode.Photo) return;
         var view = ImageHost.View;
         double dx = view.ViewWidth * PanStep, dy = view.ViewHeight * PanStep;
         switch (command)
