@@ -74,6 +74,10 @@
                             </StackPanel>
                         </DockPanel>
                     </Button>
+                    <CheckBox x:Name="AbLoop" Style="{StaticResource SettingSwitch}" Content="A-B loop"
+                              Tag="L marks where a part starts, then where it ends, and plays it over and over. Also in the right-click menu." />
+                    <CheckBox x:Name="AspectRatio" Style="{StaticResource SettingSwitch}" Content="Aspect ratio"
+                              Tag="A stretches the picture to 16:9, 4:3, 21:9, 1:1 or 9:16 and back. Also in the right-click menu." />
 
                     <Border Height="1" Margin="12,14,12,10" Background="{StaticResource Brush.Line}" />
                     <DockPanel Margin="12,0,4,0">

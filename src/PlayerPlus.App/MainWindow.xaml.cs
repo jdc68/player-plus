@@ -226,7 +226,6 @@ public partial class MainWindow : Window
     private void Dim(bool dim)
     {
         chrome?.Dim(dim);
-        DimLayer.Visibility = dim ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool pinned;
@@ -252,6 +251,14 @@ public partial class MainWindow : Window
     {
         photos.Budget = App.Settings.Current.PhotoCacheBytes;
         chrome?.UpdateSeekStep();
+        // a feature turned off in Settings takes its effect away too
+        var s = App.Settings.Current;
+        if (!s.AbLoop && MediaHost.LoopFrom != null) MediaHost.ClearLoop();
+        if (!s.AspectRatio && MediaHost.Aspect != null)
+        {
+            MediaHost.SetAspect(null);
+            ResetVideoZoom();
+        }
         SaveSettings();
         SyncPanels();
     }
@@ -270,14 +277,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // the overlay stays off the drawer, which lives in this window
-    internal User32.RECT OverlayRect()
-    {
-        var r = User32.ClientScreenRect(Hwnd);
-        if (drawer is not { Visibility: Visibility.Visible }) return r;
-        var width = (int)Math.Round(FolderDrawer.DrawerWidth * VisualTreeHelper.GetDpi(this).DpiScaleX);
-        return r with { Right = r.Right - width };
-    }
+    internal User32.RECT OverlayRect() => User32.ClientScreenRect(Hwnd);
 
     internal void Exit()
     {
@@ -335,9 +335,6 @@ public partial class MainWindow : Window
                 }
                 chrome?.Sync();
                 break;
-            case User32.WM_NCHITTEST when drawer != null && drawer.OnScrollBar((short)(lParam & 0xFFFF), (short)((lParam >> 16) & 0xFFFF)):
-                handled = true;
-                return User32.HTCLIENT;
             // runs before the WindowChrome hook, which would take the whole window
             // full screen covers the whole monitor, the taskbar too
             case User32.WM_NCCALCSIZE when wParam != 0 && User32.IsZoomed(hwnd) && !IsFullscreen:
@@ -352,6 +349,7 @@ public partial class MainWindow : Window
     private void CreateChrome()
     {
         chrome = new ChromeWindow(this) { Owner = this };
+        if (drawer != null) chrome.HostDrawer(drawer);
         chrome.FilmBinder.Activated += e => ShowFile(e.Path, fromPanel: true);
         if (pendingToast != null) chrome.ShowToast(pendingToast);
         pendingToast = null;
@@ -658,6 +656,7 @@ public partial class MainWindow : Window
         // the small picture-in-picture window is only the video
         var showDrawer = folder != null && !InPip && (state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
         if (showDrawer) EnsureDrawer();
+        ZoomMap.Margin = new Thickness(0, 80, 16 + (showDrawer ? FolderDrawer.DrawerWidth : 0), 0);
         if (drawer != null)
         {
             drawer.Visibility = showDrawer ? Visibility.Visible : Visibility.Collapsed;
@@ -684,8 +683,8 @@ public partial class MainWindow : Window
     {
         if (drawer != null) return drawer;
         drawer = new FolderDrawer(this);
-        Grid.SetColumn(drawer, 1);
-        Layout.Children.Add(drawer);
+        // the drawer lies over the picture in the overlay; mpv's window can't be drawn over
+        chrome?.HostDrawer(drawer);
         drawer.Binder.Activated += e => OpenFromSidebar(e.Path);
         drawer.SetPinned(pinned);
         drawer.List.ContextMenu = FileMenu();

@@ -183,8 +183,9 @@ public static class InputMap
 
         Key(Vk.Up, media, Command.VolumeUp);
         Key(Vk.Down, media, Command.VolumeDown);
-        Key(Gesture.WheelUp, media, Command.VolumeUp);
-        Key(Gesture.WheelDown, media, Command.VolumeDown);
+        // the wheel zooms everywhere, as on a photo; Ctrl+wheel is the volume
+        Add(Gesture.WheelUp, ctrl, media, Command.VolumeUp);
+        Add(Gesture.WheelDown, ctrl, media, Command.VolumeDown);
         Key('M', media, Command.Mute);
         Key('V', media, Command.Subtitles);
         Key('B', media, Command.AudioTrack);
@@ -197,10 +198,10 @@ public static class InputMap
 
         Key(Vk.Up, photo, Command.ZoomIn);
         Key(Vk.Down, photo, Command.ZoomOut);
-        Key(Gesture.WheelUp, photo, Command.ZoomIn);
-        Key(Gesture.WheelDown, photo, Command.ZoomOut);
-        Add(Gesture.WheelUp, ctrl, file, Command.ZoomIn);
-        Add(Gesture.WheelDown, ctrl, file, Command.ZoomOut);
+        Key(Gesture.WheelUp, file, Command.ZoomIn);
+        Key(Gesture.WheelDown, file, Command.ZoomOut);
+        Add(Gesture.WheelUp, ctrl, photo, Command.ZoomIn);
+        Add(Gesture.WheelDown, ctrl, photo, Command.ZoomOut);
         Key(Vk.OemPlus, file, Command.ZoomIn);
         Add(Vk.OemPlus, shift, file, Command.ZoomIn);
         Key(Vk.Add, file, Command.ZoomIn);

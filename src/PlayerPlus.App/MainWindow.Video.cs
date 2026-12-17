@@ -85,7 +85,7 @@ public partial class MainWindow
 
     internal void ToggleLoop()
     {
-        if (!VideoShown) return;
+        if (!VideoShown || !App.Settings.Current.AbLoop) return;
         var (from, to) = MediaHost.ToggleLoop();
         var duration = MediaHost.Duration;
         chrome?.ShowToast((from, to) switch
@@ -98,7 +98,7 @@ public partial class MainWindow
 
     internal void SetAspect(string? aspect)
     {
-        if (!VideoShown) return;
+        if (!VideoShown || !App.Settings.Current.AspectRatio) return;
         MediaHost.SetAspect(aspect);
         ResetVideoZoom();
         chrome?.ShowToast($"Aspect ratio {VideoShape.AspectLabel(aspect)}");
@@ -158,6 +158,7 @@ public partial class MainWindow
         });
         pinned = true;
         ApplyPin();
+        chrome?.SetPip(true);
     }
 
     private const double PipWidth = 480;
@@ -170,6 +171,7 @@ public partial class MainWindow
         Quietly(() => User32.SetWindowPlacement(Hwnd, placement));
         pinned = pinnedBeforePip;
         ApplyPin();
+        chrome?.SetPip(false);
         SyncPanels();
     }
 }

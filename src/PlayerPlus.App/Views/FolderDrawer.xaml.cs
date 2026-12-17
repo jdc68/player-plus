@@ -7,6 +7,8 @@ using System.Windows.Media;
 using PlayerPlus.App.Panels;
 using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Formats;
+using PlayerPlus.Interop;
+using System.Windows.Interop;
 
 namespace PlayerPlus.App.Views;
 
@@ -20,7 +22,7 @@ public partial class FolderDrawer : UserControl
 
     private ScrollBar? scrollBar;
 
-    // the window's resize border lies over the bar, the bar wins while there is something to scroll
+    // the overlay's resize edge lies over the bar, the bar wins while there is something to scroll
     internal bool OnScrollBar(int screenX, int screenY)
     {
         if (!IsVisible) return false;
@@ -145,7 +147,11 @@ public partial class FolderDrawer : UserControl
         if (e.ClickCount == 2)
             ToggleMaximize();
         else
-            window.DragMove();
+        {
+            // the drawer sits in the overlay, the main window is what moves
+            User32.ReleaseCapture();
+            User32.SendMessage(new WindowInteropHelper(window).Handle, User32.WM_SYSCOMMAND, User32.SC_DRAGMOVE, 0);
+        }
     }
 
     // the player's own toggle knows about full screen

@@ -57,7 +57,10 @@
                     <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
                     <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />
                 </StackPanel>
-                <TextBlock Style="{StaticResource Text.OnScrim}" Margin="20,0,16,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
+                <!-- the mini player shows only this at the left -->
+                <c:IconButton x:Name="BtnLeavePip" DockPanel.Dock="Left" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.LeavePip}"
+                              ToolTip="{app:Shortcut PictureInPicture, Label=Back to the full player}" Visibility="Collapsed" />
+                <TextBlock x:Name="TitleBlock" Style="{StaticResource Text.OnScrim}" Margin="20,0,16,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
 <Run x:Name="TitleText" FontWeight="Medium" Text="Player+" /><Run Text="&#x2003;" /><Run x:Name="MetaText" Foreground="{StaticResource Brush.TextOnScrim}" /></TextBlock>
             </DockPanel>
 
@@ -146,7 +149,8 @@
                             <Border Width="1" Height="6" HorizontalAlignment="Center" Background="{StaticResource Brush.TextFaint}" IsHitTestVisible="False" />
                             <Slider x:Name="VolumeBar" Margin="4,0" Minimum="0" Maximum="200" Value="100" IsHitTestVisible="False" />
                         </Grid>
-                        <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Time}" Width="40" VerticalAlignment="Center" Text="100%" />
+                        <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Time}" Width="40" VerticalAlignment="Center" Text="100%"
+                                   Background="Transparent" ToolTip="Double-click for 100%" />
                         <!-- only while the video is zoomed or filled -->
                         <Button x:Name="BtnVideoZoom" Style="{StaticResource TextButton}" Visibility="Collapsed" ToolTip="Zoom (Ctrl+wheel, 0 to fit)">
                             <StackPanel Orientation="Horizontal">

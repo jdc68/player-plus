@@ -251,6 +251,16 @@ public sealed class MediaView : UserControl
         return (from, to);
     }
 
+    public void ClearLoop()
+    {
+        LoopFrom = LoopTo = null;
+        Try(p =>
+        {
+            p.Set("ab-loop-a", "no");
+            p.Set("ab-loop-b", "no");
+        });
+    }
+
     private static double? LoopPoint(string? value) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) ? seconds : null;
 

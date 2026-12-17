@@ -26,6 +26,8 @@ public partial class SettingsWindow : Window
         Bind(ShowPanel, on => Change(() => s.ShowPanel = on));
         Bind(IncludeSubfolders, on => Change(() => s.IncludeSubfolders = on));
         Bind(StartWithWindows, SetAutostart);
+        Bind(AbLoop, on => Change(() => s.AbLoop = on));
+        Bind(AspectRatio, on => Change(() => s.AspectRatio = on));
         PhotoCache.Click += (_, _) => Choose(PhotoCache, AppSettings.PhotoCacheChoices, s.PhotoCacheMb, mb => $"{mb} MB", mb => s.PhotoCacheMb = mb);
         Slideshow.Click += (_, _) => Choose(Slideshow, AppSettings.SlideshowChoices, s.SlideshowSeconds, Seconds, n => s.SlideshowSeconds = n);
         SeekStep.Click += (_, _) => Choose(SeekStep, AppSettings.SeekChoices, s.SeekStep, Seconds, n => s.SeekSeconds = n);
@@ -46,6 +48,8 @@ public partial class SettingsWindow : Window
         KeepRunning.IsChecked = s.KeepRunning;
         ShowPanel.IsChecked = s.ShowPanel;
         IncludeSubfolders.IsChecked = s.IncludeSubfolders;
+        AbLoop.IsChecked = s.AbLoop;
+        AspectRatio.IsChecked = s.AspectRatio;
         StartWithWindows.IsChecked = Autostart.IsOn;
         PhotoCacheValue.Text = $"{s.PhotoCacheMb} MB";
         SlideshowValue.Text = Seconds(s.SlideshowSeconds);

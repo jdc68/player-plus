@@ -14,10 +14,6 @@
         <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="-1" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Grid x:Name="Layout">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
         <TextBlock x:Name="EmptyHint"
                    Style="{StaticResource Text.Base}"
                    HorizontalAlignment="Center"
@@ -26,7 +22,5 @@
         <v:ImageView x:Name="ImageHost" Visibility="Collapsed" />
         <v:MediaView x:Name="MediaHost" Visibility="Collapsed" />
         <v:ZoomMap x:Name="ZoomMap" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,80,16,0" />
-        <!-- dims the drawer under a dialog; the overlay dims the rest -->
-        <Border x:Name="DimLayer" Grid.Column="1" Panel.ZIndex="10" Background="{StaticResource Brush.Dim}" Visibility="Collapsed" />
     </Grid>
 </Window>

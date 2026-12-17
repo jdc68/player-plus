@@ -41,6 +41,11 @@ public sealed class AppSettings
     // at the end of a video or song the next one of the panel plays
     public bool AutoNext { get; set; }
 
+    // off by default: L and A do nothing and the menu leaves them out
+    public bool AbLoop { get; set; }
+
+    public bool AspectRatio { get; set; }
+
     // Z: the video covers the window, no black bars
     public bool VideoFill { get; set; }
 

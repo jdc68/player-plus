@@ -1,4 +1,5 @@
 using System.Windows;
+using PlayerPlus.Core.Formats;
 using PlayerPlus.Core.Input;
 using PlayerPlus.Interop;
 
@@ -53,6 +54,9 @@ public partial class MainWindow
     {
         var command = InputMap.Find(new Gesture(delta > 0 ? Gesture.WheelUp : Gesture.WheelDown, CurrentMods), Scope);
         if (command == Command.None) return false;
+        // a song has nothing to zoom, its wheel stays the volume
+        if (command is Command.ZoomIn or Command.ZoomOut && state.Mode == ChromeMode.Video && CurrentKind == MediaKind.Audio)
+            command = command == Command.ZoomIn ? Command.VolumeUp : Command.VolumeDown;
         if (command is Command.ZoomIn or Command.ZoomOut && state.Mode == ChromeMode.Photo)
         {
             var at = ImageHost.PointFromScreen(screen);

@@ -37,6 +37,7 @@ public partial class MainWindow
         {
             if (maximized) User32.ShowWindow(Hwnd, User32.SW_RESTORE);
             Dwmapi.RoundCorners(Hwnd, false);
+            Dwmapi.Border(Hwnd, false);
             User32.SetWindowPos(Hwnd, 0, screen.Left, screen.Top, screen.Width, screen.Height,
                 User32.SWP_NOZORDER | User32.SWP_NOACTIVATE | User32.SWP_FRAMECHANGED);
         });
@@ -60,6 +61,7 @@ public partial class MainWindow
         windowed = null;
         ShellDesktop.MarkFullscreen(Hwnd, false);
         Dwmapi.RoundCorners(Hwnd);
+        Dwmapi.Border(Hwnd, true);
         chrome?.SetFullscreen(false);
         drawer?.UpdateMaxButton();
     }

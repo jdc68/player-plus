@@ -39,6 +39,7 @@ public partial class ChromeWindow
         BtnSubtitles.Click += (_, _) => OpenSubtitleMenu();
         BtnAudioTrack.Click += (_, _) => OpenAudioMenu();
         BtnVideoZoom.Click += (_, _) => OpenZoomMenu();
+        BtnLeavePip.Click += (_, _) => main.TogglePip();
         BtnAutoNext.Click += (_, _) => main.ToggleAutoNext();
         UpdateAutoNext();
         BtnBack.ContextMenuOpening += OnSeekMenu;
@@ -97,6 +98,17 @@ public partial class ChromeWindow
         VolumeArea.MouseMove += (_, e) => { if (VolumeArea.IsMouseCaptured) DragVolume(e.GetPosition(VolumeBar).X); };
         VolumeArea.MouseLeftButtonUp += (_, _) => VolumeArea.ReleaseMouseCapture();
         PlayRow.SizeChanged += (_, _) => FitPlayRow();
+        // the wheel over the slider is still the volume
+        VolumeGroup.MouseWheel += (_, e) =>
+        {
+            main.Run(e.Delta > 0 ? Command.VolumeUp : Command.VolumeDown);
+            e.Handled = true;
+        };
+        VolumeText.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ClickCount == 2) main.SetVolume(100);
+            e.Handled = true;
+        };
     }
 
     // centred needs the wider side's room on both sides of it
@@ -259,6 +271,18 @@ public partial class ChromeWindow
             menu.Items.Add(item);
         }
         OpenMenu(menu);
+    }
+
+    // the mini player keeps the picture, the transport, the slider and full screen
+    internal void SetPip(bool on)
+    {
+        var rest = on ? Visibility.Collapsed : Visibility.Visible;
+        foreach (UIElement button in RightGroup.Children)
+        {
+            if (button != BtnFullscreenVideo) button.Visibility = rest;
+        }
+        VolumeText.Visibility = TitleBlock.Visibility = rest;
+        BtnLeavePip.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
     }
 
     internal void UpdateVideoZoom(VideoView view, bool map)

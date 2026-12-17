@@ -9,6 +9,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using System.IO;
 using PlayerPlus.App.Panels;
+using PlayerPlus.App.Views;
 using PlayerPlus.Core.Input;
 using PlayerPlus.Core.Recent;
 using PlayerPlus.Imaging;
@@ -116,13 +117,20 @@ public partial class ChromeWindow : Window
         BtnOpenFolder.Click += (_, _) => main.PickFolder();
         BtnCameraPreview.Click += (_, _) => OpenStore((StoreExtension)BtnCameraPreview.Tag);
         main.AcceptDrops(Root);
-        Root.MouseWheel += (_, e) => e.Handled = main.HandleWheel(e.Delta, Root.PointToScreen(e.GetPosition(Root)));
+        Root.MouseWheel += (_, e) => e.Handled = !OverDrawer && main.HandleWheel(e.Delta, Root.PointToScreen(e.GetPosition(Root)));
+        Root.SizeChanged += (_, _) => PlaceDrawer();
+        VideoBar.SizeChanged += (_, _) => PlaceDrawer();
+        PhotoBar.SizeChanged += (_, _) => PlaceDrawer();
+        FilmPanel.SizeChanged += (_, _) => PlaceDrawer();
+        VideoBar.IsVisibleChanged += (_, _) => PlaceDrawer();
+        PhotoBar.IsVisibleChanged += (_, _) => PlaceDrawer();
+        FilmPanel.IsVisibleChanged += (_, _) => PlaceDrawer();
         Root.MouseLeftButtonUp += (_, _) => EndPress();
         Root.LostMouseCapture += (_, _) => EndPress();
         FilmBinder = new PanelBinder(Film, FilmItemWidth, () => Chrome.Opacity > 0 && Film.IsVisible);
         Film.PreviewMouseWheel += OnFilmWheel;
         Film.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnFilmScrolled));
-        Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
+        Film.PreviewMouseLeftButtonDown += OnListMouseDown;
         // keys always go to the main window
         Root.PreviewGotKeyboardFocus += (_, e) => e.Handled = true;
         Chrome.Opacity = 0;
@@ -208,7 +216,9 @@ public partial class ChromeWindow : Window
         var photo = main.HasFile && mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         MenuCopyPicture.Visibility = MenuSaveRotation.Visibility = MenuSlideshow.Visibility = MenuInfo.Visibility = MenuWallpaper.Visibility = photo;
         var video = main.VideoShown ? Visibility.Visible : Visibility.Collapsed;
-        MenuScreenshot.Visibility = MenuLoop.Visibility = MenuAspect.Visibility = MenuRotateVideo.Visibility = MenuPip.Visibility = video;
+        MenuScreenshot.Visibility = MenuRotateVideo.Visibility = MenuPip.Visibility = video;
+        MenuLoop.Visibility = App.Settings.Current.AbLoop ? video : Visibility.Collapsed;
+        MenuAspect.Visibility = App.Settings.Current.AspectRatio ? video : Visibility.Collapsed;
         if (main.VideoShown) MenuCopyPicture.Visibility = Visibility.Visible;
         MenuPhotoSeparator.Visibility = photo == Visibility.Visible ? photo : video;
         MenuCopyPicture.Header = main.VideoShown ? "Copy frame" : "Copy image";
@@ -335,7 +345,40 @@ public partial class ChromeWindow : Window
     // a shortcut counts as activity, like a mouse move
     internal void Poke() => ShowChrome();
 
-    // the drawer lives in the main window, the overlay then covers only the content beside it
+    private FolderDrawer? hostedDrawer;
+
+    // over the right of the picture, from the top down to the bars; the picture keeps its size
+    internal void HostDrawer(FolderDrawer drawer)
+    {
+        hostedDrawer = drawer;
+        drawer.HorizontalAlignment = HorizontalAlignment.Right;
+        // the overlay takes no keyboard focus, and a ListBox item selects only once focused
+        drawer.List.PreviewMouseLeftButtonDown += OnListMouseDown;
+        Root.Children.Insert(Root.Children.IndexOf(Chrome) + 1, drawer);
+        // a right click off the list is no player menu
+        Root.ContextMenuOpening += (_, e) =>
+        {
+            if (e.OriginalSource is DependencyObject source && drawer.IsAncestorOf(source) && !drawer.List.IsAncestorOf(source)) e.Handled = true;
+        };
+        PlaceDrawer();
+    }
+
+    private bool OverDrawer => hostedDrawer is { IsVisible: true, IsMouseOver: true };
+
+    private void PlaceDrawer()
+    {
+        if (hostedDrawer == null) return;
+        static double Above(FrameworkElement bar) => bar.IsVisible ? bar.ActualHeight + bar.Margin.Bottom + 8 : 0;
+        var bottom = mode switch
+        {
+            ChromeMode.Video => Above(VideoBar),
+            ChromeMode.Photo => Math.Max(Above(PhotoBar), Above(FilmPanel)),
+            _ => 0,
+        };
+        var margin = new Thickness(0, 0, 0, bottom);
+        if (hostedDrawer.Margin != margin) hostedDrawer.Margin = margin;
+    }
+
     // filmFolds: a photo folder, where the arrow folds the thumbnails away and back
     // active: the side panel is open, or would be in this mode
     internal void SetPanel(bool film, bool filmFolds, bool drawer, bool active)
@@ -346,6 +389,12 @@ public partial class ChromeWindow : Window
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
         drawerShown = drawer;
         WindowButtons.Visibility = drawer ? Visibility.Collapsed : Visibility.Visible;
+        // what sits at the right moves left of the drawer
+        var right = drawer ? FolderDrawer.DrawerWidth : 0;
+        TopBar.Margin = new Thickness(0, 0, right, 0);
+        BtnInfo.Margin = new Thickness(0, 40, 16 + right, 0);
+        InfoPanel.Margin = ZoomMap.Margin = new Thickness(0, 80, 16 + right, 0);
+        PlaceDrawer();
         BtnPanelVideo.IsActive = BtnPanelPhoto.IsActive = active;
         Sync();
     }
@@ -419,7 +468,7 @@ public partial class ChromeWindow : Window
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }
 
-    private bool IsOverControls() => TopBar.IsMouseOver || BtnInfo.IsMouseOver || BtnCameraPreview.IsMouseOver || PhotoBar.IsMouseOver || BtnFilm.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
+    private bool IsOverControls() => OverDrawer || TopBar.IsMouseOver || BtnInfo.IsMouseOver || BtnCameraPreview.IsMouseOver || PhotoBar.IsMouseOver || BtnFilm.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
 
     private void ToggleMaximize() => main.ToggleMaximize();
 
@@ -470,6 +519,7 @@ public partial class ChromeWindow : Window
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
+        if (OverDrawer) return;
         if (e.GetPosition(Root).Y >= CaptionHeight)
         {
             if (e.ClickCount == 2)
@@ -540,9 +590,10 @@ public partial class ChromeWindow : Window
     {
         if (main.WindowState == WindowState.Maximized || main.IsFullscreen) return 0;
         double w = Root.ActualWidth, h = Root.ActualHeight;
-        // with the drawer open the right side is inside the window
-        bool l = p.X < Edge, r = !drawerShown && p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
-        bool lc = p.X < Corner, rc = !drawerShown && p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;
+        // the drawer's scroll bar wins over the right edge while there is something to scroll
+        var bar = drawerShown && hostedDrawer != null && Root.PointToScreen(p) is var s && hostedDrawer.OnScrollBar((int)s.X, (int)s.Y);
+        bool l = p.X < Edge, r = !bar && p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
+        bool lc = p.X < Corner, rc = !bar && p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;
         if ((t && lc) || (l && tc)) return 4;
         if ((t && rc) || (r && tc)) return 5;
         if ((b && lc) || (l && bc)) return 7;
@@ -553,22 +604,23 @@ public partial class ChromeWindow : Window
         return b ? 6 : 0;
     }
     // ListBox would focus the item and pull the keyboard away from the main window
-    private void OnFilmMouseDown(object sender, MouseButtonEventArgs e)
+    private void OnListMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (ItemsControl.ContainerFromElement(Film, (DependencyObject)e.OriginalSource) is not ListBoxItem item) return;
+        var list = (ListBox)sender;
+        if (ItemsControl.ContainerFromElement(list, (DependencyObject)e.OriginalSource) is not ListBoxItem item) return;
         e.Handled = true;
         if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
         {
             item.IsSelected = !item.IsSelected;
         }
-        else if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 && Film.SelectedIndex >= 0)
+        else if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 && list.SelectedIndex >= 0)
         {
-            int from = Film.SelectedIndex, to = Film.ItemContainerGenerator.IndexFromContainer(item);
-            for (var i = Math.Min(from, to); i <= Math.Max(from, to); i++) Film.SelectedItems.Add(Film.Items[i]);
+            int from = list.SelectedIndex, to = list.ItemContainerGenerator.IndexFromContainer(item);
+            for (var i = Math.Min(from, to); i <= Math.Max(from, to); i++) list.SelectedItems.Add(list.Items[i]);
         }
         else
         {
-            Film.SelectedItem = item.DataContext;
+            list.SelectedItem = item.DataContext;
         }
     }
 
