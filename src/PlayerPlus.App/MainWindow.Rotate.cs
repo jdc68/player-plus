@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using PlayerPlus.App.Panels;
 using PlayerPlus.App.Views;
@@ -49,6 +50,18 @@ public partial class MainWindow
             chrome?.ShowToast("Rotation can be saved only in JPEG");
             return;
         }
+        var ask = ConfirmDialog.Create("Save the rotation?", Path.GetFileName(p.Path),
+            ("Save as copy", Key.C), ("Replace original", Key.R));
+        if (!ShowModal(ask)) return;
+        // the shown photo may change meanwhile
+        if (ShownPhoto is not { } shown || !string.Equals(shown.Path, p.Path, StringComparison.OrdinalIgnoreCase) || ImageHost.Turn == 0) return;
+        p = shown;
+        if (!ask.ChoseOther)
+        {
+            SaveRotatedCopy(p);
+            return;
+        }
+
         var started = Stopwatch.GetTimestamp();
         long before;
         try
@@ -74,5 +87,29 @@ public partial class MainWindow
         ShellFiles.NotifyChanged(p.Path);
         ThumbnailLoader.Forget(p.Path);
         chrome?.ShowToast("Rotation saved");
+    }
+
+    // the original stays on screen, still turned
+    private void SaveRotatedCopy(PhotoPicture p)
+    {
+        var started = Stopwatch.GetTimestamp();
+        string copy;
+        try
+        {
+            copy = JpegOrientation.WriteCopy(p.Path, p.Orientation);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or COMException)
+        {
+            chrome?.ShowToast(e switch
+            {
+                UnauthorizedAccessException => "Not saved: can't write in this folder",
+                FileNotFoundException or DirectoryNotFoundException => "Not saved: the file is gone",
+                InvalidDataException or COMException => "Not saved: can't change this file",
+                _ => "Not saved: the copy can't be written",
+            });
+            return;
+        }
+        PerfLog.RotationSaved(copy, Stopwatch.GetElapsedTime(started).TotalMilliseconds, new FileInfo(copy).Length - new FileInfo(p.Path).Length);
+        chrome?.ShowToast($"Saved as {Path.GetFileName(copy)}");
     }
 }

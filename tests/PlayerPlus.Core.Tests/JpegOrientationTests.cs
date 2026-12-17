@@ -121,6 +121,49 @@ public sealed class JpegOrientationTests : IDisposable
         Assert.Equal([0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4], File.ReadAllBytes(path));
     }
 
+    [Fact]
+    public void Copy_is_turned_and_the_original_stays()
+    {
+        var path = Jpeg("orig.jpg", orientation: 1, model: "Test camera");
+        File.SetLastWriteTimeUtc(path, new DateTime(2020, 5, 1, 12, 0, 0, DateTimeKind.Utc));
+        var before = File.ReadAllBytes(path);
+
+        var copy = JpegOrientation.WriteCopy(path, PhotoOrientation.Rotate90);
+
+        Assert.Equal(Path.Combine(dir, "orig (rotated).jpg"), copy);
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Equal(PhotoOrientation.Normal, Read(path));
+        Assert.Equal(PhotoOrientation.Rotate90, Read(copy));
+        AssertPixelsUntouched(before, File.ReadAllBytes(copy));
+        Assert.Equal("Test camera", Query(copy, "/app1/ifd/{ushort=272}"));
+        Assert.Equal(File.GetLastWriteTimeUtc(path), File.GetLastWriteTimeUtc(copy));
+    }
+
+    [Fact]
+    public void Copy_never_overwrites()
+    {
+        var path = Jpeg("pic.JPG");
+        var taken = Path.Combine(dir, "pic (rotated).JPG");
+        File.WriteAllBytes(taken, [1, 2, 3]);
+
+        var copy = JpegOrientation.WriteCopy(path, PhotoOrientation.Rotate270);
+        var again = JpegOrientation.WriteCopy(path, PhotoOrientation.Rotate270);
+
+        Assert.Equal(Path.Combine(dir, "pic (rotated 2).JPG"), copy);
+        Assert.Equal(Path.Combine(dir, "pic (rotated 3).JPG"), again);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(taken));
+        Assert.Equal(PhotoOrientation.Rotate270, Read(copy));
+    }
+
+    [Fact]
+    public void Broken_photo_leaves_no_copy()
+    {
+        var path = Path.Combine(dir, "fake.jpg");
+        File.WriteAllBytes(path, [0x89, 0x50, 0x4E, 0x47]);
+        Assert.Throws<InvalidDataException>(() => JpegOrientation.WriteCopy(path, PhotoOrientation.Rotate90));
+        Assert.Single(Directory.GetFiles(dir));
+    }
+
     [Theory]
     [InlineData("a.JPG", true)]
     [InlineData("a.jpeg", true)]

@@ -21,6 +21,7 @@
                        TextTrimming="CharacterEllipsis" />
             <StackPanel Margin="0,18,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BtnCancel" Style="{StaticResource TextButton}" Content="Cancel" IsCancel="True" Margin="0,0,4,0" />
+                <Button x:Name="BtnOther" Style="{StaticResource TextButton}" Margin="0,0,4,0" Visibility="Collapsed" />
                 <Button x:Name="BtnOk" Style="{StaticResource TextButton}" IsDefault="True" FontWeight="Medium" />
             </StackPanel>
         </StackPanel>

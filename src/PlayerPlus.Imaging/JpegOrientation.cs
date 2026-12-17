@@ -20,13 +20,47 @@ public static partial class JpegOrientation
         var before = File.ReadAllBytes(path);
         var after = With(before, orientation);
         if (after.AsSpan().SequenceEqual(before)) return false;
-        // must read back right before it goes to disk
-        using (var check = PhotoSource.Open(after))
-        {
-            if (check.Orientation != orientation) throw new InvalidDataException("The orientation did not read back.");
-        }
+        Check(after, orientation);
         WriteChanges(path, before, after);
         return true;
+    }
+
+    // the original stays untouched
+    public static string WriteCopy(string path, PhotoOrientation orientation)
+    {
+        var after = With(File.ReadAllBytes(path), orientation);
+        Check(after, orientation);
+        var modified = File.GetLastWriteTimeUtc(path);
+        for (var n = 1; ; n++)
+        {
+            var copy = CopyPath(path, n);
+            try
+            {
+                using (var file = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    file.Write(after);
+                }
+                // like an Explorer copy, so it sorts next to the original
+                File.SetLastWriteTimeUtc(copy, modified);
+                return copy;
+            }
+            catch (IOException) when (File.Exists(copy) && n < 1000)
+            {
+            }
+        }
+    }
+
+    public static string CopyPath(string path, int n = 1)
+    {
+        var name = Path.GetFileNameWithoutExtension(path) + (n == 1 ? " (rotated)" : $" (rotated {n})") + Path.GetExtension(path);
+        return Path.Combine(Path.GetDirectoryName(path) ?? "", name);
+    }
+
+    // must read back right before it goes to disk
+    private static void Check(byte[] jpeg, PhotoOrientation orientation)
+    {
+        using var check = PhotoSource.Open(jpeg);
+        if (check.Orientation != orientation) throw new InvalidDataException("The orientation did not read back.");
     }
 
     public static byte[] With(byte[] jpeg, PhotoOrientation orientation)
