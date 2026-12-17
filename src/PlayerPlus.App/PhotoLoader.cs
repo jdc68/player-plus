@@ -18,6 +18,7 @@ internal sealed class PhotoLoader
     private readonly Lock gate = new();
     private readonly SizedCache<Cached> cache;
     private Request? next;
+    private Request? full;
     private Ahead? ahead;
     private (int W, int H) box;
     private int generation;
@@ -34,6 +35,8 @@ internal sealed class PhotoLoader
     public event Action<PhotoPicture>? Loaded;
 
     public event Action<string>? Failed;
+
+    public event Action<PhotoPicture>? FullLoaded;
 
     public long Budget
     {
@@ -83,6 +86,13 @@ internal sealed class PhotoLoader
         wake.Set();
     }
 
+    // every pixel, for a zoom past the screen copy; never cached, the next Show drops it
+    public void LoadFull(string path)
+    {
+        lock (gate) full = new Request(path, version);
+        wake.Set();
+    }
+
     // the first decode pays for JIT and the WIC codec, the background mode pays it ahead
     public void Prewarm()
     {
@@ -96,6 +106,7 @@ internal sealed class PhotoLoader
         lock (gate)
         {
             next = null;
+            full = null;
             ahead = null;
             version++;
             generation++;
@@ -112,17 +123,23 @@ internal sealed class PhotoLoader
             wake.WaitOne();
             while (true)
             {
-                Request? request;
+                Request? request, big = null;
                 Ahead? wanted;
                 lock (gate)
                 {
                     request = next;
                     next = null;
+                    if (request == null)
+                    {
+                        big = full;
+                        full = null;
+                    }
                     wanted = ahead;
                 }
                 // prefetch yields to the UI and render threads drawing the shown photo
-                Thread.CurrentThread.Priority = request != null ? ThreadPriority.Normal : ThreadPriority.BelowNormal;
+                Thread.CurrentThread.Priority = request != null || big != null ? ThreadPriority.Normal : ThreadPriority.BelowNormal;
                 if (request != null) DecodeShown(request);
+                else if (big != null) DecodeFull(big);
                 else if (wanted == null || !PrefetchOne(wanted)) break;
             }
         }
@@ -159,6 +176,26 @@ internal sealed class PhotoLoader
         catch (Exception e) when (IsDecodeError(e))
         {
             if (r.Path != null && r.Version == version) dispatcher.BeginInvoke(() => Failed?.Invoke(r.Path));
+        }
+    }
+
+    private void DecodeFull(Request r)
+    {
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            using var photo = PhotoSource.Open(r.Path!);
+            if (r.Version != version) return;
+            var picture = Frame(r.Path!, photo, photo.Width, photo.Height);
+            PerfLog.FullDecoded(r.Path!, photo.Width, photo.Height, clock.Elapsed.TotalMilliseconds);
+            dispatcher.BeginInvoke(() =>
+            {
+                if (r.Version == version) FullLoaded?.Invoke(picture);
+            });
+        }
+        catch (Exception e) when (IsDecodeError(e))
+        {
+            // the screen copy stays
         }
     }
 

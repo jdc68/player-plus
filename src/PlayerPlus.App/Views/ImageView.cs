@@ -1,13 +1,36 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using PlayerPlus.Imaging;
 
 namespace PlayerPlus.App.Views;
 
-public sealed record PhotoPicture(string Path, ImageSource Bitmap, int Width, int Height, PhotoOrientation Orientation, bool IsPreview);
+public sealed record PhotoPicture(string Path, ImageSource Bitmap, int Width, int Height, PhotoOrientation Orientation, bool IsPreview)
+{
+    // Width and Height are the stored photo, the bitmap may be a smaller copy
+    public bool IsFull => !IsPreview && Bitmap is BitmapSource b && b.PixelWidth >= Width;
+}
 
 public sealed class ImageView : FrameworkElement
 {
+    private const double AnimationMs = 120;
+    // spike 0.5: the full frame takes over from 50%, or once the screen copy is stretched twice
+    private const double FullFromZoom = 0.5;
+    private const double PixelFromZoom = 3;
+
+    private readonly MatrixTransform transform = new();
+    private Viewport view;
+    private Viewport start;
+    private Viewport target;
+    private long animationStarted;
+    private bool animating;
+    private readonly List<double> frames = [];
+    private long lastFrame;
+    private PhotoPicture? full;
+    private bool fullWanted;
+    private (PhotoPicture? Picture, BitmapScalingMode Mode) drawn;
+
     public ImageView()
     {
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
@@ -15,41 +38,244 @@ public sealed class ImageView : FrameworkElement
 
     public PhotoPicture? Picture { get; private set; }
 
-    public void Show(PhotoPicture? picture)
+    public Viewport View => view;
+
+    public bool IsZoomed => HasView && !target.IsFit;
+
+    public bool IsFit => !HasView || target.IsFit;
+
+    public double TargetZoom => HasView ? target.Zoom : 1;
+
+    public bool PixelMode
     {
-        Picture = picture;
-        InvalidateVisual();
+        get;
+        set
+        {
+            field = value;
+            Apply();
+        }
     }
 
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi) => InvalidateVisual();
+    // the view moved: zoom, pan, resize or another picture
+    public event Action? ViewChanged;
 
-    // fit to the view, never above 100% in device pixels; a preview fills the place of the full photo
-    protected override void OnRender(DrawingContext dc)
+    // zoomed past the screen copy for the first time on this photo
+    public event Action<string>? FullWanted;
+
+    // a smoothness sample: the frame intervals of one animation
+    public event Action<IReadOnlyList<double>, double>? Animated;
+
+    private bool HasView => view.ImageWidth > 0 && view.ViewWidth > 0 && view.ViewHeight > 0;
+
+    // the same photo keeps its zoom when the frame replaces the preview
+    public void Show(PhotoPicture? picture)
     {
-        if (Picture is not { } p || ActualWidth <= 0 || ActualHeight <= 0) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var swap = p.Orientation.SwapsSides();
-        double w = swap ? p.Height : p.Width, h = swap ? p.Width : p.Height;
-        double boxW = ActualWidth * dpi.DpiScaleX, boxH = ActualHeight * dpi.DpiScaleY;
-        var scale = Math.Min(1, Math.Min(boxW / w, boxH / h));
-        double pw = Math.Round(w * scale), ph = Math.Round(h * scale);
-        double px = Math.Round((boxW - pw) / 2), py = Math.Round((boxH - ph) / 2);
-        var shown = new Rect(px / dpi.DpiScaleX, py / dpi.DpiScaleY, pw / dpi.DpiScaleX, ph / dpi.DpiScaleY);
-
-        var (flip, angle) = p.Orientation.Transform();
-        if (!flip && angle == 0)
+        var same = picture != null && Picture != null && string.Equals(picture.Path, Picture.Path, StringComparison.OrdinalIgnoreCase);
+        Picture = picture;
+        if (!same)
         {
-            dc.DrawImage(p.Bitmap, shown);
+            full = null;
+            fullWanted = false;
+            Refit();
+        }
+        Apply(force: true);
+    }
+
+    public void ShowFull(PhotoPicture picture)
+    {
+        if (Picture == null || !string.Equals(picture.Path, Picture.Path, StringComparison.OrdinalIgnoreCase)) return;
+        full = picture;
+        Apply();
+    }
+
+    // back to fit for the next file; true if a full frame was let go
+    public bool Reset()
+    {
+        var held = full != null;
+        full = null;
+        fullWanted = false;
+        Refit();
+        Apply();
+        return held;
+    }
+
+    public void ZoomBy(double factor, Point? anchor = null)
+    {
+        if (!HasView) return;
+        var a = anchor ?? Centre;
+        AnimateTo(view.ZoomAt(target.Scale * factor, a.X, a.Y));
+    }
+
+    // 1 is 100%
+    public void ZoomTo(double zoom, Point? anchor = null)
+    {
+        if (!HasView) return;
+        var a = anchor ?? Centre;
+        AnimateTo(view.ZoomAt(zoom / view.Dpi, a.X, a.Y));
+    }
+
+    public void ZoomFit()
+    {
+        if (HasView) AnimateTo(view.ZoomAt(view.FitScale, Centre.X, Centre.Y));
+    }
+
+    // a drag follows the mouse at once, keys glide
+    public void PanBy(double dx, double dy, bool animate = false)
+    {
+        if (!HasView) return;
+        if (animate)
+        {
+            AnimateTo(target.PanBy(dx, dy));
             return;
         }
-        // the bitmap is drawn as stored around the same centre, then mirrored and turned into place
-        double cx = shown.X + shown.Width / 2, cy = shown.Y + shown.Height / 2;
-        var stored = swap ? new Rect(cx - shown.Height / 2, cy - shown.Width / 2, shown.Height, shown.Width) : shown;
-        var m = Matrix.Identity;
-        if (flip) m.ScaleAt(-1, 1, cx, cy);
-        m.RotateAt(angle, cx, cy);
-        dc.PushTransform(new MatrixTransform(m));
-        dc.DrawImage(p.Bitmap, stored);
+        StopAnimation();
+        view = target = view.PanBy(dx, dy);
+        Apply();
+    }
+
+    private Point Centre => new(view.ViewWidth / 2, view.ViewHeight / 2);
+
+    private void Refit()
+    {
+        StopAnimation();
+        view = target = Fitted();
+    }
+
+    private Viewport Fitted()
+    {
+        if (Picture is not { } p || ActualWidth <= 0 || ActualHeight <= 0) return default;
+        var swap = p.Orientation.SwapsSides();
+        return Viewport.Fit(swap ? p.Height : p.Width, swap ? p.Width : p.Height, ActualWidth, ActualHeight, VisualTreeHelper.GetDpi(this).DpiScaleX);
+    }
+
+    protected override void OnRenderSizeChanged(SizeChangedInfo info)
+    {
+        base.OnRenderSizeChanged(info);
+        if (HasView)
+        {
+            StopAnimation();
+            view = target = target.Resized(ActualWidth, ActualHeight);
+        }
+        else
+        {
+            view = target = Fitted();
+        }
+        Apply();
+    }
+
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        Refit();
+        Apply(force: true);
+    }
+
+    private void AnimateTo(Viewport to)
+    {
+        if (to == target && !animating) return;
+        start = view;
+        target = to;
+        animationStarted = Stopwatch.GetTimestamp();
+        if (!animating)
+        {
+            animating = true;
+            frames.Clear();
+            lastFrame = 0;
+            CompositionTarget.Rendering += OnFrame;
+        }
+        WantFull();
+    }
+
+    private void StopAnimation()
+    {
+        if (!animating) return;
+        animating = false;
+        CompositionTarget.Rendering -= OnFrame;
+        view = target;
+    }
+
+    private void OnFrame(object? sender, EventArgs e)
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (lastFrame != 0) frames.Add(Stopwatch.GetElapsedTime(lastFrame, now).TotalMilliseconds);
+        lastFrame = now;
+        var t = Math.Min(1, Stopwatch.GetElapsedTime(animationStarted, now).TotalMilliseconds / AnimationMs);
+        if (t >= 1)
+        {
+            animating = false;
+            CompositionTarget.Rendering -= OnFrame;
+            view = target;
+            Animated?.Invoke(frames, target.Zoom);
+        }
+        else
+        {
+            view = Between(start, target, 1 - Math.Pow(1 - t, 3));
+        }
+        Apply();
+    }
+
+    // scale glides evenly in log space; offsets follow the scale, so a zoom about a point keeps that point
+    private static Viewport Between(Viewport a, Viewport b, double e)
+    {
+        var scale = Math.Exp(Math.Log(a.Scale) + (Math.Log(b.Scale) - Math.Log(a.Scale)) * e);
+        var k = Math.Abs(b.Scale - a.Scale) > 1e-9 ? (scale - a.Scale) / (b.Scale - a.Scale) : e;
+        return (a with { Scale = scale, X = a.X + (b.X - a.X) * k, Y = a.Y + (b.Y - a.Y) * k }).Clamped();
+    }
+
+    private void WantFull()
+    {
+        if (fullWanted || full != null || Picture is not { } p || p.IsFull || target.IsFit) return;
+        fullWanted = true;
+        FullWanted?.Invoke(p.Path);
+    }
+
+    private void Apply(bool force = false)
+    {
+        transform.Matrix = HasView ? new Matrix(view.Scale, 0, 0, view.Scale, view.X, view.Y) : Matrix.Identity;
+        var source = Source();
+        if (force || source != drawn)
+        {
+            drawn = source;
+            RenderOptions.SetBitmapScalingMode(this, source.Mode);
+            InvalidateVisual();
+        }
+        ViewChanged?.Invoke();
+    }
+
+    // the screen copy below 50%, the full frame above it; pixels stay square in pixel mode
+    private (PhotoPicture? Picture, BitmapScalingMode Mode) Source()
+    {
+        if (Picture is not { } p || !HasView) return (null, BitmapScalingMode.HighQuality);
+        var sharp = full ?? (p.IsFull ? p : null);
+        if (PixelMode && sharp != null && view.Zoom >= PixelFromZoom) return (sharp, BitmapScalingMode.NearestNeighbor);
+        if (full != null && (view.Zoom >= FullFromZoom || Stretch(p) >= 2)) return (full, BitmapScalingMode.Linear);
+        return (p, BitmapScalingMode.HighQuality);
+    }
+
+    // screen pixels per bitmap pixel
+    private double Stretch(PhotoPicture p) => p.Bitmap is BitmapSource b && b.PixelWidth > 0 ? view.Zoom * p.Width / b.PixelWidth : 1;
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        if (drawn.Picture is not { } shown || Picture is not { } p) return;
+        dc.PushTransform(transform);
+        dc.PushTransform(Orient(p));
+        dc.DrawImage(shown.Bitmap, new Rect(0, 0, p.Width, p.Height));
         dc.Pop();
+        dc.Pop();
+    }
+
+    // the bitmap as stored, mirrored and turned so the photo stands upright from the origin
+    internal static MatrixTransform Orient(PhotoPicture p)
+    {
+        var (flip, angle) = p.Orientation.Transform();
+        var m = Matrix.Identity;
+        if (flip) m.Scale(-1, 1);
+        m.Rotate(angle);
+        var a = m.Transform(new Point(0, 0));
+        var b = m.Transform(new Point(p.Width, p.Height));
+        m.Translate(-Math.Min(a.X, b.X), -Math.Min(a.Y, b.Y));
+        var t = new MatrixTransform(m);
+        t.Freeze();
+        return t;
     }
 }

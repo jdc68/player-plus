@@ -77,6 +77,12 @@ public static partial class User32
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out POINT point);
+
+    public static (int X, int Y) CursorPos() => GetCursorPos(out var p) ? (p.X, p.Y) : (int.MinValue, int.MinValue);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool IsIconic(nint hwnd);
 
     [LibraryImport("user32.dll")]

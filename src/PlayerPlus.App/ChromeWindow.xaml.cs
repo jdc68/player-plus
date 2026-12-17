@@ -31,6 +31,7 @@ public partial class ChromeWindow : Window
     private const double FilmItemWidth = 60;
     private const int StartRecentCount = 8;
     private const int MenuRecentCount = 5;
+    private const double DragThreshold = 4;
 
     private readonly MainWindow main;
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -42,6 +43,8 @@ public partial class ChromeWindow : Window
     private Point lastMouse = new(double.NaN, double.NaN);
     private bool chromeShown;
     private ChromeMode mode;
+    private Point? press;
+    private bool panning;
     private readonly List<MenuItem> recentItems = [];
 
     internal ChromeWindow(MainWindow main)
@@ -79,7 +82,9 @@ public partial class ChromeWindow : Window
         BtnOpenFile.Click += (_, _) => main.PickFile();
         BtnOpenFolder.Click += (_, _) => main.PickFolder();
         main.AcceptDrops(Root);
-        Root.MouseWheel += (_, e) => e.Handled = main.HandleGesture(new Gesture(e.Delta > 0 ? Gesture.WheelUp : Gesture.WheelDown, MainWindow.CurrentMods));
+        Root.MouseWheel += (_, e) => e.Handled = main.HandleWheel(e.Delta, Root.PointToScreen(e.GetPosition(Root)));
+        Root.MouseLeftButtonUp += (_, _) => EndPress();
+        Root.LostMouseCapture += (_, _) => EndPress();
         FilmBinder = new PanelBinder(Film, FilmItemWidth);
         Film.PreviewMouseWheel += OnFilmWheel;
         Film.PreviewMouseLeftButtonDown += OnFilmMouseDown;
@@ -283,6 +288,7 @@ public partial class ChromeWindow : Window
     private void OnMouseMove(object sender, MouseEventArgs e)
     {
         var p = e.GetPosition(Root);
+        if (press is { } from && e.LeftButton == MouseButtonState.Pressed && Drag(from, p)) return;
         if (p == lastMouse) return;
         lastMouse = p;
         ShowChrome();
@@ -311,7 +317,15 @@ public partial class ChromeWindow : Window
     {
         if (e.GetPosition(Root).Y >= CaptionHeight)
         {
-            if (e.ClickCount == 2) main.HandleGesture(new Gesture(Gesture.DoubleClick, MainWindow.CurrentMods));
+            if (e.ClickCount == 2)
+            {
+                main.HandleGesture(new Gesture(Gesture.DoubleClick, MainWindow.CurrentMods));
+            }
+            else
+            {
+                press = e.GetPosition(Root);
+                Root.CaptureMouse();
+            }
         }
         else
         {
@@ -326,6 +340,38 @@ public partial class ChromeWindow : Window
             }
         }
         e.Handled = true;
+    }
+
+    // a press that barely moves stays a click; a zoomed photo pans, anything else moves the window
+    private bool Drag(Point from, Point to)
+    {
+        if (!panning && (to - from).Length < DragThreshold) return true;
+        if (!panning && !main.CanPan)
+        {
+            EndPress();
+            User32.ReleaseCapture();
+            User32.SendMessage(main.Hwnd, User32.WM_SYSCOMMAND, User32.SC_DRAGMOVE, 0);
+            return true;
+        }
+        if (!panning)
+        {
+            panning = true;
+            Root.Cursor = Cursors.SizeAll;
+        }
+        main.PanBy(to - from);
+        press = to;
+        return true;
+    }
+
+    private void EndPress()
+    {
+        press = null;
+        if (panning)
+        {
+            panning = false;
+            Root.Cursor = null;
+        }
+        if (Root.IsMouseCaptured) Root.ReleaseMouseCapture();
     }
 
     // WMSZ_* codes for SC_SIZE; corners reach a bit along each side

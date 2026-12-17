@@ -58,11 +58,15 @@ public partial class MainWindow
         e.Handled = true;
     }
 
-    // commands of later stages (zoom, playback, full screen) do nothing yet
+    // commands of later stages (playback, full screen) do nothing yet
     private void Run(Command command)
     {
         switch (command)
         {
+            case Command.ZoomIn or Command.ZoomOut or Command.ZoomFit or Command.Zoom100 or Command.PixelMode
+                or Command.PanLeft or Command.PanRight or Command.PanUp or Command.PanDown:
+                Zoom(command);
+                break;
             case Command.PreviousFile: Step(-1); break;
             case Command.NextFile: Step(1); break;
             case Command.PreviousFolder: StepFolder(-1); break;

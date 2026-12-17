@@ -44,6 +44,30 @@ internal static class PerfLog
         Write($"prefetch\tfile={System.IO.Path.GetFileName(file)}\tms={ms:F1}");
     }
 
+    public static bool Enabled => Path != null;
+
+    // how far the photo point under the cursor moved during a wheel zoom, in screen pixels
+    public static void Anchored(double drift, double zoom)
+    {
+        if (Path == null) return;
+        Write($"zoom_anchor\tzoom={zoom * 100:F0}\tdrift_px={drift:F2}");
+    }
+
+    public static void FullDecoded(string file, int width, int height, double ms)
+    {
+        if (Path == null) return;
+        Write($"full\tfile={System.IO.Path.GetFileName(file)}\tsize={width}x{height}\tms={ms:F1}");
+    }
+
+    // frame intervals of one zoom or pan animation
+    public static void Animated(IReadOnlyList<double> frames, double zoom)
+    {
+        if (Path == null || frames.Count == 0) return;
+        var sorted = frames.Order().ToList();
+        var p95 = sorted[(int)Math.Ceiling(sorted.Count * 0.95) - 1];
+        Write($"zoom_anim\tzoom={zoom * 100:F0}\tframes={frames.Count}\tavg_ms={frames.Average():F1}\tp95_ms={p95:F1}\tmax_ms={sorted[^1]:F1}");
+    }
+
     // from the step in the folder to the full frame on screen
     public static void Switched(long startedAt, bool cached)
     {

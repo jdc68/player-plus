@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         photos = new PhotoLoader(Dispatcher, App.Settings.Current.PhotoCacheBytes);
         photos.Loaded += OnPhoto;
         photos.Failed += OnPhotoFailed;
+        WireZoom();
         IsVisibleChanged += (_, _) =>
         {
             chrome?.Follow(IsVisible);
@@ -295,6 +296,8 @@ public partial class MainWindow : Window
         {
             // the last photo stays on screen until the next one is ready
             if (ImageHost.Visibility != Visibility.Visible) ImageHost.Show(null);
+            // zoom belongs to one photo, its full frame goes with it
+            if (ImageHost.Reset()) Dispatcher.BeginInvoke(DispatcherPriority.Background, PhotoLoader.Release);
             var (w, h) = User32.LargestMonitor();
             var started = Stopwatch.GetTimestamp();
             switchStarted = 0;

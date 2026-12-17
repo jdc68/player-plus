@@ -31,6 +31,7 @@ public enum Command
     PanRight,
     PanUp,
     PanDown,
+    PixelMode,
     RotateLeft,
     RotateRight,
     Fullscreen,
@@ -193,6 +194,7 @@ public static class InputMap
         Add(Vk.Right, alt, file, Command.PanRight);
         Add(Vk.Up, alt, file, Command.PanUp);
         Add(Vk.Down, alt, file, Command.PanDown);
+        Key('P', photo, Command.PixelMode);
 
         Key(Vk.OemOpenBracket, photo, Command.RotateLeft);
         Key(Vk.OemCloseBracket, photo, Command.RotateRight);
