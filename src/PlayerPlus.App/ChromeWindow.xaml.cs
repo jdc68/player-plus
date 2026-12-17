@@ -77,6 +77,7 @@ public partial class ChromeWindow : Window
         BtnShowInFolder.Click += (_, _) => main.ShowInFolder();
         BtnDelete.Click += (_, _) => main.DeleteFiles();
         MenuCopy.Click += (_, _) => main.CopyFiles();
+        MenuCopyPicture.Click += (_, _) => main.CopyPicture();
         MenuShowInFolder.Click += (_, _) => main.ShowInFolder();
         MenuDelete.Click += (_, _) => main.DeleteFiles();
         MenuSaveRotation.Click += (_, _) => main.SaveRotation();
@@ -171,7 +172,7 @@ public partial class ChromeWindow : Window
         MenuCopySeparator.Visibility = MenuCopy.Visibility = MenuShowInFolder.Visibility = MenuDelete.Visibility = file;
         MenuDelete.IsEnabled = main.CanDelete;
         var photo = main.HasFile && mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
-        MenuSaveRotation.Visibility = MenuPhotoSeparator.Visibility = MenuSlideshow.Visibility = MenuInfo.Visibility = MenuWallpaper.Visibility = photo;
+        MenuCopyPicture.Visibility = MenuSaveRotation.Visibility = MenuPhotoSeparator.Visibility = MenuSlideshow.Visibility = MenuInfo.Visibility = MenuWallpaper.Visibility = photo;
         MenuFullscreen.Visibility = main.HasFile || main.IsFullscreen ? Visibility.Visible : Visibility.Collapsed;
         MenuSaveRotation.IsEnabled = main.CanSaveRotation;
         MenuFullscreen.Header = main.IsFullscreen ? "Exit full screen" : "Full screen";

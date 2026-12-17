@@ -23,6 +23,7 @@
                 <Separator x:Name="MenuRecentSeparator" />
                 <Separator x:Name="MenuCopySeparator" />
                 <MenuItem x:Name="MenuCopy" Header="Copy" InputGestureText="{app:Shortcut CopyFile}" />
+                <MenuItem x:Name="MenuCopyPicture" Header="Copy image" InputGestureText="{app:Shortcut CopyPicture}" />
                 <MenuItem x:Name="MenuShowInFolder" Header="Show in folder" InputGestureText="{app:Shortcut ShowInFolder}" />
                 <MenuItem x:Name="MenuDelete" Header="Delete…" InputGestureText="{app:Shortcut Delete}" />
                 <MenuItem x:Name="MenuSaveRotation" Header="Save rotation" InputGestureText="{app:Shortcut SaveRotation}" />

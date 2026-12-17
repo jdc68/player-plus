@@ -44,6 +44,12 @@ internal static class PerfLog
         Write($"prefetch\tfile={System.IO.Path.GetFileName(file)}\tms={ms:F1}");
     }
 
+    public static void PictureCopied(string file, int width, int height, bool png, double ms)
+    {
+        if (Path == null) return;
+        Write($"picture_copied\tfile={System.IO.Path.GetFileName(file)}\tsize={width}x{height}\tpng={png}\tms={ms:F1}");
+    }
+
     public static bool Enabled => Path != null;
 
     // from the key to the first frame at the new size

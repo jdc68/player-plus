@@ -90,6 +90,7 @@ public partial class MainWindow
             case Command.TogglePanel: TogglePanel(); break;
             case Command.FilterPanel: drawer?.BeginFilter(); break;
             case Command.CopyFile: CopyFiles(); break;
+            case Command.CopyPicture: CopyPicture(); break;
             case Command.Delete: DeleteFiles(); break;
             case Command.ShowInFolder: ShowInFolder(); break;
             case Command.OpenFile: PickFile(); break;

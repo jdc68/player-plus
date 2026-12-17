@@ -104,6 +104,41 @@ public partial class MainWindow : Window
             : targets.Count == 1 ? "Copied" : $"Copied {targets.Count} files");
     }
 
+    // pixels; a bigger copy takes long enough to say so
+    private const long LargePicture = 4_000_000;
+    private bool copyingPicture;
+
+    // the photo's own pixels at full size, turned as on screen
+    internal async void CopyPicture()
+    {
+        if (state.Mode == ChromeMode.Video)
+        {
+            chrome?.ShowToast("Copying a video frame isn't ready yet");
+            return;
+        }
+        if (copyingPicture || ShownPhoto is not { } shown) return;
+        copyingPicture = true;
+        var clock = Stopwatch.StartNew();
+        if ((long)shown.Width * shown.Height > LargePicture) chrome?.ShowToast("Copying…");
+        try
+        {
+            var picture = await Task.Run(() => PictureClipboard.Prepare(shown.Path, shown.Orientation, cameraPreview: shown.Missing != null));
+            var put = PictureClipboard.Put(picture);
+            PerfLog.PictureCopied(shown.Path, picture.Width, picture.Height, picture.Png != null, clock.Elapsed.TotalMilliseconds);
+            chrome?.ShowToast(put ? "Image copied" : "Clipboard is busy, try again");
+        }
+        catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or InvalidDataException or OutOfMemoryException)
+        {
+            chrome?.ShowToast("Can't copy this image");
+        }
+        finally
+        {
+            copyingPicture = false;
+            // a 24 MP copy holds ~200 MB until collected
+            PhotoLoader.Release();
+        }
+    }
+
     internal void ShowInFolder() => FileActions.ShowInFolder(Targets());
 
     internal void DeleteFiles()

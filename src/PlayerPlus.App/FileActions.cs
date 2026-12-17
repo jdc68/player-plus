@@ -20,6 +20,11 @@ internal static class FileActions
         var data = new DataObject();
         data.SetFileDropList(files);
         data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(DropEffectCopy)));
+        return Put(data);
+    }
+
+    public static bool Put(DataObject data)
+    {
         // another app may hold the clipboard for a moment
         for (var attempt = 0; attempt < 5; attempt++)
         {
