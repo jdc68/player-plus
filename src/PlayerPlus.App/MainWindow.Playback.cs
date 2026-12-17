@@ -17,6 +17,10 @@ public partial class MainWindow
     {
         MediaHost.SetVolume(App.Settings.Current.Volume);
         volumeSave.Tick += (_, _) => SaveVolume();
+        MediaHost.Ended += () =>
+        {
+            if (App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video) Step(1);
+        };
     }
 
     internal void SetVolume(double percent)
@@ -42,6 +46,14 @@ public partial class MainWindow
         SaveSettings();
         chrome?.UpdateSeekStep();
         chrome?.ShowToast($"Seek step {seconds} s");
+    }
+
+    internal void ToggleAutoNext()
+    {
+        var on = App.Settings.Current.AutoNext = !App.Settings.Current.AutoNext;
+        SaveSettings();
+        chrome?.UpdateAutoNext();
+        chrome?.ShowToast(on ? "Play next automatically" : "Stop at the end");
     }
 
     internal void SetSpeed(double speed)

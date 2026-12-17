@@ -35,6 +35,8 @@ public partial class ChromeWindow
         BtnBack.Click += (_, _) => main.Run(Command.SeekBack);
         BtnForward.Click += (_, _) => main.Run(Command.SeekForward);
         BtnSpeed.Click += (_, _) => OpenSpeedMenu();
+        BtnAutoNext.Click += (_, _) => main.ToggleAutoNext();
+        UpdateAutoNext();
         BtnBack.ContextMenuOpening += OnSeekMenu;
         BtnForward.ContextMenuOpening += OnSeekMenu;
         UpdateSeekStep();
@@ -232,6 +234,13 @@ public partial class ChromeWindow
             menu.Items.Add(item);
         }
         menu.IsOpen = true;
+    }
+
+    internal void UpdateAutoNext()
+    {
+        var on = App.Settings.Current.AutoNext;
+        BtnAutoNext.IsActive = on;
+        BtnAutoNext.ToolTip = on ? "Play next automatically: on" : "Play next automatically: off";
     }
 
     private void OpenSpeedMenu()

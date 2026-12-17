@@ -62,6 +62,8 @@ public sealed class MediaView : UserControl
     public event Action<string, double, double>? Playing;
     // pause, volume, duration or chapters moved
     public event Action? Changed;
+    // a video or song played to its end, not an animation
+    public event Action? Ended;
 
     // an animated photo loops, is never stretched above 100% and sits on the photo background
     public void Play(string path, bool animation = false)
@@ -265,7 +267,11 @@ public sealed class MediaView : UserControl
         {
             case "duration": Duration = value as double? ?? 0; break;
             case "pause": Paused = value is true; break;
-            case "eof-reached": AtEnd = value is true; break;
+            case "eof-reached":
+                var ended = value is true && !AtEnd;
+                AtEnd = value is true;
+                if (ended && !IsAnimation && Path != null) Dispatcher.BeginInvoke(() => Ended?.Invoke());
+                break;
             case "volume" when value is double v: volume = Math.Round(v); break;
             case "mute": Muted = value is true; break;
             default: return;

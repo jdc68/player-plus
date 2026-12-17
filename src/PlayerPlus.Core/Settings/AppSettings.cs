@@ -37,6 +37,9 @@ public sealed class AppSettings
     public static readonly int[] SeekChoices = [1, 2, 3, 5, 10, 15, 20, 30];
 
     public int SeekStep => Math.Clamp(SeekSeconds, 1, 30);
+
+    // at the end of a video or song the next one of the panel plays
+    public bool AutoNext { get; set; }
 }
 
 [JsonSourceGenerationOptions(
