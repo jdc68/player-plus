@@ -81,6 +81,17 @@ public partial class ChromeWindow
         };
         VolumeArea.MouseMove += (_, e) => { if (VolumeArea.IsMouseCaptured) DragVolume(e.GetPosition(VolumeBar).X); };
         VolumeArea.MouseLeftButtonUp += (_, _) => VolumeArea.ReleaseMouseCapture();
+        PlayRow.SizeChanged += (_, _) => FitPlayRow();
+    }
+
+    // centred needs the wider side's room on both sides of it
+    private void FitPlayRow()
+    {
+        static double Width(Panel panel) => panel.Children.Cast<UIElement>().Sum(c => c.DesiredSize.Width);
+        var side = Math.Max(Width(VolumeGroup), Width(RightGroup));
+        var centred = PlayRow.ActualWidth >= Width(TransportGroup) + 2 * side;
+        var width = centred ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        if (PlayLeft.Width != width) PlayLeft.Width = width;
     }
 
     private static double Fraction(double x, double width) =>
