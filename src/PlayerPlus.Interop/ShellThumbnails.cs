@@ -7,6 +7,7 @@ public sealed record ThumbnailPixels(int Width, int Height, byte[] Bgra, bool Ha
 public static partial class ShellThumbnails
 {
     private const int SIIGBF_BIGGERSIZEOK = 0x1;
+    private const int SIIGBF_THUMBNAILONLY = 0x8;
     private const int DIB_RGB_COLORS = 0;
 
     // call from an STA thread
@@ -16,7 +17,11 @@ public static partial class ShellThumbnails
         if (SHCreateItemFromParsingName(path, 0, ref iid, out var factory) != 0 || factory == null) return null;
         try
         {
-            if (factory.GetImage(new SIZE(size, size), SIIGBF_BIGGERSIZEOK, out var hbitmap) != 0 || hbitmap == 0) return null;
+            // without THUMBNAILONLY the shell may hand back the file type icon, e.g. for RAW not yet in its cache
+            if (factory.GetImage(new SIZE(size, size), SIIGBF_BIGGERSIZEOK | SIIGBF_THUMBNAILONLY, out var hbitmap) != 0 || hbitmap == 0)
+            {
+                if (factory.GetImage(new SIZE(size, size), SIIGBF_BIGGERSIZEOK, out hbitmap) != 0 || hbitmap == 0) return null;
+            }
             try
             {
                 return Read(hbitmap);
