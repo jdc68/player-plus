@@ -31,6 +31,14 @@ public static class PhotoOrientations
     };
 
     public static bool SwapsSides(this PhotoOrientation orientation) => orientation.Transform().Angle % 180 != 0;
+
+    // the same photo turned on by quarter turns, clockwise when positive
+    public static PhotoOrientation Rotated(this PhotoOrientation orientation, int quarterTurns)
+    {
+        var (flip, angle) = orientation.Transform();
+        angle = ((angle + quarterTurns * 90) % 360 + 360) % 360;
+        return Enum.GetValues<PhotoOrientation>().First(o => o.Transform() == (flip, angle));
+    }
 }
 
 public sealed record PhotoThumbnail(int Width, int Height, byte[] Bgr32);

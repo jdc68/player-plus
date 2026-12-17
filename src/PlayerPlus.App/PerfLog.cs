@@ -46,6 +46,12 @@ internal static class PerfLog
 
     public static bool Enabled => Path != null;
 
+    public static void RotationSaved(string file, double ms, long grew)
+    {
+        if (Path == null) return;
+        Write($"rotation_saved\tfile={System.IO.Path.GetFileName(file)}\tms={ms:F1}\tgrew_bytes={grew}");
+    }
+
     // how far the photo point under the cursor moved during a wheel zoom, in screen pixels
     public static void Anchored(double drift, double zoom)
     {

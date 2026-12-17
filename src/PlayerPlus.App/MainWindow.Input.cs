@@ -67,6 +67,9 @@ public partial class MainWindow
                 or Command.PanLeft or Command.PanRight or Command.PanUp or Command.PanDown:
                 Zoom(command);
                 break;
+            case Command.RotateLeft: RotatePhoto(-1); break;
+            case Command.RotateRight: RotatePhoto(1); break;
+            case Command.SaveRotation: SaveRotation(); break;
             case Command.PreviousFile: Step(-1); break;
             case Command.NextFile: Step(1); break;
             case Command.PreviousFolder: StepFolder(-1); break;

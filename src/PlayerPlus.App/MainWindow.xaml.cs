@@ -330,6 +330,7 @@ public partial class MainWindow : Window
         if (!string.Equals(picture.Path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
         if (picture.IsPreview && ImageHost.Picture is { IsPreview: false } shown && shown.Path == picture.Path) return;
         ImageHost.Show(picture);
+        if (!picture.IsPreview) Sharpen();
         if (!picture.IsPreview && switchStarted != 0)
         {
             PerfLog.Switched(switchStarted, cached: false);

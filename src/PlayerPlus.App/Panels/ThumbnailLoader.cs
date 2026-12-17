@@ -38,6 +38,23 @@ internal static class ThumbnailLoader
         }
     }
 
+    // a shown thumbnail asks again
+    public static event Action<string>? Changed;
+
+    // the file changed on disk, the shell makes its thumbnail again
+    public static void Forget(string path)
+    {
+        lock (Gate)
+        {
+            foreach (var key in Cache.Keys.Where(k => k[(k.IndexOf('|') + 1)..].Equals(path, StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                Recent.Remove(Cache[key]);
+                Cache.Remove(key);
+            }
+        }
+        Changed?.Invoke(path);
+    }
+
     public static Request Load(string path, int size, Action<ImageSource> done)
     {
         var request = new Request(path, size, Dispatcher.CurrentDispatcher, done);

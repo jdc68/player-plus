@@ -9,6 +9,11 @@ public static partial class ShellFiles
     private const uint FOF_ALLOWUNDO = 0x40;
     private const uint FOF_WANTNUKEWARNING = 0x4000;
     private const uint FOFX_RECYCLEONDELETE = 0x80000;
+    private const int SHCNE_UPDATEITEM = 0x2000;
+    private const uint SHCNF_PATHW = 0x5;
+
+    // Explorer windows draw the file again, thumbnail included
+    public static void NotifyChanged(string path) => SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW, path, 0);
 
     // only local fixed drives have a Recycle Bin; USB sticks, optical and network drives don't
     public static bool HasRecycleBin(string path)
@@ -118,6 +123,9 @@ public static partial class ShellFiles
 
     [LibraryImport("shell32.dll")]
     private static partial void ILFree(nint pidl);
+
+    [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial void SHChangeNotify(int eventId, uint flags, string item1, nint item2);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetDriveTypeW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint GetDriveType(string root);

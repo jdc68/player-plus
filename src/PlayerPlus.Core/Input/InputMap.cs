@@ -34,6 +34,7 @@ public enum Command
     PixelMode,
     RotateLeft,
     RotateRight,
+    SaveRotation,
     Fullscreen,
     ExitFullscreen,
     Info,
@@ -200,6 +201,7 @@ public static class InputMap
         Key(Vk.OemCloseBracket, photo, Command.RotateRight);
         Key('L', photo, Command.RotateLeft);
         Key('R', photo, Command.RotateRight);
+        Add('S', ctrl, photo, Command.SaveRotation);
         Key('I', photo, Command.Info);
 
         Key('F', file, Command.Fullscreen);

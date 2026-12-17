@@ -76,6 +76,9 @@ public partial class ChromeWindow : Window
         MenuCopy.Click += (_, _) => main.CopyFiles();
         MenuShowInFolder.Click += (_, _) => main.ShowInFolder();
         MenuDelete.Click += (_, _) => main.DeleteFiles();
+        MenuSaveRotation.Click += (_, _) => main.SaveRotation();
+        BtnRotateLeft.Click += (_, _) => main.RotatePhoto(-1);
+        BtnRotateRight.Click += (_, _) => main.RotatePhoto(1);
         Menu.Opened += (_, _) => UpdateFileMenu();
         MenuOpenFile.Click += (_, _) => main.PickFile();
         MenuOpenFolder.Click += (_, _) => main.PickFolder();
@@ -152,6 +155,8 @@ public partial class ChromeWindow : Window
         var file = main.HasFile ? Visibility.Visible : Visibility.Collapsed;
         MenuCopySeparator.Visibility = MenuCopy.Visibility = MenuShowInFolder.Visibility = MenuDelete.Visibility = file;
         MenuDelete.IsEnabled = main.CanDelete;
+        MenuSaveRotation.Visibility = main.HasFile && mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
+        MenuSaveRotation.IsEnabled = main.CanSaveRotation;
 
         foreach (var item in recentItems) Menu.Items.Remove(item);
         recentItems.Clear();

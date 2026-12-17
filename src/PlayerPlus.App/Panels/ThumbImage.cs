@@ -14,8 +14,16 @@ public sealed class ThumbImage : Image
     public ThumbImage()
     {
         Stretch = Stretch.UniformToFill;
-        Loaded += (_, _) => Reload();
-        Unloaded += (_, _) => Cancel();
+        Loaded += (_, _) =>
+        {
+            ThumbnailLoader.Changed += OnChanged;
+            Reload();
+        };
+        Unloaded += (_, _) =>
+        {
+            ThumbnailLoader.Changed -= OnChanged;
+            Cancel();
+        };
     }
 
     public string? Path
@@ -36,6 +44,11 @@ public sealed class ThumbImage : Image
             return;
         }
         request = ThumbnailLoader.Load(path, size, image => Source = image);
+    }
+
+    private void OnChanged(string changed)
+    {
+        if (string.Equals(changed, Path, StringComparison.OrdinalIgnoreCase)) Reload();
     }
 
     private void Cancel()

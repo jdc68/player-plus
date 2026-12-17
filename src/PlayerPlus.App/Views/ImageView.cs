@@ -30,6 +30,9 @@ public sealed class ImageView : FrameworkElement
     private PhotoPicture? full;
     private bool fullWanted;
     private (PhotoPicture? Picture, BitmapScalingMode Mode) drawn;
+    // as in the file; Picture carries the turned one
+    private PhotoOrientation stored;
+    private bool fresh = true;
 
     public ImageView()
     {
@@ -67,18 +70,39 @@ public sealed class ImageView : FrameworkElement
 
     private bool HasView => view.ImageWidth > 0 && view.ViewWidth > 0 && view.ViewHeight > 0;
 
-    // the same photo keeps its zoom when the frame replaces the preview
+    // the turn against the file, clockwise degrees
+    public int Turn => Picture is { } p ? (p.Orientation.Transform().Angle - stored.Transform().Angle + 360) % 360 : 0;
+
+    // the same photo keeps its zoom and turn when the frame replaces the preview
     public void Show(PhotoPicture? picture)
     {
         var same = picture != null && Picture != null && string.Equals(picture.Path, Picture.Path, StringComparison.OrdinalIgnoreCase);
+        if (picture != null && same && !fresh) picture = picture with { Orientation = Picture!.Orientation };
+        else if (picture != null) stored = picture.Orientation;
+        var turned = same && picture!.Orientation != Picture!.Orientation;
+        fresh = picture == null;
         Picture = picture;
         if (!same)
         {
             full = null;
             fullWanted = false;
-            Refit();
         }
+        if (!same || turned) Refit();
         Apply(force: true);
+    }
+
+    // a turn goes back to fit
+    public void Rotate(int quarterTurns)
+    {
+        if (Picture is not { } p) return;
+        Picture = p with { Orientation = p.Orientation.Rotated(quarterTurns) };
+        Refit();
+        Apply(force: true);
+    }
+
+    public void RotationSaved()
+    {
+        if (Picture != null) stored = Picture.Orientation;
     }
 
     public void ShowFull(PhotoPicture picture)
@@ -88,9 +112,10 @@ public sealed class ImageView : FrameworkElement
         Apply();
     }
 
-    // back to fit for the next file; true if a full frame was let go
+    // back to fit for the next file, turn included; true if a full frame was let go
     public bool Reset()
     {
+        fresh = true;
         var held = full != null;
         full = null;
         fullWanted = false;

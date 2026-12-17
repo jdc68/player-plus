@@ -25,6 +25,7 @@
                 <MenuItem x:Name="MenuCopy" Header="Copy" InputGestureText="{app:Shortcut CopyFile}" />
                 <MenuItem x:Name="MenuShowInFolder" Header="Show in folder" InputGestureText="{app:Shortcut ShowInFolder}" />
                 <MenuItem x:Name="MenuDelete" Header="Delete…" InputGestureText="{app:Shortcut Delete}" />
+                <MenuItem x:Name="MenuSaveRotation" Header="Save rotation" InputGestureText="{app:Shortcut SaveRotation}" />
                 <Separator x:Name="MenuFileSeparator" />
                 <MenuItem Header="Settings…" InputGestureText="{app:Shortcut Settings}" Click="OnSettingsClick" />
                 <MenuItem Header="Exit" Click="OnExitClick" />
@@ -64,8 +65,8 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <c:IconButton Icon="{StaticResource Icon.RotateLeft}" ToolTip="Rotate left" />
-                    <c:IconButton Icon="{StaticResource Icon.RotateRight}" ToolTip="Rotate right" />
+                    <c:IconButton x:Name="BtnRotateLeft" Icon="{StaticResource Icon.RotateLeft}" ToolTip="{app:Shortcut RotateLeft, Label=Rotate left}" />
+                    <c:IconButton x:Name="BtnRotateRight" Icon="{StaticResource Icon.RotateRight}" ToolTip="{app:Shortcut RotateRight, Label=Rotate right}" />
                     <Border Style="{StaticResource BarSeparator}" />
                     <c:IconButton x:Name="BtnCopy" Icon="{StaticResource Icon.Copy}" ToolTip="{app:Shortcut CopyFile, Label=Copy}" />
                     <c:IconButton x:Name="BtnShowInFolder" Icon="{StaticResource Icon.ShowInFolder}" ToolTip="{app:Shortcut ShowInFolder, Label=Show in folder}" />

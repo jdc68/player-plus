@@ -93,6 +93,18 @@ internal sealed class PhotoLoader
         wake.Set();
     }
 
+    // a bigger screen copy for a turned photo, through Loaded
+    public void Refine(string path, PhotoOrientation orientation)
+    {
+        lock (gate)
+        {
+            // a photo asked meanwhile wins
+            if (next != null) return;
+            next = new Request(path, version, orientation);
+        }
+        wake.Set();
+    }
+
     // the first decode pays for JIT and the WIC codec, the background mode pays it ahead
     public void Prewarm()
     {
@@ -157,7 +169,7 @@ internal sealed class PhotoLoader
             if (r.Version != version) return;
             var opened = clock.Elapsed.TotalMilliseconds;
 
-            if (photo.Thumbnail() is { } thumb && r.Version == version)
+            if (r.Turned == null && photo.Thumbnail() is { } thumb && r.Version == version)
             {
                 var small = BitmapSource.Create(thumb.Width, thumb.Height, 96, 96, PixelFormats.Bgr32, null, thumb.Bgr32, thumb.Width * 4);
                 small.Freeze();
@@ -166,7 +178,7 @@ internal sealed class PhotoLoader
             var previewed = clock.Elapsed.TotalMilliseconds;
             if (r.Version != version) return;
 
-            var (w, h) = Fit(photo);
+            var (w, h) = Fit(photo, r.Turned ?? photo.Orientation);
             var picture = Frame(r.Path ?? "", photo, w, h);
             if (r.Path == null) return;
             PerfLog.Decoded(r.Path, photo.Width, photo.Height, w, h, opened, previewed, clock.Elapsed.TotalMilliseconds);
@@ -219,7 +231,7 @@ internal sealed class PhotoLoader
         {
             var stamp = Stamp.Of(path);
             using var photo = PhotoSource.Open(path);
-            var (w, h) = Fit(photo);
+            var (w, h) = Fit(photo, photo.Orientation);
             var size = (long)w * 4 * h;
             lock (gate)
             {
@@ -240,11 +252,11 @@ internal sealed class PhotoLoader
         return true;
     }
 
-    private (int W, int H) Fit(PhotoSource photo)
+    private (int W, int H) Fit(PhotoSource photo, PhotoOrientation orientation)
     {
         (int W, int H) b;
         lock (gate) b = box == default ? (64, 64) : box;
-        return PhotoSource.FitSize(photo.Width, photo.Height, photo.Orientation, b.W, b.H);
+        return PhotoSource.FitSize(photo.Width, photo.Height, orientation, b.W, b.H);
     }
 
     // decoded into native memory and copied once into the bitmap: a WriteableBitmap would hold two copies
@@ -331,7 +343,7 @@ internal sealed class PhotoLoader
 
     private sealed record Cached(PhotoPicture Picture, Stamp Stamp);
 
-    private sealed record Request(string? Path, int Version);
+    private sealed record Request(string? Path, int Version, PhotoOrientation? Turned = null);
 
     private sealed record Ahead(string Current, IReadOnlyList<string> Paths)
     {
