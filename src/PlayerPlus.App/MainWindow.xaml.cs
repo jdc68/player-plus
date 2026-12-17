@@ -283,6 +283,8 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
+            pinned = false;
+            ApplyPin();
         }
         base.OnClosing(e);
     }
