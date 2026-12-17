@@ -673,7 +673,7 @@ public partial class MainWindow : Window
         drawer = new FolderDrawer(this);
         Grid.SetColumn(drawer, 1);
         Layout.Children.Add(drawer);
-        drawer.Binder.Activated += e => ShowFile(e.Path, fromPanel: true);
+        drawer.Binder.Activated += e => OpenFromSidebar(e.Path);
         drawer.SetPinned(pinned);
         drawer.List.ContextMenu = FileMenu();
         return drawer;
