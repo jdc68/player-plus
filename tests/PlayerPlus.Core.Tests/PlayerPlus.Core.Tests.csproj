@@ -16,5 +16,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PlayerPlus.Core\PlayerPlus.Core.csproj" />
     <ProjectReference Include="..\..\src\PlayerPlus.Imaging\PlayerPlus.Imaging.csproj" />
+    <ProjectReference Include="..\..\src\PlayerPlus.Media\PlayerPlus.Media.csproj" />
   </ItemGroup>
 </Project>

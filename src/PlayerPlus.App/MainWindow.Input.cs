@@ -77,6 +77,7 @@ public partial class MainWindow
             case Command.RotateLeft: RotatePhoto(-1); break;
             case Command.RotateRight: RotatePhoto(1); break;
             case Command.SaveRotation: SaveRotation(); break;
+            case Command.PlayPause when state.Mode == ChromeMode.Video: MediaHost.TogglePause(); break;
             case Command.Fullscreen: ToggleFullscreen(); break;
             case Command.ExitFullscreen: Escape(); break;
             case Command.Maximize: ToggleMaximize(); break;

@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
 using PlayerPlus.Imaging;
+using PlayerPlus.Media;
 using PlayerPlus.Interop;
 using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Formats;
@@ -47,6 +48,8 @@ public partial class MainWindow : Window
         photos = new PhotoLoader(Dispatcher, App.Settings.Current.PhotoCacheBytes);
         photos.Loaded += OnPhoto;
         photos.Failed += OnPhotoFailed;
+        MediaHost.Failed += OnMediaFailed;
+        MediaHost.Playing += OnMediaPlaying;
         Activated += (_, _) => RetryMissingCodec();
         WireZoom();
         IsVisibleChanged += (_, _) =>
@@ -55,6 +58,7 @@ public partial class MainWindow : Window
             if (IsVisible) return;
             // a hidden player keeps no decoded photos
             ClearPhoto();
+            MediaHost.Stop();
             StopSlideshow();
             LeaveFullscreen();
         };
@@ -155,7 +159,11 @@ public partial class MainWindow : Window
         if (!ShowModal(ConfirmDialog.Create(heading, detail, "Delete"))) return;
 
         // the next file goes on screen first, so the engine lets go of this one
-        if (currentPath != null && targets.Contains(currentPath, StringComparer.OrdinalIgnoreCase)) MoveOff(targets);
+        if (currentPath != null && targets.Contains(currentPath, StringComparer.OrdinalIgnoreCase))
+        {
+            if (MediaHost.Path != null) MediaHost.Release();
+            MoveOff(targets);
+        }
         bool done;
         try
         {
@@ -262,6 +270,7 @@ public partial class MainWindow : Window
     {
         SaveRecent();
         exiting = true;
+        MediaHost.Shutdown();
         Close();
         Application.Current.Shutdown();
     }
@@ -360,6 +369,7 @@ public partial class MainWindow : Window
         EmptyHint.Visibility = Visibility.Collapsed;
         if (mode == ChromeMode.Photo)
         {
+            MediaHost.Stop();
             // the last photo stays on screen until the next one is ready
             if (ImageHost.Visibility != Visibility.Visible) ImageHost.Show(null);
             // zoom belongs to one photo, its full frame goes with it
@@ -388,6 +398,7 @@ public partial class MainWindow : Window
         }
         ImageHost.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         MediaHost.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Collapsed;
+        if (mode == ChromeMode.Video) MediaHost.Play(path);
 
         if (chrome != null && state.Mode != ChromeMode.Empty && state.Mode != mode)
             chrome.ShowToast(mode == ChromeMode.Photo ? "Photo view" : "Media view");
@@ -419,6 +430,21 @@ public partial class MainWindow : Window
         ShowCodecHints(missing, null);
         EmptyHint.Text = "Can't open this photo";
         EmptyHint.Visibility = missing == null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnMediaFailed(string path, string reason)
+    {
+        if (!string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase)) return;
+        MediaHost.Stop();
+        MediaHost.Visibility = Visibility.Collapsed;
+        EmptyHint.Text = MpvLibrary.IsLoaded ? "Can't play this file" : "Can't load the video engine (libmpv-2.dll)";
+        EmptyHint.Visibility = Visibility.Visible;
+    }
+
+    private void OnMediaPlaying(string path, double ms, double duration)
+    {
+        PerfLog.MediaPlaying(path, ms, duration, photoClock);
+        photoClock = 0;
     }
 
     // back from Microsoft Store, the extension may be there now
@@ -489,6 +515,7 @@ public partial class MainWindow : Window
         EmptyHint.Visibility = Visibility.Collapsed;
         HideCodecHints();
         ClearPhoto();
+        MediaHost.Stop();
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;
         state = FolderState(dir);
@@ -675,6 +702,7 @@ public partial class MainWindow : Window
         // the last file of the folder is going
         currentPath = null;
         ClearPhoto();
+        MediaHost.Stop();
         ImageHost.Visibility = Visibility.Collapsed;
         MediaHost.Visibility = Visibility.Collapsed;
         if (folder != null) state = FolderState(folder.Folder);
@@ -731,6 +759,7 @@ public partial class MainWindow : Window
         Show();
         PrewarmPanels();
         photos.Prewarm();
+        MediaHost.Warm();
     }
 
     private void HideAfterPrewarm(object? sender, EventArgs e)

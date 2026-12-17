@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <LibMpv>$(MSBuildThisFileDirectory)..\..\deps\libmpv\libmpv-2.dll</LibMpv>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\PlayerPlus.Interop\PlayerPlus.Interop.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(LibMpv)" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('$(LibMpv)')" />
   </ItemGroup>
 </Project>

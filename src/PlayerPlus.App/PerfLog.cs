@@ -50,6 +50,20 @@ internal static class PerfLog
         Write($"picture_copied\tfile={System.IO.Path.GetFileName(file)}\tsize={width}x{height}\tpng={png}\tms={ms:F1}");
     }
 
+    public static void MediaEngine(double ms, bool libraryLoaded)
+    {
+        if (Path == null) return;
+        Write($"media_engine\tcreate_ms={ms:F1}\tlibrary_was_loaded={libraryLoaded}");
+    }
+
+    // from loadfile to the first played frame, and from the client when the file came with the request
+    public static void MediaPlaying(string file, double ms, double duration, long clientStartedAt)
+    {
+        if (Path == null) return;
+        var client = clientStartedAt != 0 ? $"\tclient_to_playing_ms={SinceClient(clientStartedAt):F1}" : "";
+        Write($"media_playing\tfile={System.IO.Path.GetFileName(file)}\tload_ms={ms:F1}\tduration={duration:F1}{client}");
+    }
+
     public static bool Enabled => Path != null;
 
     // from the key to the first frame at the new size
