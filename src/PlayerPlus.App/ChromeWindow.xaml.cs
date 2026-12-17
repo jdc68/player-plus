@@ -112,6 +112,7 @@ public partial class ChromeWindow : Window
         // Hidden, not Collapsed: the prewarm then builds both bars
         PhotoBar.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Hidden;
         VideoBar.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Hidden;
+        BtnInfo.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
         BottomScrim.Visibility = mode == ChromeMode.Empty ? Visibility.Hidden : Visibility.Visible;
         TitleText.Text = state.Title;
         MetaText.Text = state.Meta;

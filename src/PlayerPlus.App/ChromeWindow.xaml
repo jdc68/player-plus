@@ -48,6 +48,8 @@
                     <c:IconButton x:Name="BtnMax" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Maximize}" ToolTip="Maximize" />
                     <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close" />
                 </StackPanel>
+                <c:IconButton x:Name="BtnInfo" DockPanel.Dock="Right" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Info}" IconSize="16"
+                              ToolTip="{app:Shortcut Info, Label=Info}" Visibility="Collapsed" />
                 <TextBlock Style="{StaticResource Text.OnScrim}" Margin="20,0,16,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
 <Run x:Name="TitleText" FontWeight="Medium" Text="Player+" /><Run Text="&#x2003;" /><Run x:Name="MetaText" Foreground="{StaticResource Brush.TextOnScrim}" /></TextBlock>
             </DockPanel>
@@ -84,7 +86,6 @@
                     <Button x:Name="BtnFit" Style="{StaticResource TextButton}" Content="Fit" ToolTip="{app:Shortcut ZoomFit, Label=Fit to window}" Focusable="False" />
                     <c:IconButton x:Name="BtnZoomIn" Icon="{StaticResource Icon.ZoomIn}" ToolTip="{app:Shortcut ZoomIn, Label=Zoom in}" />
                     <Border Style="{StaticResource BarSeparator}" />
-                    <c:IconButton x:Name="BtnInfo" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Info}" ToolTip="{app:Shortcut Info, Label=Info}" />
                     <c:IconButton x:Name="BtnPanelPhoto" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />
                     <c:IconButton x:Name="BtnFullscreenPhoto" Icon="{StaticResource Icon.Fullscreen}" ToolTip="{app:Shortcut Fullscreen, Label=Full screen}" />
                 </StackPanel>
