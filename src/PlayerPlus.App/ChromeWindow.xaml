@@ -206,7 +206,8 @@
                         <c:IconButton x:Name="BtnRepeat" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Repeat}" Visibility="Collapsed" />
                     </StackPanel>
                     <StackPanel x:Name="RightGroup" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button x:Name="BtnSpeed" Style="{StaticResource TextButton}" Content="1×" ToolTip="Speed ([ ])" />
+                        <!-- the time's font, as the volume and zoom -->
+                        <Button x:Name="BtnSpeed" Style="{StaticResource TextButton}" FontFamily="{StaticResource Font.Mono}" Content="1×" ToolTip="Speed ([ ])" />
                         <c:IconButton x:Name="BtnSubtitles" Icon="{StaticResource Icon.Subtitles}" ToolTip="{app:Shortcut Subtitles, Label=Subtitles}" />
                         <c:IconButton x:Name="BtnAudioTrack" Icon="{StaticResource Icon.AudioTrack}" ToolTip="{app:Shortcut AudioTrack, Label=Audio track}" />
                         <c:IconButton x:Name="BtnAutoNext" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.AutoNext}" ToolTip="Play next automatically" />
