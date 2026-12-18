@@ -242,7 +242,7 @@ public partial class MainWindow
     {
         // a song already over would jump to the queued one at once, under a seek meant for it
         if (!SongShown || !Same(MediaHost.Path, currentPath) || MediaHost.AtEnd) return;
-        var next = App.Settings.Current.Repeat != RepeatMode.One ? SongAfter(1) : null;
+        var next = App.Settings.Current.Repeat != RepeatMode.One && PlaysOn ? SongAfter(1) : null;
         MediaHost.Queue(Same(next, currentPath) ? null : next);
     }
 

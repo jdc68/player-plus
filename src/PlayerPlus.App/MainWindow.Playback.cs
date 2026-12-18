@@ -28,8 +28,7 @@ public partial class MainWindow
         };
         MediaHost.Ended += () =>
         {
-            // songs play on through the folder, videos only with auto next
-            if (SongShown || (App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video)) Step(1);
+            if (PlaysOn) Step(1);
         };
     }
 
@@ -96,9 +95,15 @@ public partial class MainWindow
         if (wait) save.Wait(TimeSpan.FromSeconds(2));
     }
 
+    // repeating the folder goes on to the next song whatever the switch says
+    private bool PlaysOn => SongShown
+        ? App.Settings.Current.SongAutoNext || App.Settings.Current.Repeat == RepeatMode.All
+        : App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video;
+
     internal void ToggleAutoNext()
     {
-        var on = App.Settings.Current.AutoNext = !App.Settings.Current.AutoNext;
+        var s = App.Settings.Current;
+        var on = SongShown ? s.SongAutoNext = !s.SongAutoNext : s.AutoNext = !s.AutoNext;
         SaveSettings();
         chrome?.UpdateAutoNext();
         chrome?.ShowToast(on ? "Play next automatically" : "Stop at the end");

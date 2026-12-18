@@ -64,7 +64,9 @@ public partial class ChromeWindow
         var song = audioLayout;
         var small = pipLayout || miniLayout;
         BtnBack.Visibility = BtnForward.Visibility = Shown(!song);
-        BtnSpeed.Visibility = BtnSubtitles.Visibility = BtnAudioTrack.Visibility = BtnAutoNext.Visibility = Shown(!song && !small);
+        BtnSpeed.Visibility = BtnSubtitles.Visibility = BtnAudioTrack.Visibility = Shown(!song && !small);
+        BtnAutoNext.Visibility = Shown(!small);
+        UpdateAutoNext();
         BtnShuffle.Visibility = BtnRepeat.Visibility = Shown(song && !small);
         BtnPanelVideo.Visibility = Shown(!small);
         BtnMini.Visibility = Shown(song);

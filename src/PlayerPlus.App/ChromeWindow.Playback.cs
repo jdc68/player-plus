@@ -287,7 +287,7 @@ public partial class ChromeWindow
 
     internal void UpdateAutoNext()
     {
-        var on = App.Settings.Current.AutoNext;
+        var on = audioLayout ? App.Settings.Current.SongAutoNext : App.Settings.Current.AutoNext;
         BtnAutoNext.IsActive = on;
         BtnAutoNext.ToolTip = on ? "Play next automatically: on" : "Play next automatically: off";
     }

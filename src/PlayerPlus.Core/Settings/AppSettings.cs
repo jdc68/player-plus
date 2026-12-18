@@ -38,8 +38,11 @@ public sealed class AppSettings
 
     public int SeekStep => Math.Clamp(SeekSeconds, 1, 30);
 
-    // at the end of a video or song the next one of the panel plays
+    // at the end of a video the next one of the panel plays
     public bool AutoNext { get; set; }
+
+    // songs have their own switch, on as before it was there
+    public bool SongAutoNext { get; set; } = true;
 
     // off by default: L and A do nothing and the menu leaves them out
     public bool AbLoop { get; set; }
