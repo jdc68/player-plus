@@ -9,8 +9,6 @@ namespace PlayerPlus.App;
 
 public partial class MainWindow
 {
-    private const double InfoWidth = 280;
-
     private static readonly string[] InfoProperties =
     [
         "System.Photo.DateTaken", "System.Photo.CameraManufacturer", "System.Photo.CameraModel", "System.Photo.LensModel",
@@ -37,8 +35,6 @@ public partial class MainWindow
     private async void UpdateInfo()
     {
         var show = infoShown && InfoFits;
-        ZoomMap.Margin = new Thickness(0, 80, show ? 16 + InfoWidth + 12 : 16, 0);
-        if (chrome != null) chrome.ZoomMap.Margin = ZoomMap.Margin;
         if (!show)
         {
             chrome?.ShowInfo(null, []);
@@ -109,7 +105,7 @@ public partial class MainWindow
             var tags = MediaHost.Tags;
             add("Artist", tags?.Artist);
             add("Album", Join(tags?.Album, tags?.Year));
-            add("Genre", MediaHost.Tag("genre"));
+            add("Genre", MediaHost.MetadataTag("genre"));
             add("Length", facts?.Length);
             add("Audio", facts?.Audio);
             add("Bitrate", facts?.Bitrate);

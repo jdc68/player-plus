@@ -338,14 +338,21 @@ public partial class ChromeWindow : Window
     }
 
     // any file, but the mini player and picture in picture are too small for its panel
-    private void UpdateInfoButton() =>
-        BtnInfo.Visibility = mode != ChromeMode.Empty && !miniLayout && !pipLayout ? Visibility.Visible : Visibility.Collapsed;
+    private void UpdateInfoButton()
+    {
+        var shown = mode != ChromeMode.Empty && !miniLayout && !pipLayout;
+        BtnInfo.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        // the title follows the button closely, as it follows the window's edge
+        TitleBlock.Margin = new Thickness(shown ? 4 : 20, 0, 16, 0);
+    }
 
     // null title hides the panel
     internal void ShowInfo(string? title, IReadOnlyList<(string Label, string Value)> rows)
     {
         BtnInfo.IsActive = title != null;
         InfoPanel.Visibility = title != null ? Visibility.Visible : Visibility.Collapsed;
+        // a RAW's preview note moves aside for the panel
+        BtnCameraPreview.Margin = new Thickness(title != null ? InfoPanel.Margin.Left + InfoPanel.Width + 12 : 12, 38, 0, 0);
         if (title == null) return;
         InfoTitle.Text = title;
         InfoTitle.ToolTip = title;
@@ -417,9 +424,7 @@ public partial class ChromeWindow : Window
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
         // what sits at the right moves left of the drawer
         var right = drawer ? FolderDrawer.DrawerWidth + DrawerGap : 0;
-        // in the corner, the close button's middle above its own; beside the drawer while it's out
-        BtnInfo.Margin = new Thickness(0, 40, right > 0 ? right + 12 : 7, 0);
-        InfoPanel.Margin = ZoomMap.Margin = new Thickness(0, 80, 16 + right, 0);
+        ZoomMap.Margin = new Thickness(0, 80, 16 + right, 0);
         PlaceDrawer();
         BtnPanelVideo.IsActive = BtnPanelPhoto.IsActive = active;
         Sync();
@@ -535,8 +540,8 @@ public partial class ChromeWindow : Window
         timer.Start();
     }
 
-    // below the window buttons, above the bars and off any button, so a close, a seek or the info button never brings it out
-    private bool AtPeekEdge(Point p) => p.X >= Root.ActualWidth - PeekEdge && p.Y >= DrawerTop && !OverBars(p) && !IsOverControls();
+    // below the window buttons and above the bars, so a close or a seek never brings it out
+    private bool AtPeekEdge(Point p) => p.X >= Root.ActualWidth - PeekEdge && p.Y >= DrawerTop && !OverBars(p);
 
     private bool PeekBusy => Menu.IsOpen || openMenus > 0 || hostedDrawer is { IsFiltering: true } || hostedDrawer?.List.ContextMenu is { IsOpen: true }
         || Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed;

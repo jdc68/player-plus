@@ -93,13 +93,12 @@
                 <!-- the mini player shows only this at the left -->
                 <c:IconButton x:Name="BtnLeavePip" DockPanel.Dock="Left" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.LeavePip}"
                               ToolTip="{app:Shortcut PictureInPicture, Label=Back to the full player}" Visibility="Collapsed" />
+                <!-- the top left corner, before the title; its panel opens below it -->
+                <c:IconButton x:Name="BtnInfo" DockPanel.Dock="Left" Width="36" Height="36" Margin="6,0,0,0" Style="{StaticResource IconButton.Muted}"
+                              Icon="{StaticResource Icon.Info}" ToolTip="{app:Shortcut Info, Label=Info}" Visibility="Collapsed" />
                 <TextBlock x:Name="TitleBlock" Style="{StaticResource Text.OnScrim}" Margin="20,0,16,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
 <Run x:Name="TitleText" FontWeight="Medium" Text="Player+" /><Run Text="&#x2003;" /><Run x:Name="MetaText" Foreground="{StaticResource Brush.TextOnScrim}" /></TextBlock>
             </DockPanel>
-
-            <!-- under the window buttons, in the corner below the close button, above its panel -->
-            <c:IconButton x:Name="BtnInfo" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,7,0" Style="{StaticResource IconButton.Muted}"
-                          Icon="{StaticResource Icon.Info}" ToolTip="{app:Shortcut Info, Label=Info}" Visibility="Collapsed" />
 
             <!-- a RAW Windows can't decode shows the camera's own JPEG -->
             <Button x:Name="BtnCameraPreview" Style="{StaticResource TextButton}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,38,0,0"
@@ -242,7 +241,7 @@
         <v:ZoomMap x:Name="ZoomMap" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,80,16,0" />
 
         <!-- stays while the bars fade, closed with I or Esc -->
-        <Border x:Name="InfoPanel" Width="280" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,80,16,0"
+        <Border x:Name="InfoPanel" Width="280" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,44,0,0"
                 Background="{StaticResource Brush.Menu}" BorderBrush="{StaticResource Brush.MenuBorder}" BorderThickness="1"
                 CornerRadius="6" Padding="16,14,16,16" Visibility="Collapsed">
             <StackPanel>

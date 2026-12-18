@@ -676,7 +676,7 @@ public sealed class MediaView : UserControl
         }
     }
 
-    public string? Tag(string key)
+    public string? MetadataTag(string key)
     {
         if (player is not { } p || Path == null) return null;
         try
