@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
@@ -29,6 +30,8 @@ public partial class ChromeWindow
     private double shownDuration = -1;
     private double shownMarksWidth = -1;
     private double shownSpeed = 1;
+    private bool? volumeFolded;
+    private const double VolumeFoldMs = 140;
 
     private MediaView Media => main.MediaHost;
 
@@ -207,9 +210,29 @@ public partial class ChromeWindow
             VolumeBar.ClearValue(ForegroundProperty);
             VolumeText.ClearValue(ForegroundProperty);
         }
+        FoldVolume(media.Muted);
         var muted = media.Muted || volume == 0;
         BtnMute.Icon = (Geometry)FindResource(muted ? "Icon.VolumeMuted" : "Icon.Volume");
         BtnMute.ToolTip = ShortcutExtension.Text(Command.Mute, media.Muted ? "Unmute" : "Mute");
+    }
+
+    // muted, the slider and its number fold away behind the speaker; unmuted, they come back with the volume they had
+    private void FoldVolume(bool fold)
+    {
+        if (fold == volumeFolded) return;
+        var animate = volumeFolded != null && IsVisible;
+        volumeFolded = fold;
+        VolumeFold.IsHitTestVisible = !fold;
+        var area = VolumeArea.Width + VolumeArea.Margin.Left + VolumeArea.Margin.Right;
+        var full = area + (VolumeText.Visibility == Visibility.Visible ? VolumeText.Width : 0);
+        // not ActualWidth: a folded panel keeps its children's width there and is only clipped
+        var duration = TimeSpan.FromMilliseconds(animate ? VolumeFoldMs : 0);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var width = new DoubleAnimation(double.IsNaN(VolumeFold.Width) ? full : VolumeFold.Width, fold ? 0 : full, duration) { EasingFunction = ease };
+        // open again, the width follows the layout once more, as in the mini player
+        width.Completed += (_, _) => { if (volumeFolded == false) { VolumeFold.BeginAnimation(WidthProperty, null); VolumeFold.Width = double.NaN; } };
+        VolumeFold.BeginAnimation(WidthProperty, width);
+        VolumeFold.BeginAnimation(OpacityProperty, new DoubleAnimation(fold ? 0 : 1, duration) { EasingFunction = ease });
     }
 
     private void UpdateChapterMarks()

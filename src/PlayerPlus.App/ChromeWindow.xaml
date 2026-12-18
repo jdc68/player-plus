@@ -176,15 +176,18 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="VolumeGroup" Orientation="Horizontal" HorizontalAlignment="Left">
                         <c:IconButton x:Name="BtnMute" Icon="{StaticResource Icon.Volume}" ToolTip="{app:Shortcut Mute, Label=Mute}" />
-                        <Grid x:Name="VolumeArea" Width="92" Height="20" Margin="0,0,4,0" Background="Transparent" Cursor="Arrow"
-                              ToolTip="Double-click for 100%">
-                            <!-- where 100% is, above it the sound may clip -->
-                            <Border Width="1" Height="6" HorizontalAlignment="Center" Background="{StaticResource Brush.TextFaint}" IsHitTestVisible="False" />
-                            <Slider x:Name="VolumeBar" Margin="4,0" Minimum="0" Maximum="200" Value="100" IsHitTestVisible="False" />
-                        </Grid>
-                        <!-- the zoom's font: no slashed zeros -->
-                        <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Base}" FontSize="12" Width="40" Text="100%"
-                                   Background="Transparent" ToolTip="Double-click for 100%" />
+                        <!-- folds away while muted -->
+                        <StackPanel x:Name="VolumeFold" Orientation="Horizontal" ClipToBounds="True">
+                            <Grid x:Name="VolumeArea" Width="92" Height="20" Margin="0,0,4,0" Background="Transparent" Cursor="Arrow"
+                                  ToolTip="Double-click for 100%">
+                                <!-- where 100% is, above it the sound may clip -->
+                                <Border Width="1" Height="6" HorizontalAlignment="Center" Background="{StaticResource Brush.TextFaint}" IsHitTestVisible="False" />
+                                <Slider x:Name="VolumeBar" Margin="4,0" Minimum="0" Maximum="200" Value="100" IsHitTestVisible="False" />
+                            </Grid>
+                            <!-- the zoom's font: no slashed zeros -->
+                            <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Base}" FontSize="12" Width="40" Text="100%"
+                                       Background="Transparent" ToolTip="Double-click for 100%" />
+                        </StackPanel>
                         <!-- only while the video is zoomed or filled -->
                         <Button x:Name="BtnVideoZoom" Style="{StaticResource TextButton}" Visibility="Collapsed" ToolTip="Zoom (Ctrl+wheel, 0 to fit)">
                             <StackPanel Orientation="Horizontal">
