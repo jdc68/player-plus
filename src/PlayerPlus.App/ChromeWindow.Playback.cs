@@ -170,7 +170,8 @@ public partial class ChromeWindow
         if (chromeShown) clock.Start();
         var media = Media;
         var duration = media.Duration;
-        var position = scrubbing ? scrubTime : media.Position;
+        // the last frame starts a little before the end, and an MP3 without a header guesses its length long
+        var position = scrubbing ? scrubTime : media.AtEnd && duration > 0 ? duration : media.Position;
         TimeText.Text = Clock(position, duration);
         DurationText.Text = Clock(duration, duration);
         SeekBar.Value = duration > 0 ? Math.Clamp(position / duration, 0, 1) : 0;
