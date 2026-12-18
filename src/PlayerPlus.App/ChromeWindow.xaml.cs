@@ -44,6 +44,8 @@ public partial class ChromeWindow : Window
     private readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromSeconds(2) };
     // a bit longer than the system maximize/minimize animation
     private readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly DispatcherTimer peekIn = new();
+    private readonly DispatcherTimer peekOut = new();
     private nint hwnd;
     private bool prewarmCloaked;
     private Point lastMouse = new(double.NaN, double.NaN);
@@ -66,7 +68,15 @@ public partial class ChromeWindow : Window
         };
         idle.Tick += (_, _) => HideChrome();
         settle.Tick += (_, _) => Settle();
+        peekIn.Tick += (_, _) => PeekIn();
+        peekOut.Tick += (_, _) => PeekOut();
         Root.MouseMove += OnMouseMove;
+        Root.MouseLeave += (_, _) =>
+        {
+            peekIn.Stop();
+            // a cursor that ran past the edge may come back
+            if (main.Peeking) Restart(peekOut, 800);
+        };
         Root.PreviewMouseLeftButtonDown += OnPreviewMouseDown;
         Root.MouseLeftButtonDown += OnMouseDown;
         Root.PreviewMouseDown += (_, _) => { if (!main.IsActive) main.Activate(); };
@@ -352,8 +362,11 @@ public partial class ChromeWindow : Window
     // the drawer floats: this far from the right edge and from the bars, below the window buttons
     private const double DrawerGap = 20;
     private const double DrawerTop = 48;
-    private const double DrawerShowMs = 260;
-    private const double DrawerHideMs = 220;
+    private const double DrawerShowMs = 200;
+    private const double DrawerHideMs = 160;
+    // the cursor this close to the right edge, and held there, brings the closed side panel out
+    private const double PeekEdge = 6;
+    private const double PeekSlack = 40;
 
     // over the right of the picture, from the top down to the bars; the picture keeps its size
     internal void HostDrawer(FolderDrawer drawer)
@@ -472,6 +485,7 @@ public partial class ChromeWindow : Window
         if (audioLayout || !chromeShown || Menu.IsOpen || openMenus > 0 || IsOverControls() || hostedDrawer is { IsFiltering: true }
             || (mode == ChromeMode.Video && main.MediaHost.Paused)) return;
         chromeShown = false;
+        if (main.Peeking) main.Peek(false);
         LiftSubtitles();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
         UpdateDrawer();
@@ -506,6 +520,49 @@ public partial class ChromeWindow : Window
         drawer.BeginAnimation(OpacityProperty, fade);
         var ease = new CubicEase { EasingMode = shown ? EasingMode.EaseOut : EasingMode.EaseIn };
         slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(shown ? 0 : FolderDrawer.DrawerWidth + DrawerGap, duration) { EasingFunction = ease });
+    }
+
+    private static void Restart(DispatcherTimer timer, double ms)
+    {
+        timer.Stop();
+        timer.Interval = TimeSpan.FromMilliseconds(ms);
+        timer.Start();
+    }
+
+    // beside the panel, below the window buttons and above the bars, so a close or a seek never brings it out
+    private bool AtPeekEdge(Point p) => p.X >= Root.ActualWidth - PeekEdge && p.Y >= DrawerTop && !OverBars(p);
+
+    private bool PeekBusy => Menu.IsOpen || openMenus > 0 || hostedDrawer is { IsFiltering: true } || hostedDrawer?.List.ContextMenu is { IsOpen: true }
+        || Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed;
+
+    private void TrackPeek(Point p)
+    {
+        if (!AtPeekEdge(p)) peekIn.Stop();
+        // on the screen's edge the cursor stops at once; a window's edge it may just be passing on the way to resize
+        else if (!peekIn.IsEnabled && main.CanPeek) Restart(peekIn, main.WindowState == WindowState.Maximized || main.IsFullscreen ? 120 : 250);
+        if (!main.Peeking) return;
+        if (p.X < Root.ActualWidth - FolderDrawer.DrawerWidth - DrawerGap - PeekSlack)
+        {
+            if (!peekOut.IsEnabled) Restart(peekOut, 300);
+        }
+        else
+        {
+            peekOut.Stop();
+        }
+    }
+
+    private void PeekIn()
+    {
+        peekIn.Stop();
+        if (Root.IsMouseOver && AtPeekEdge(lastMouse) && !PeekBusy && main.CanPeek) main.Peek(true);
+    }
+
+    private void PeekOut()
+    {
+        peekOut.Stop();
+        if (PeekBusy || OverDrawer) return;
+        if (Root.IsMouseOver && lastMouse.X >= Root.ActualWidth - FolderDrawer.DrawerWidth - DrawerGap - PeekSlack) return;
+        main.Peek(false);
     }
 
     // the strip of the bottom bars, the gaps between their buttons too
@@ -544,6 +601,7 @@ public partial class ChromeWindow : Window
         if (p == lastMouse) return;
         lastMouse = p;
         ShowChrome();
+        TrackPeek(p);
         Root.Cursor = EdgeAt(p) switch
         {
             1 or 2 => Cursors.SizeWE,

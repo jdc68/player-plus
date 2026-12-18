@@ -184,12 +184,14 @@ public partial class MainWindow : Window
     // the thumbnails stay with Tab, the button beside them opens the side panel
     internal void TogglePhotoSidebar()
     {
+        peek = false;
         App.Settings.Current.ShowPhotoSidebar = !App.Settings.Current.ShowPhotoSidebar;
         ApplySettings();
     }
 
     internal void TogglePanel()
     {
+        peek = false;
         App.Settings.Current.ShowPanel = !App.Settings.Current.ShowPanel;
         settingsWindow?.Refresh();
         ApplySettings();
@@ -680,9 +682,8 @@ public partial class MainWindow : Window
 
         var panelShown = App.Settings.Current.ShowPanel;
         var photoSidebar = App.Settings.Current.ShowPhotoSidebar;
-        // the small picture-in-picture window is only the video, the mini player only the song
-        var showDrawer = folder != null && !InPip && !InMini
-            && (state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
+        if (!DrawerFits) peek = false;
+        var showDrawer = DrawerFits && (SidebarWanted || peek);
         if (showDrawer) EnsureDrawer();
         ZoomMap.Margin = new Thickness(0, 80, 16 + (showDrawer ? FolderDrawer.DrawerWidth : 0), 0);
         if (drawer != null)
@@ -738,9 +739,33 @@ public partial class MainWindow : Window
         else drawer.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // the small picture-in-picture window is only the video, the mini player only the song
+    private bool DrawerFits => folder != null && !InPip && !InMini && state.Mode != ChromeMode.Empty;
+
+    private bool SidebarWanted => state.Mode == ChromeMode.Photo ? App.Settings.Current.ShowPhotoSidebar : App.Settings.Current.ShowPanel;
+
+    // shown for a while by the cursor at the right edge, the setting stays as it was
+    private bool peek;
+
+    internal bool Peeking => peek;
+
+    internal bool CanPeek => DrawerFits && drawer is not { IsOpen: true };
+
+    internal void Peek(bool on)
+    {
+        if (peek == on) return;
+        peek = on;
+        SyncPanels();
+    }
+
     internal void CloseSidebar()
     {
         if (drawer is not { IsOpen: true }) return;
+        if (peek)
+        {
+            Peek(false);
+            if (!SidebarWanted) return;
+        }
         if (state.Mode == ChromeMode.Photo) TogglePhotoSidebar();
         else TogglePanel();
     }
