@@ -34,6 +34,7 @@ public partial class MainWindow
         {
             if (MediaHost.Tags is not { } tags || !SongShown || !Same(MediaHost.Path, currentPath)) return;
             ShowSong(tags);
+            UpdateSession();
         };
         MediaHost.Resumed += QueueNext;
         MediaHost.Advanced += path =>
@@ -138,6 +139,7 @@ public partial class MainWindow
             if (!Same(path, currentPath)) return;
             songCover = cover;
             chrome?.ShowCover(cover);
+            UpdateSession();
         });
     }
 

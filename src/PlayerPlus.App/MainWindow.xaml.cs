@@ -52,11 +52,13 @@ public partial class MainWindow : Window
         MediaHost.Playing += OnMediaPlaying;
         WirePlayback();
         WireAudio();
+        WireSession();
         Activated += (_, _) => RetryMissingCodec();
         WireZoom();
         IsVisibleChanged += (_, _) =>
         {
             chrome?.Follow(IsVisible);
+            UpdateSession();
             if (IsVisible) return;
             // a hidden player keeps no decoded photos
             ClearPhoto();
@@ -345,6 +347,9 @@ public partial class MainWindow : Window
                 break;
             // runs before the WindowChrome hook, which would take the whole window
             // full screen covers the whole monitor, the taskbar too
+            case User32.WM_APPCOMMAND when HandleAppCommand(lParam):
+                handled = true;
+                return 1;
             case User32.WM_NCCALCSIZE when wParam != 0 && User32.IsZoomed(hwnd) && !IsFullscreen:
                 User32.ClipToWorkArea(lParam);
                 handled = true;
@@ -393,6 +398,7 @@ public partial class MainWindow : Window
         SyncPanels();
         RestartSlideshow();
         UpdateInfo();
+        UpdateSession();
     }
 
     private void ShowContent(string path)
@@ -590,6 +596,7 @@ public partial class MainWindow : Window
         ReplaceFolder(dir, null, subfolders || App.Settings.Current.IncludeSubfolders);
         SyncPanels();
         UpdateInfo();
+        UpdateSession();
     }
 
     // a folder opened with its subfolders keeps them while its files are played
@@ -797,6 +804,7 @@ public partial class MainWindow : Window
     private void ShowNoMedia()
     {
         LeaveAudio();
+        UpdateSession();
         EmptyHint.Text = "No photos, videos or music in this folder";
         EmptyHint.Visibility = Visibility.Visible;
     }

@@ -6,6 +6,7 @@ public static partial class User32
 {
     public const int WM_WINDOWPOSCHANGED = 0x0047;
     public const int WM_NCCALCSIZE = 0x0083;
+    public const int WM_APPCOMMAND = 0x0319;
     public const int WM_NCHITTEST = 0x0084;
     public const int HTCLIENT = 1;
     public const int WM_SYSCOMMAND = 0x0112;

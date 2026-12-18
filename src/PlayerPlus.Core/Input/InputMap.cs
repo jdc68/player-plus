@@ -109,6 +109,7 @@ public static class Vk
     public const int Tab = 0x09, Enter = 0x0D, Escape = 0x1B, Space = 0x20;
     public const int PageUp = 0x21, PageDown = 0x22, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, Delete = 0x2E;
     public const int NumPad0 = 0x60, NumPad1 = 0x61, Add = 0x6B, Subtract = 0x6D, F4 = 0x73;
+    public const int MediaNext = 0xB0, MediaPrevious = 0xB1, MediaPlayPause = 0xB3;
     public const int OemPlus = 0xBB, OemComma = 0xBC, OemMinus = 0xBD, OemPeriod = 0xBE, OemOpenBracket = 0xDB, OemCloseBracket = 0xDD;
 
     internal static readonly Dictionary<int, string> Names = new()
@@ -116,6 +117,7 @@ public static class Vk
         [Tab] = "Tab", [Enter] = "Enter", [Escape] = "Esc", [Space] = "Space",
         [PageUp] = "PgUp", [PageDown] = "PgDn", [Left] = "Left", [Up] = "Up", [Right] = "Right", [Down] = "Down", [Delete] = "Del",
         [NumPad0] = "Num0", [NumPad1] = "Num1", [Add] = "Num+", [Subtract] = "Num-", [F4] = "F4",
+        [MediaNext] = "Next track", [MediaPrevious] = "Previous track", [MediaPlayPause] = "Play/Pause",
         [OemPlus] = "=", [OemComma] = ",", [OemMinus] = "-", [OemPeriod] = ".", [OemOpenBracket] = "[", [OemCloseBracket] = "]",
     };
 }
@@ -247,6 +249,10 @@ public static class InputMap
         Add('O', ctrl, any, Command.OpenFile);
         Add('O', ctrl | shift, any, Command.OpenFolder);
         Add(Vk.OemComma, ctrl, any, Command.Settings);
+        // the keyboard's media keys, last so menus show the plain keys
+        Key(Vk.MediaPlayPause, media, Command.PlayPause);
+        Key(Vk.MediaNext, file, Command.NextFile);
+        Key(Vk.MediaPrevious, file, Command.PreviousFile);
         return list;
     }
 }

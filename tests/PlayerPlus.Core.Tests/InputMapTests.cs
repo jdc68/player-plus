@@ -87,6 +87,9 @@ public class InputMapTests
     [InlineData('O', KeyMods.Ctrl, InputMode.Empty, Command.OpenFile)]
     [InlineData('O', KeyMods.Ctrl | KeyMods.Shift, InputMode.Photo, Command.OpenFolder)]
     [InlineData(Vk.OemComma, KeyMods.Ctrl, InputMode.Empty, Command.Settings)]
+    [InlineData(Vk.MediaPlayPause, KeyMods.None, InputMode.Media, Command.PlayPause)]
+    [InlineData(Vk.MediaNext, KeyMods.None, InputMode.Media, Command.NextFile)]
+    [InlineData(Vk.MediaPrevious, KeyMods.None, InputMode.Photo, Command.PreviousFile)]
     public void Table_4_8(int code, KeyMods mods, InputMode scope, Command command)
     {
         Assert.Equal(command, InputMap.Find(new Gesture(code, mods), scope));
