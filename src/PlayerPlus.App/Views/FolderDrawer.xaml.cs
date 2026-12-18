@@ -44,6 +44,9 @@ public partial class FolderDrawer : UserControl
 
     internal bool IsFiltering { get; private set; }
 
+    // open by the settings; it stays on screen while it slides away
+    internal bool IsOpen { get; set; }
+
     internal void Show(FolderModel folder)
     {
         if (folder != model) IsFiltering = false;

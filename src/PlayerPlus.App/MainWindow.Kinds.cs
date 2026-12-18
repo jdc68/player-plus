@@ -34,7 +34,7 @@ public partial class MainWindow
 
     private void KeepSidebar(MediaKind kind)
     {
-        if (drawer is not { Visibility: Visibility.Visible } || kind == CurrentKind) return;
+        if (drawer is not { IsOpen: true } || kind == CurrentKind) return;
         if (kind == MediaKind.Photo) App.Settings.Current.ShowPhotoSidebar = true;
         else App.Settings.Current.ShowPanel = true;
         SaveSettings();

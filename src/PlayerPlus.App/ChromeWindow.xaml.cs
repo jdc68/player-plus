@@ -352,6 +352,7 @@ public partial class ChromeWindow : Window
     // the drawer floats: this far from the right edge and from the bars, below the window buttons
     private const double DrawerGap = 20;
     private const double DrawerTop = 48;
+    private const double DrawerSlideMs = 180;
 
     // over the right of the picture, from the top down to the bars; the picture keeps its size
     internal void HostDrawer(FolderDrawer drawer)
@@ -361,7 +362,8 @@ public partial class ChromeWindow : Window
         // the overlay takes no keyboard focus, and a ListBox item selects only once focused
         drawer.List.PreviewMouseLeftButtonDown += OnListMouseDown;
         Root.Children.Insert(Root.Children.IndexOf(Chrome) + 1, drawer);
-        FadeDrawer(chromeShown, 0);
+        drawerShown = null;
+        UpdateDrawer(animate: false);
         // a right click off the list is no player menu
         Root.ContextMenuOpening += (_, e) =>
         {
@@ -459,7 +461,7 @@ public partial class ChromeWindow : Window
         UpdateMedia();
         LiftSubtitles();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)));
-        FadeDrawer(true, 150);
+        UpdateDrawer();
     }
 
     private void HideChrome()
@@ -471,16 +473,36 @@ public partial class ChromeWindow : Window
         chromeShown = false;
         LiftSubtitles();
         Chrome.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
-        FadeDrawer(false, 200);
+        UpdateDrawer();
         if ((mode == ChromeMode.Video || main.IsFullscreen) && Root.IsMouseOver) Root.Cursor = Cursors.None;
     }
 
-    // a hidden drawer lets the mouse through, so the first move brings it back
-    private void FadeDrawer(bool show, double ms)
+    private bool? drawerShown;
+
+    // open and with the controls, the side panel slides in from the right as it fades in, and out the same way;
+    // a hidden one lets the mouse through, so the first move brings it back
+    internal void UpdateDrawer(bool animate = true)
     {
-        if (hostedDrawer == null) return;
-        hostedDrawer.IsHitTestVisible = show;
-        hostedDrawer.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(ms)));
+        if (hostedDrawer is not { } drawer) return;
+        var shown = drawer.IsOpen && chromeShown;
+        if (shown == drawerShown)
+        {
+            if (!drawer.IsOpen && drawer.Opacity == 0) drawer.Visibility = Visibility.Collapsed;
+            return;
+        }
+        drawerShown = shown;
+        drawer.IsHitTestVisible = shown;
+        if (drawer.IsOpen) drawer.Visibility = Visibility.Visible;
+        if (drawer.RenderTransform is not TranslateTransform slide) drawer.RenderTransform = slide = new TranslateTransform();
+        var duration = TimeSpan.FromMilliseconds(animate && IsVisible ? DrawerSlideMs : 0);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var fade = new DoubleAnimation(shown ? 1 : 0, duration) { EasingFunction = ease };
+        fade.Completed += (_, _) =>
+        {
+            if (drawerShown == false && !drawer.IsOpen) drawer.Visibility = Visibility.Collapsed;
+        };
+        drawer.BeginAnimation(OpacityProperty, fade);
+        slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(shown ? 0 : FolderDrawer.DrawerWidth + DrawerGap, duration) { EasingFunction = ease });
     }
 
     // the strip of the bottom bars, the gaps between their buttons too
@@ -544,7 +566,7 @@ public partial class ChromeWindow : Window
     {
         if (OverDrawer) return;
         // a click on the content only closes the side panel, as its cross does; a double click goes on as before
-        if (e.ClickCount == 1 && e.GetPosition(Root).Y >= CaptionHeight && hostedDrawer is { Visibility: Visibility.Visible }
+        if (e.ClickCount == 1 && e.GetPosition(Root).Y >= CaptionHeight && hostedDrawer is { IsOpen: true }
             && !IsOverControls() && !OverBars(e.GetPosition(Root)))
         {
             main.CloseSidebar();

@@ -687,7 +687,7 @@ public partial class MainWindow : Window
         ZoomMap.Margin = new Thickness(0, 80, 16 + (showDrawer ? FolderDrawer.DrawerWidth : 0), 0);
         if (drawer != null)
         {
-            drawer.Visibility = showDrawer ? Visibility.Visible : Visibility.Collapsed;
+            SetDrawerOpen(showDrawer);
             if (!showDrawer && drawer.IsFiltering) drawer.EndFilter(clear: false);
             if (showDrawer)
             {
@@ -729,9 +729,18 @@ public partial class MainWindow : Window
         return drawer;
     }
 
+    private void SetDrawerOpen(bool open)
+    {
+        if (drawer == null) return;
+        drawer.IsOpen = open;
+        // hosted, the overlay slides it; until then there is nothing to animate
+        if (chrome != null) chrome.UpdateDrawer();
+        else drawer.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     internal void CloseSidebar()
     {
-        if (drawer is not { Visibility: Visibility.Visible }) return;
+        if (drawer is not { IsOpen: true }) return;
         if (state.Mode == ChromeMode.Photo) TogglePhotoSidebar();
         else TogglePanel();
     }
@@ -759,7 +768,8 @@ public partial class MainWindow : Window
 
     private void PrewarmPanels()
     {
-        EnsureDrawer().Visibility = Visibility.Visible;
+        EnsureDrawer();
+        SetDrawerOpen(true);
         drawer!.Binder.SetItems(PrewarmEntries);
         if (chrome == null) return;
         chrome.SetPanel(film: true, filmFolds: true, drawer: true, active: true);
