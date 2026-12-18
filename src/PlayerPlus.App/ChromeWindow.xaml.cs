@@ -365,7 +365,7 @@ public partial class ChromeWindow : Window
     private const double DrawerShowMs = 200;
     private const double DrawerHideMs = 160;
     // the cursor this close to the right edge, and held there, brings the closed side panel out
-    private const double PeekEdge = 6;
+    private const double PeekEdge = 32;
     private const double PeekSlack = 40;
 
     // over the right of the picture, from the top down to the bars; the picture keeps its size
@@ -529,8 +529,8 @@ public partial class ChromeWindow : Window
         timer.Start();
     }
 
-    // beside the panel, below the window buttons and above the bars, so a close or a seek never brings it out
-    private bool AtPeekEdge(Point p) => p.X >= Root.ActualWidth - PeekEdge && p.Y >= DrawerTop && !OverBars(p);
+    // below the window buttons, above the bars and off any button, so a close, a seek or the info button never brings it out
+    private bool AtPeekEdge(Point p) => p.X >= Root.ActualWidth - PeekEdge && p.Y >= DrawerTop && !OverBars(p) && !IsOverControls();
 
     private bool PeekBusy => Menu.IsOpen || openMenus > 0 || hostedDrawer is { IsFiltering: true } || hostedDrawer?.List.ContextMenu is { IsOpen: true }
         || Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed;
