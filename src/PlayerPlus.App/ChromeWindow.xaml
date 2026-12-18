@@ -79,7 +79,7 @@
         </Grid>
 
         <Grid x:Name="Chrome">
-            <Border x:Name="TopScrim" Height="64" VerticalAlignment="Top" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimTop}" />
+            <Border x:Name="TopScrim" Height="84" VerticalAlignment="Top" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimTop}" />
             <Border x:Name="BottomScrim" Height="200" VerticalAlignment="Bottom" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimBottom}" />
 
             <!-- fixed height: the title must not jump when the window buttons move to the drawer -->
