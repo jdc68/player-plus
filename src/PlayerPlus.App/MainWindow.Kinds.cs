@@ -36,7 +36,6 @@ public partial class MainWindow
     {
         if (drawer is not { Visibility: Visibility.Visible } || kind == CurrentKind) return;
         if (kind == MediaKind.Photo) App.Settings.Current.ShowPhotoSidebar = true;
-        else if (kind == MediaKind.Audio) App.Settings.Current.ShowTrackList = true;
         else App.Settings.Current.ShowPanel = true;
         SaveSettings();
     }

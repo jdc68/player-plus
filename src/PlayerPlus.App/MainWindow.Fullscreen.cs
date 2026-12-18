@@ -16,7 +16,7 @@ public partial class MainWindow
     internal void ToggleMaximize()
     {
         if (IsFullscreen) LeaveFullscreen();
-        else WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        else if (!InMini) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
     internal void ToggleFullscreen()
@@ -28,8 +28,8 @@ public partial class MainWindow
     // the window keeps its caption style and only covers the monitor; a maximized one is restored first, Windows pins it otherwise
     private void EnterFullscreen()
     {
-        // a song keeps its compact window
-        if (IsFullscreen || InAudio || state.Mode == ChromeMode.Empty || !IsVisible || WindowState == WindowState.Minimized) return;
+        // the mini player keeps its size
+        if (IsFullscreen || InMini || state.Mode == ChromeMode.Empty || !IsVisible || WindowState == WindowState.Minimized) return;
         var started = Stopwatch.GetTimestamp();
         windowed = User32.Placement(Hwnd);
         var maximized = WindowState == WindowState.Maximized;
@@ -96,6 +96,7 @@ public partial class MainWindow
             return;
         }
         if (InPip) LeavePip();
+        else if (InMini) ToggleMiniPlayer();
         else if (infoShown) ToggleInfo();
     }
 }

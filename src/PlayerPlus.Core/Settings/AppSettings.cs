@@ -54,13 +54,13 @@ public sealed class AppSettings
 
     public string? SubtitleLanguage { get; set; }
 
-    // the compact song window's place on screen, in pixels
-    public int? AudioWindowX { get; set; }
+    // songs open in the mini player, as they were left
+    public bool MiniPlayer { get; set; }
 
-    public int? AudioWindowY { get; set; }
+    // the mini player's place on screen, in pixels
+    public int? MiniPlayerX { get; set; }
 
-    // the folder's songs under the song card
-    public bool ShowTrackList { get; set; }
+    public int? MiniPlayerY { get; set; }
 
     public bool Shuffle { get; set; }
 

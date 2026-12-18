@@ -28,7 +28,8 @@ public partial class MainWindow
         };
         MediaHost.Ended += () =>
         {
-            if (SongShown ? PlaysOn : App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video) Step(1);
+            // songs play on through the folder, videos only with auto next
+            if (SongShown || (App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video)) Step(1);
         };
     }
 

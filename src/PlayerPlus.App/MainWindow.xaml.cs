@@ -190,12 +190,6 @@ public partial class MainWindow : Window
 
     internal void TogglePanel()
     {
-        if (SongShown)
-        {
-            App.Settings.Current.ShowTrackList = !App.Settings.Current.ShowTrackList;
-            ApplySettings();
-            return;
-        }
         App.Settings.Current.ShowPanel = !App.Settings.Current.ShowPanel;
         settingsWindow?.Refresh();
         ApplySettings();
@@ -289,7 +283,7 @@ public partial class MainWindow : Window
 
     internal void Exit()
     {
-        RememberAudioPlace();
+        RememberMiniPlace();
         SaveRecent();
         SaveVolume();
         exiting = true;
@@ -312,7 +306,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        RememberAudioPlace();
+        RememberMiniPlace();
         SaveRecent();
         if (!exiting && App.Settings.Current.KeepRunning)
         {
@@ -363,11 +357,12 @@ public partial class MainWindow : Window
     {
         chrome = new ChromeWindow(this) { Owner = this };
         if (drawer != null) chrome.HostDrawer(drawer);
-        if (InAudio)
+        if (SongShown)
         {
             chrome.SetAudio(true);
+            chrome.SetMini(InMini);
             if (songTags != null) chrome.ShowSong(songTags);
-            chrome.ShowCover(songCover);
+            chrome.ShowCover(songCover, Path.GetDirectoryName(currentPath));
         }
         chrome.FilmBinder.Activated += e => ShowFile(e.Path, fromPanel: true);
         if (pendingToast != null) chrome.ShowToast(pendingToast);
@@ -683,10 +678,9 @@ public partial class MainWindow : Window
 
         var panelShown = App.Settings.Current.ShowPanel;
         var photoSidebar = App.Settings.Current.ShowPhotoSidebar;
-        // the small picture-in-picture window is only the video
-        var trackList = App.Settings.Current.ShowTrackList;
-        var showDrawer = folder != null && !InPip
-            && (SongShown ? trackList : state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
+        // the small picture-in-picture window is only the video, the mini player only the song
+        var showDrawer = folder != null && !InPip && !InMini
+            && (state.Mode == ChromeMode.Video ? panelShown : state.Mode == ChromeMode.Photo && photoSidebar);
         if (showDrawer) EnsureDrawer();
         ZoomMap.Margin = new Thickness(0, 80, 16 + (showDrawer ? FolderDrawer.DrawerWidth : 0), 0);
         if (drawer != null)
@@ -703,7 +697,7 @@ public partial class MainWindow : Window
         if (chrome == null) return;
         var photoFolder = folder != null && state.Mode == ChromeMode.Photo;
         var showFilm = panelShown && photoFolder;
-        chrome.SetPanel(showFilm, photoFolder, showDrawer, state.Mode == ChromeMode.Photo ? photoSidebar : SongShown ? trackList : panelShown);
+        chrome.SetPanel(showFilm, photoFolder, showDrawer, state.Mode == ChromeMode.Photo ? photoSidebar : panelShown);
         if (showFilm)
         {
             chrome.FilmBinder.SetItems(folder!.Items);

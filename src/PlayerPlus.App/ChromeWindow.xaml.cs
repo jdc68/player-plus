@@ -151,8 +151,8 @@ public partial class ChromeWindow : Window
         CounterGroup.Visibility = state.Count > 0 ? Visibility.Visible : Visibility.Hidden;
         BtnPhotoPrev.IsEnabled = state.Position != 1;
         BtnPhotoNext.IsEnabled = state.Position != state.Count;
-        // shuffle and repeat all go on past either end
-        var wraps = audioLayout && (App.Settings.Current.Shuffle || App.Settings.Current.Repeat == Core.Playback.RepeatMode.All);
+        // repeat all goes on past either end
+        var wraps = audioLayout && App.Settings.Current.Repeat == Core.Playback.RepeatMode.All;
         BtnPrev.IsEnabled = state.Count > 0 && (wraps || state.Position != 1);
         BtnNext.IsEnabled = state.Count > 0 && (wraps || state.Position != state.Count);
         if (state.Count != counterWidthFor) FitCounter(state.Count);
@@ -375,16 +375,6 @@ public partial class ChromeWindow : Window
     private void PlaceDrawer()
     {
         if (hostedDrawer == null) return;
-        if (audioLayout)
-        {
-            hostedDrawer.Width = double.NaN;
-            hostedDrawer.HorizontalAlignment = HorizontalAlignment.Stretch;
-            var audioMargin = AudioDrawerMargin();
-            if (hostedDrawer.Margin != audioMargin) hostedDrawer.Margin = audioMargin;
-            return;
-        }
-        hostedDrawer.Width = FolderDrawer.DrawerWidth;
-        hostedDrawer.HorizontalAlignment = HorizontalAlignment.Right;
         static double Above(FrameworkElement bar) => bar.IsVisible ? bar.ActualHeight + bar.Margin.Bottom : 0;
         var bottom = mode switch
         {
@@ -404,10 +394,10 @@ public partial class ChromeWindow : Window
         FilmPanel.Visibility = filmFolds ? Visibility.Visible : Visibility.Collapsed;
         BtnFilm.Icon = (Geometry)FindResource(film ? "Icon.ChevronDown" : "Icon.ChevronUp");
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
-        trackList = audioLayout && drawer;
+        drawerOpen = drawer;
         LayoutAudio();
         // what sits at the right moves left of the drawer
-        var right = drawer && !audioLayout ? FolderDrawer.DrawerWidth + DrawerGap : 0;
+        var right = drawer ? FolderDrawer.DrawerWidth + DrawerGap : 0;
         BtnInfo.Margin = new Thickness(0, 40, 16 + right, 0);
         InfoPanel.Margin = ZoomMap.Margin = new Thickness(0, 80, 16 + right, 0);
         PlaceDrawer();
@@ -615,7 +605,8 @@ public partial class ChromeWindow : Window
     // WMSZ_* codes for SC_SIZE; corners reach a bit along each side
     private int EdgeAt(Point p)
     {
-        if (main.WindowState == WindowState.Maximized || main.IsFullscreen) return 0;
+        // the mini player keeps its size
+        if (main.WindowState == WindowState.Maximized || main.IsFullscreen || miniLayout) return 0;
         double w = Root.ActualWidth, h = Root.ActualHeight;
         bool l = p.X < Edge, r = p.X > w - Edge, t = p.Y < Edge, b = p.Y > h - Edge;
         bool lc = p.X < Corner, rc = p.X > w - Corner, tc = p.Y < Corner, bc = p.Y > h - Corner;

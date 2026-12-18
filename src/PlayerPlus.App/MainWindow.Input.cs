@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Input;
-using PlayerPlus.Core.Formats;
 using PlayerPlus.Core.Input;
 using InputMode = PlayerPlus.Core.Input.InputMode;
 
@@ -20,12 +19,6 @@ public partial class MainWindow
     {
         var command = InputMap.Find(gesture, Scope);
         if (command == Command.None) return false;
-        // audio has no picture to fill the screen with
-        if (command == Command.Fullscreen && gesture.Code == Gesture.DoubleClick && currentPath != null
-            && MediaFormats.KindOf(currentPath) == MediaKind.Audio)
-        {
-            command = Command.Maximize;
-        }
         Run(command);
         return true;
     }

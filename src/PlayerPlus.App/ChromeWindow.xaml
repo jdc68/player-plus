@@ -45,28 +45,35 @@
             </ContextMenu>
         </Grid.ContextMenu>
 
-        <!-- a song: its cover and tags; the bar below and the track list are the video's, laid out for it -->
+        <!-- a song: its cover with the title and artist beside it; the bar below and the side panel are the video's -->
         <Grid x:Name="AudioCard" Background="{StaticResource Brush.AudioWindow}" Visibility="Collapsed">
-            <Grid x:Name="AudioColumn" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Grid x:Name="AudioColumn" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid x:Name="CoverBox" ClipToBounds="True" Background="#1C1C1C">
-                    <Path x:Name="CoverNote" Data="{StaticResource Icon.Note}" Width="64" Height="64" Stretch="Uniform"
-                          Stroke="#3D3D3D" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <Image x:Name="CoverImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
-                </Grid>
-                <StackPanel x:Name="SongText" Grid.Row="1" Grid.ColumnSpan="2" Margin="22,18,22,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="SongTitle" FontSize="20" FontWeight="Medium" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                               LineHeight="26" LineStackingStrategy="BlockLineHeight" MaxHeight="52" />
-                    <TextBlock x:Name="SongArtist" FontSize="14" Margin="0,2,0,0" Foreground="{StaticResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="SongDetails" FontSize="12" Margin="0,3,0,0" Foreground="{StaticResource Brush.TextFaint}" TextTrimming="CharacterEllipsis" />
+                <Border x:Name="CoverFrame" HorizontalAlignment="Center" VerticalAlignment="Center" Effect="{StaticResource Shadow.Cover}">
+                    <Grid x:Name="CoverBox">
+                        <Grid x:Name="CoverBlank">
+                            <Border BorderBrush="#14FFFFFF" BorderThickness="1" x:Name="CoverEdge" />
+                            <Viewbox x:Name="CoverNote" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{StaticResource Icon.NoteSolid}" Fill="#45FFFFFF" />
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                        <Image x:Name="CoverImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Grid>
+                </Border>
+                <StackPanel x:Name="SongText" Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="SongTitle" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               LineStackingStrategy="BlockLineHeight" />
+                    <TextBlock x:Name="SongArtist" Foreground="{StaticResource Brush.TextSecondary}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SongDetails" Foreground="{StaticResource Brush.TextFaint}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Grid>
         </Grid>
@@ -202,6 +209,7 @@
                         <c:IconButton x:Name="BtnAudioTrack" Icon="{StaticResource Icon.AudioTrack}" ToolTip="{app:Shortcut AudioTrack, Label=Audio track}" />
                         <c:IconButton x:Name="BtnAutoNext" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.AutoNext}" ToolTip="Play next automatically" />
                         <c:IconButton x:Name="BtnPanelVideo" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />
+                        <c:IconButton x:Name="BtnMini" Icon="{StaticResource Icon.MiniPlayer}" Visibility="Collapsed" />
                         <c:IconButton x:Name="BtnFullscreenVideo" Icon="{StaticResource Icon.Fullscreen}" ToolTip="{app:Shortcut Fullscreen, Label=Full screen}" />
                     </StackPanel>
                 </Grid>

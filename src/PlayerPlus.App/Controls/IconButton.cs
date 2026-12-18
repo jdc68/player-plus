@@ -18,6 +18,9 @@ public class IconButton : Button
     public static readonly DependencyProperty IsActiveProperty =
         DependencyProperty.Register(nameof(IsActive), typeof(bool), typeof(IconButton));
 
+    public static readonly DependencyProperty HasDotProperty =
+        DependencyProperty.Register(nameof(HasDot), typeof(bool), typeof(IconButton));
+
     public static readonly DependencyProperty CornerRadiusProperty =
         DependencyProperty.Register(nameof(CornerRadius), typeof(CornerRadius), typeof(IconButton), new PropertyMetadata(new CornerRadius(4)));
 
@@ -49,5 +52,12 @@ public class IconButton : Button
     {
         get => (bool)GetValue(IsActiveProperty);
         set => SetValue(IsActiveProperty, value);
+    }
+
+    // a dot under the icon, as a mode that is on
+    public bool HasDot
+    {
+        get => (bool)GetValue(HasDotProperty);
+        set => SetValue(HasDotProperty, value);
     }
 }

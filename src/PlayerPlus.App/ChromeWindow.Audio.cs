@@ -9,49 +9,76 @@ namespace PlayerPlus.App;
 
 public partial class ChromeWindow
 {
-    // a maximized song window keeps the card this wide
-    private const double AudioColumnMax = 520;
-    private const double AudioSide = 22;
-    private const double AudioBarBottom = 16;
-    private const double SmallCover = 72;
+    // the same in any window size, smaller only when it can't fit
+    private const double CoverSize = 256;
+    private const double CoverGap = 40;
+    private const double SongTextMin = 220;
+    private const double SongTextMax = 440;
+    private const double AudioSide = 32;
+    private const double MiniCover = 64;
+    private const double MiniSide = 16;
     // under the window buttons
-    private const double AudioTop = 44;
+    private const double MiniTop = 40;
 
     private bool audioLayout;
-    private bool trackList;
-    private double audioListTop;
+    private bool miniLayout;
+    private bool pipLayout;
+    private bool drawerOpen;
+    private static readonly Thickness BarMargin = new(24, 0, 24, 14);
 
     private void WireAudio()
     {
         BtnShuffle.Click += (_, _) => main.ToggleShuffle();
         BtnRepeat.Click += (_, _) => main.CycleRepeat();
+        BtnMini.Click += (_, _) => main.ToggleMiniPlayer();
         Root.SizeChanged += (_, _) => LayoutAudio();
         VideoBar.SizeChanged += (_, _) => LayoutAudio();
         UpdateAudioButtons();
     }
 
-    // the song window: the cover and tags on top, a bar without the video's buttons, never fading
+    // a song: the card instead of the picture, a bar without the video's buttons, never fading
     internal void SetAudio(bool on)
     {
         if (on == audioLayout) return;
         audioLayout = on;
+        if (!on) miniLayout = false;
         AudioCard.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        var video = on ? Visibility.Collapsed : Visibility.Visible;
-        foreach (var element in new UIElement[] { BtnBack, BtnForward, BtnSpeed, BtnSubtitles, BtnAudioTrack, BtnFullscreenVideo, VolumeText, TitleBlock, BtnPin, BtnMax })
-            element.Visibility = video;
-        BtnShuffle.Visibility = BtnRepeat.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        VolumeArea.Width = on ? 56 : 92;
         BottomScrim.Visibility = on || mode == ChromeMode.Empty ? Visibility.Hidden : Visibility.Visible;
-        BtnPanelVideo.ToolTip = ShortcutExtension.Text(Command.TogglePanel, on ? "Track list" : "Folder panel");
-        if (!on)
-        {
-            VideoBar.ClearValue(WidthProperty);
-            VideoBar.HorizontalAlignment = HorizontalAlignment.Stretch;
-            VideoBar.Margin = new Thickness(24, 0, 24, 14);
-        }
+        UpdateBarButtons();
         LayoutAudio();
         PlaceDrawer();
         ShowChrome();
+    }
+
+    // the mini player: a small cover, the title, the seek bar and the transport
+    internal void SetMini(bool on)
+    {
+        if (on == miniLayout) return;
+        miniLayout = on && audioLayout;
+        UpdateBarButtons();
+        LayoutAudio();
+        UpdateClip();
+    }
+
+    private void UpdateBarButtons()
+    {
+        static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+        var song = audioLayout;
+        var small = pipLayout || miniLayout;
+        BtnBack.Visibility = BtnForward.Visibility = Shown(!song);
+        BtnSpeed.Visibility = BtnSubtitles.Visibility = BtnAudioTrack.Visibility = BtnAutoNext.Visibility = Shown(!song && !small);
+        BtnShuffle.Visibility = BtnRepeat.Visibility = Shown(song && !small);
+        BtnPanelVideo.Visibility = Shown(!small);
+        BtnMini.Visibility = Shown(song);
+        BtnFullscreenVideo.Visibility = Shown(!miniLayout);
+        VolumeText.Visibility = TitleBlock.Visibility = Shown(!small);
+        BtnPin.Visibility = BtnMax.Visibility = Shown(!miniLayout);
+        BtnLeavePip.Visibility = Shown(pipLayout);
+        VolumeArea.Width = miniLayout ? 56 : 92;
+        BtnMini.Icon = (Geometry)FindResource(miniLayout ? "Icon.LeavePip" : "Icon.MiniPlayer");
+        BtnMini.ToolTip = ShortcutExtension.Text(Command.PictureInPicture, miniLayout ? "Back to the full player" : "Mini player");
+        var margin = miniLayout ? new Thickness(MiniSide, 0, MiniSide, 12) : BarMargin;
+        if (VideoBar.Margin != margin) VideoBar.Margin = margin;
     }
 
     internal void ShowSong(AudioTags tags)
@@ -61,22 +88,52 @@ public partial class ChromeWindow
         SongArtist.Text = tags.Artist ?? "";
         SongArtist.Visibility = tags.Artist == null ? Visibility.Collapsed : Visibility.Visible;
         SongDetails.Text = tags.Details;
-        SongDetails.Visibility = tags.Details.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         LayoutAudio();
     }
 
-    internal void ShowCover(ImageSource? cover)
+    // no cover: a quiet gradient in a colour of its own for each folder, with a note
+    internal void ShowCover(ImageSource? cover, string? folder)
     {
         CoverImage.Source = cover;
-        CoverNote.Visibility = cover == null ? Visibility.Visible : Visibility.Collapsed;
+        CoverBlank.Visibility = cover == null ? Visibility.Visible : Visibility.Collapsed;
+        if (cover == null) CoverBlank.Background = BlankCover(folder ?? "");
+    }
+
+    private static Brush BlankCover(string seed)
+    {
+        // FNV-1a: string hashes change between runs
+        var hash = 2166136261u;
+        foreach (var c in seed.ToUpperInvariant()) hash = (hash ^ c) * 16777619u;
+        var hue = hash % 360;
+        var brush = new LinearGradientBrush(Hsl(hue, 0.30, 0.30), Hsl((hue + 40) % 360, 0.34, 0.13), new Point(0, 0), new Point(1, 1));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Color Hsl(double hue, double saturation, double lightness)
+    {
+        var chroma = (1 - Math.Abs(2 * lightness - 1)) * saturation;
+        var x = chroma * (1 - Math.Abs(hue / 60 % 2 - 1));
+        var m = lightness - chroma / 2;
+        var (r, g, b) = (int)(hue / 60) switch
+        {
+            0 => (chroma, x, 0.0),
+            1 => (x, chroma, 0.0),
+            2 => (0.0, chroma, x),
+            3 => (0.0, x, chroma),
+            4 => (x, 0.0, chroma),
+            _ => (chroma, 0.0, x),
+        };
+        static byte Byte(double v) => (byte)Math.Round(Math.Clamp(v, 0, 1) * 255);
+        return Color.FromRgb(Byte(r + m), Byte(g + m), Byte(b + m));
     }
 
     internal void UpdateAudioButtons()
     {
         var s = App.Settings.Current;
-        BtnShuffle.IsActive = s.Shuffle;
+        BtnShuffle.IsActive = BtnShuffle.HasDot = s.Shuffle;
         BtnShuffle.ToolTip = s.Shuffle ? "Shuffle: on" : "Shuffle: off";
-        BtnRepeat.IsActive = s.Repeat != RepeatMode.Off;
+        BtnRepeat.IsActive = BtnRepeat.HasDot = s.Repeat != RepeatMode.Off;
         BtnRepeat.Icon = (Geometry)FindResource(s.Repeat == RepeatMode.One ? "Icon.RepeatOne" : "Icon.Repeat");
         BtnRepeat.ToolTip = s.Repeat switch
         {
@@ -86,68 +143,90 @@ public partial class ChromeWindow
         };
     }
 
-    // a big cover over the text, or a small one beside it with the track list below
+    // the cover with the text beside it in the free part of the window; stacked when narrow
     private void LayoutAudio()
     {
         if (!audioLayout) return;
         double width = Root.ActualWidth, height = Root.ActualHeight;
         if (width <= 0 || height <= 0) return;
-        var column = Math.Min(width, AudioColumnMax);
-        var inner = column - 2 * AudioSide;
-        if (VideoBar.HorizontalAlignment != HorizontalAlignment.Center) VideoBar.HorizontalAlignment = HorizontalAlignment.Center;
-        if (VideoBar.Width != inner) VideoBar.Width = inner;
-        var bar = VideoBar.ActualHeight > 0 ? VideoBar.ActualHeight : 60;
-        AudioColumn.Width = column;
-        if (trackList)
+        if (miniLayout)
         {
-            Grid.SetRow(SongText, 0);
-            Grid.SetColumn(SongText, 1);
-            Grid.SetColumnSpan(SongText, 1);
-            SongText.Margin = new Thickness(16, AudioTop, AudioSide, 0);
-            SongTitle.FontSize = 16;
-            SongTitle.LineHeight = 21;
-            SongTitle.MaxHeight = 21;
-            CoverBox.Width = CoverBox.Height = SmallCover;
-            CoverBox.Margin = new Thickness(AudioSide, AudioTop, 0, 0);
-            AudioColumn.Margin = new Thickness();
-            SetBarBottom(AudioBarBottom);
-            audioListTop = AudioTop + SmallCover + 16;
+            LayoutMini(width);
+            return;
+        }
+        var bar = VideoBar.ActualHeight > 0 ? VideoBar.ActualHeight + VideoBar.Margin.Bottom : 74;
+        var right = drawerOpen ? FolderDrawer.DrawerWidth + DrawerGap : 0;
+        var top = TopBar.Height + 12;
+        var areaWidth = Math.Max(0, width - right - 2 * AudioSide);
+        var areaHeight = Math.Max(0, height - top - bar - 16);
+        AudioColumn.HorizontalAlignment = HorizontalAlignment.Center;
+        AudioColumn.VerticalAlignment = VerticalAlignment.Center;
+        AudioColumn.Margin = new Thickness(AudioSide, top, AudioSide + right, bar + 16);
+
+        double cover;
+        if (areaWidth >= Math.Min(CoverSize, areaHeight) + CoverGap + SongTextMin)
+        {
+            cover = Math.Min(CoverSize, areaHeight);
+            SetSongText(big: true, beside: true, Math.Min(SongTextMax, areaWidth - cover - CoverGap));
         }
         else
         {
-            Grid.SetRow(SongText, 1);
-            Grid.SetColumn(SongText, 0);
-            Grid.SetColumnSpan(SongText, 2);
-            SongText.Margin = new Thickness(AudioSide, 18, AudioSide, 0);
-            SongTitle.FontSize = 20;
-            SongTitle.LineHeight = 26;
-            SongTitle.MaxHeight = 52;
-            SongText.Measure(new Size(column, double.PositiveInfinity));
-            var text = SongText.DesiredSize.Height;
-            const double gap = 22;
-            var cover = Math.Max(0, Math.Min(column, height - text - gap - bar - AudioBarBottom));
-            CoverBox.Margin = new Thickness();
-            CoverBox.Width = column;
-            CoverBox.Height = cover;
-            // much room to spare, as when maximized: the card and its bar sit in the middle; a little stays above the bar
-            var spare = Math.Max(0, height - (cover + text + gap + bar + AudioBarBottom));
-            var top = spare > 60 ? spare / 2 : 0;
-            AudioColumn.Margin = new Thickness(0, top, 0, 0);
-            SetBarBottom(AudioBarBottom + (top > 0 ? spare - top : 0));
+            var text = Math.Min(SongTextMax, areaWidth);
+            SetSongText(big: false, beside: false, text);
+            SongText.Measure(new Size(text, double.PositiveInfinity));
+            cover = Math.Min(CoverSize, Math.Min(areaWidth, areaHeight - SongText.DesiredSize.Height - 20));
         }
-        PlaceDrawer();
+        SetCover(Math.Max(48, cover), 10);
     }
 
-    private void SetBarBottom(double bottom)
+    private void LayoutMini(double width)
     {
-        var margin = new Thickness(0, 0, 0, bottom);
-        if (VideoBar.Margin != margin) VideoBar.Margin = margin;
+        AudioColumn.HorizontalAlignment = HorizontalAlignment.Left;
+        AudioColumn.VerticalAlignment = VerticalAlignment.Top;
+        AudioColumn.Margin = new Thickness(MiniSide, MiniTop, MiniSide, 0);
+        Grid.SetRow(SongText, 0);
+        Grid.SetColumn(SongText, 1);
+        SongText.HorizontalAlignment = HorizontalAlignment.Left;
+        SongText.Margin = new Thickness(14, 0, 0, 0);
+        SongText.Width = Math.Max(0, width - 2 * MiniSide - MiniCover - 14);
+        SongTitle.FontSize = 15;
+        SongTitle.LineHeight = 20;
+        SongTitle.MaxHeight = 20;
+        SongArtist.FontSize = 13;
+        SongArtist.MaxHeight = 18;
+        SongArtist.Margin = new Thickness(0, 2, 0, 0);
+        SongDetails.Visibility = Visibility.Collapsed;
+        foreach (var block in new[] { SongTitle, SongArtist, SongDetails }) block.TextAlignment = TextAlignment.Left;
+        SetCover(MiniCover, 6);
     }
 
-    // the track list fills the card between the song and the bar
-    private Thickness AudioDrawerMargin()
+    private void SetSongText(bool big, bool beside, double maxWidth)
     {
-        var side = Math.Max(12, (Root.ActualWidth - Math.Min(Root.ActualWidth, AudioColumnMax)) / 2 + 12);
-        return new Thickness(side, audioListTop, side, VideoBar.ActualHeight + VideoBar.Margin.Bottom + 12);
+        Grid.SetRow(SongText, beside ? 0 : 1);
+        Grid.SetColumn(SongText, beside ? 1 : 0);
+        SongText.HorizontalAlignment = beside ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        SongText.Margin = beside ? new Thickness(CoverGap, 0, 0, 0) : new Thickness(0, 20, 0, 0);
+        // a fixed width: the cover stays put from song to song
+        SongText.Width = Math.Max(0, maxWidth);
+        SongTitle.FontSize = big ? 34 : 24;
+        SongTitle.LineHeight = big ? 40 : 30;
+        SongTitle.MaxHeight = SongTitle.LineHeight * 2;
+        SongArtist.FontSize = big ? 19 : 16;
+        SongArtist.MaxHeight = big ? 50 : 42;
+        SongArtist.Margin = new Thickness(0, big ? 10 : 6, 0, 0);
+        SongDetails.FontSize = 13;
+        SongDetails.Margin = new Thickness(0, big ? 16 : 10, 0, 0);
+        SongDetails.Visibility = SongDetails.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        var align = beside ? TextAlignment.Left : TextAlignment.Center;
+        foreach (var block in new[] { SongTitle, SongArtist, SongDetails }) block.TextAlignment = align;
+    }
+
+    private void SetCover(double size, double radius)
+    {
+        if (CoverBox.Width == size && CoverBox.Clip is RectangleGeometry { RadiusX: var r } && r == radius) return;
+        CoverBox.Width = CoverBox.Height = size;
+        CoverBox.Clip = new RectangleGeometry(new Rect(0, 0, size, size), radius, radius);
+        CoverEdge.CornerRadius = new CornerRadius(radius);
+        CoverNote.Width = CoverNote.Height = Math.Round(size * 0.36);
     }
 }

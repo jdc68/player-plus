@@ -124,6 +124,12 @@ public partial class MainWindow
     // a small video in the corner of the screen, above other windows
     internal void TogglePip()
     {
+        // a song has the mini player instead
+        if (SongShown)
+        {
+            ToggleMiniPlayer();
+            return;
+        }
         if (InPip)
         {
             LeavePip();

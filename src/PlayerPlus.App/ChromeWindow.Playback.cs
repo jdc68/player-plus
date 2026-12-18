@@ -285,13 +285,8 @@ public partial class ChromeWindow
     // the mini player keeps the picture, the transport, the slider and full screen
     internal void SetPip(bool on)
     {
-        var rest = on ? Visibility.Collapsed : Visibility.Visible;
-        foreach (UIElement button in RightGroup.Children)
-        {
-            if (button != BtnFullscreenVideo) button.Visibility = rest;
-        }
-        VolumeText.Visibility = TitleBlock.Visibility = rest;
-        BtnLeavePip.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        pipLayout = on;
+        UpdateBarButtons();
     }
 
     internal void UpdateVideoZoom(VideoView view, bool map)

@@ -10,21 +10,19 @@ namespace PlayerPlus.App;
 
 public partial class MainWindow
 {
-    private const double AudioWidth = 400;
-    private const double AudioHeight = 600;
-    private const double AudioMinWidth = 320;
-    private const double AudioMinHeight = 440;
+    // the mini player, in DIP; it can't be resized
+    private const double MiniWidth = 360;
+    private const double MiniHeight = 190;
 
-    private User32.WINDOWPLACEMENT? beforeAudio;
-    private (double Width, double Height) minBeforeAudio;
+    private User32.WINDOWPLACEMENT? beforeMini;
+    private (double Width, double Height) minBeforeMini;
     private AudioTags? songTags;
     private ImageSource? songCover;
     private List<string>? shuffleOrder;
     private readonly Random shuffleRandom = new();
     private bool advancing;
 
-    // the compact song window is on screen
-    internal bool InAudio => beforeAudio != null;
+    internal bool InMini => beforeMini != null;
 
     private bool SongShown => state.Mode == ChromeMode.Video && CurrentKind == MediaKind.Audio;
 
@@ -51,54 +49,88 @@ public partial class MainWindow
                 advancing = false;
             }
         };
+        StateChanged += (_, _) =>
+        {
+            // snapped to the top of the screen
+            if (InMini && WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
+        };
     }
 
-    // a song shrinks the window to the card; photos and videos get the window back as it was
+    // a song plays in the window as it is, or in the mini player if it was left there
     private void EnterAudio()
     {
-        if (InAudio) return;
         if (InPip) LeavePip();
-        if (IsFullscreen) LeaveFullscreen();
-        var hwnd = new WindowInteropHelper(this).EnsureHandle();
-        // on a cold start the big window gets its place first, to come back to
-        if (!placed) Center();
-        beforeAudio = User32.Placement(hwnd);
-        minBeforeAudio = (MinWidth, MinHeight);
-        MinWidth = AudioMinWidth;
-        MinHeight = AudioMinHeight;
-        var rect = AudioRect(hwnd);
-        Quietly(() =>
-        {
-            if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
-            User32.SetWindowPos(hwnd, 0, rect.Left, rect.Top, rect.Width, rect.Height, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
-        });
-        placed = true;
         chrome?.SetAudio(true);
+        if (App.Settings.Current.MiniPlayer) EnterMini();
     }
 
     private void LeaveAudio()
     {
-        if (beforeAudio is not { } placement) return;
-        RememberAudioPlace();
-        beforeAudio = null;
+        LeaveMini();
         songTags = null;
         songCover = null;
-        (MinWidth, MinHeight) = minBeforeAudio;
         chrome?.SetAudio(false);
+    }
+
+    internal void ToggleMiniPlayer()
+    {
+        if (!SongShown) return;
+        var on = App.Settings.Current.MiniPlayer = !InMini;
+        SaveSettings();
+        if (on) EnterMini();
+        else LeaveMini();
+    }
+
+    private void EnterMini()
+    {
+        if (InMini) return;
+        if (IsFullscreen) LeaveFullscreen();
+        var hwnd = new WindowInteropHelper(this).EnsureHandle();
+        // on a cold start the big window gets its place first, to come back to
+        if (!placed) Center();
+        beforeMini = User32.Placement(hwnd);
+        minBeforeMini = (MinWidth, MinHeight);
+        var rect = MiniRect(hwnd);
+        Quietly(() =>
+        {
+            if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
+            // set while maximized, the limits would squeeze the big window first
+            MinWidth = MaxWidth = MiniWidth;
+            MinHeight = MaxHeight = MiniHeight;
+            User32.SetWindowPos(hwnd, 0, rect.Left, rect.Top, rect.Width, rect.Height, User32.SWP_NOZORDER | User32.SWP_NOACTIVATE);
+        });
+        placed = true;
+        chrome?.SetMini(true);
+        SyncPanels();
+    }
+
+    private void LeaveMini()
+    {
+        if (beforeMini is not { } placement) return;
+        RememberMiniPlace();
+        beforeMini = null;
+        chrome?.SetMini(false);
         var maximized = placement.ShowCmd == User32.SW_SHOWMAXIMIZED;
         // a hidden window stays hidden, Windows would show it for the placement
         if (!IsVisible) placement.ShowCmd = User32.SW_HIDE;
-        Quietly(() => User32.SetWindowPlacement(Hwnd, placement));
+        Quietly(() =>
+        {
+            // the minimum after the placement: set first, it would stretch the small window
+            MaxWidth = MaxHeight = double.PositiveInfinity;
+            User32.SetWindowPlacement(Hwnd, placement);
+            (MinWidth, MinHeight) = minBeforeMini;
+        });
         if (!IsVisible && maximized) WindowState = WindowState.Maximized;
+        SyncPanels();
     }
 
-    // where the song window was last, if that screen is still there; else in the middle of this one
-    private User32.RECT AudioRect(nint hwnd)
+    // where the mini player was last, if that screen is still there; else the corner of this one
+    private User32.RECT MiniRect(nint hwnd)
     {
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        int w = (int)Math.Round(AudioWidth * scale), h = (int)Math.Round(AudioHeight * scale);
+        int w = (int)Math.Round(MiniWidth * scale), h = (int)Math.Round(MiniHeight * scale);
         var s = App.Settings.Current;
-        if (s.AudioWindowX is { } x && s.AudioWindowY is { } y)
+        if (s.MiniPlayerX is { } x && s.MiniPlayerY is { } y)
         {
             var area = User32.WorkAreaAt(x + w / 2, y + h / 2);
             if (x + w / 2 >= area.Left && x + w / 2 < area.Right && y >= area.Top && y + 40 < area.Bottom)
@@ -106,8 +138,8 @@ public partial class MainWindow
         }
         var (cx, cy) = TestScreen() ?? Middle(hwnd);
         var work = User32.WorkAreaAt(cx, cy);
-        var left = Math.Clamp(cx - w / 2, work.Left, Math.Max(work.Left, work.Right - w));
-        var top = Math.Clamp(cy - h / 2, work.Top, Math.Max(work.Top, work.Bottom - h));
+        var margin = (int)(16 * scale);
+        int left = Math.Max(work.Left, work.Right - w - margin), top = Math.Max(work.Top, work.Bottom - h - margin);
         return new User32.RECT(left, top, left + w, top + h);
     }
 
@@ -117,14 +149,14 @@ public partial class MainWindow
         return (r.Left + r.Width / 2, r.Top + r.Height / 2);
     }
 
-    private void RememberAudioPlace()
+    private void RememberMiniPlace()
     {
-        if (!InAudio || Hwnd == 0 || WindowState != WindowState.Normal || IsFullscreen) return;
+        if (!InMini || Hwnd == 0 || WindowState != WindowState.Normal) return;
         User32.GetWindowRect(Hwnd, out var r);
         var s = App.Settings.Current;
-        if (s.AudioWindowX == r.Left && s.AudioWindowY == r.Top) return;
-        s.AudioWindowX = r.Left;
-        s.AudioWindowY = r.Top;
+        if (s.MiniPlayerX == r.Left && s.MiniPlayerY == r.Top) return;
+        s.MiniPlayerX = r.Left;
+        s.MiniPlayerY = r.Top;
         SaveSettings();
     }
 
@@ -133,12 +165,12 @@ public partial class MainWindow
     {
         ShowSong(new AudioTags(Path.GetFileNameWithoutExtension(path), null, null, null, null));
         songCover = null;
-        chrome?.ShowCover(null);
+        chrome?.ShowCover(null, Path.GetDirectoryName(path));
         AudioCover.Load(path, cover =>
         {
             if (!Same(path, currentPath)) return;
             songCover = cover;
-            chrome?.ShowCover(cover);
+            chrome?.ShowCover(cover, Path.GetDirectoryName(path));
             UpdateSession();
         });
     }
@@ -183,7 +215,7 @@ public partial class MainWindow
         return items.Where(e => e.Kind == MediaKind.Audio).Select(e => e.Path).ToList();
     }
 
-    // the song after this one, shuffled or in folder order; round the end with repeat all
+    // the song after this one, shuffled or in folder order; round the end with repeat all, as in Spotify
     private string? SongAfter(int step)
     {
         if (currentPath == null) return null;
@@ -196,7 +228,7 @@ public partial class MainWindow
             songs = shuffleOrder;
         }
         var i = songs.FindIndex(t => Same(t, currentPath));
-        var next = TrackOrder.Step(songs.Count, i, step, wrap: s.Shuffle || s.Repeat == RepeatMode.All);
+        var next = TrackOrder.Step(songs.Count, i, step, wrap: s.Repeat == RepeatMode.All);
         return next >= 0 ? songs[next] : null;
     }
 
@@ -205,15 +237,12 @@ public partial class MainWindow
         if (SongAfter(step) is { } next) ShowFile(next, fromPanel: true);
     }
 
-    // at the end of a song: the next one with auto next or repeat all
-    private bool PlaysOn => App.Settings.Current.AutoNext || App.Settings.Current.Repeat == RepeatMode.All;
-
     // the next song waits in mpv, so a live album runs on without a gap
     private void QueueNext()
     {
         // a song already over would jump to the queued one at once, under a seek meant for it
         if (!SongShown || !Same(MediaHost.Path, currentPath) || MediaHost.AtEnd) return;
-        var next = PlaysOn && App.Settings.Current.Repeat != RepeatMode.One ? SongAfter(1) : null;
+        var next = App.Settings.Current.Repeat != RepeatMode.One ? SongAfter(1) : null;
         MediaHost.Queue(Same(next, currentPath) ? null : next);
     }
 
