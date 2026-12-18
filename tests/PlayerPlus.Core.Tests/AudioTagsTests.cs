@@ -42,4 +42,27 @@ public sealed class AudioTagsTests
         Assert.Equal("MP3 320 kbps", new AudioTags("Song", null, null, null, "MP3 320 kbps").Details);
         Assert.Equal("", new AudioTags("Song", null, " ", null, null).Details);
     }
+
+    [Theory]
+    [InlineData("Ñëàâÿíå âîéíû", "Славяне войны")]
+    [InlineData("Àðèÿ", "Ария")]
+    [InlineData("DJ Ñìàø feat. John", "DJ Смаш feat. John")]
+    [InlineData("¨ëêà", "Ёлка")]
+    public void Reads_cp1251_tags_taken_for_latin1(string tag, string expected)
+    {
+        Assert.Equal(expected, AudioTags.FixEncoding(tag));
+    }
+
+    [Theory]
+    [InlineData("Beyoncé")]
+    [InlineData("Motörhead")]
+    [InlineData("Björk Guðmundsdóttir")]
+    [InlineData("Sigur Rós – Ágætis byrjun")]
+    [InlineData("Славяне")]
+    [InlineData("Plain title 2024")]
+    [InlineData("")]
+    public void Leaves_real_text_alone(string tag)
+    {
+        Assert.Equal(tag, AudioTags.FixEncoding(tag));
+    }
 }

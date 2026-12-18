@@ -655,7 +655,7 @@ public sealed class MediaView : UserControl
         if (player is not { } p || Path is not { } path || IsAnimation) return;
         try
         {
-            string? Tag(string key) => p.GetString($"metadata/by-key/{key}") is { Length: > 0 } value ? value.Trim() : null;
+            string? Tag(string key) => p.GetString($"metadata/by-key/{key}") is { Length: > 0 } value ? AudioTags.FixEncoding(value.Trim()) : null;
             var title = Tag("title") ?? System.IO.Path.GetFileNameWithoutExtension(path);
             var artist = Tag("artist") ?? Tag("album_artist");
             var year = AudioTags.YearOf(Tag("date") ?? Tag("year") ?? Tag("originaldate"));

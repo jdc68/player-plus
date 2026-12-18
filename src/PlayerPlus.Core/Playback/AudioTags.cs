@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace PlayerPlus.Core.Playback;
 
@@ -11,6 +12,27 @@ public sealed record AudioTags(string Title, string? Artist, string? Album, stri
         date is { Length: >= 4 } && int.TryParse(date.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var year) && year > 0
             ? date[..4]
             : null;
+
+    private static readonly Encoding Cyrillic = CodePagesEncodingProvider.Instance.GetEncoding(1251)!;
+
+    // an old Russian tag in CP1251 that FFmpeg read as Latin-1: whole words of À-ÿ, not one accent in a Latin word
+    public static string FixEncoding(string text)
+    {
+        int high = 0, latin = 0, run = 0, longest = 0;
+        foreach (var c in text)
+        {
+            if (c > 0xFF) return text;
+            var cyrillic = c >= 0xC0 || c is (char)0xA8 or (char)0xB8;
+            run = cyrillic ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+            if (cyrillic) high++;
+            else if (char.IsAsciiLetter(c)) latin++;
+        }
+        if (longest < 3 && (high < 2 || high <= latin)) return text;
+        var bytes = new byte[text.Length];
+        for (var i = 0; i < text.Length; i++) bytes[i] = (byte)text[i];
+        return Cyrillic.GetString(bytes);
+    }
 
     // FLAC 24/96 for lossless, MP3 320 kbps for the rest
     public static string? FormatLabel(string? codec, string? sampleFormat, long? sampleRate, long? bitrate)
