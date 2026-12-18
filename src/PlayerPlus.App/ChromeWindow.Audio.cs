@@ -22,7 +22,6 @@ public partial class ChromeWindow
     private bool audioLayout;
     private bool miniLayout;
     private bool pipLayout;
-    private bool drawerOpen;
     private static readonly Thickness BarMargin = new(24, 0, 24, 14);
 
     private void WireAudio()
@@ -71,7 +70,6 @@ public partial class ChromeWindow
         BtnMini.Visibility = Shown(song);
         BtnFullscreenVideo.Visibility = Shown(!miniLayout);
         VolumeText.Visibility = TitleBlock.Visibility = Shown(!small);
-        BtnPin.Visibility = BtnMax.Visibility = Shown(!miniLayout);
         BtnLeavePip.Visibility = Shown(pipLayout);
         VolumeArea.Width = miniLayout ? 56 : 92;
         BtnMini.Icon = (Geometry)FindResource(miniLayout ? "Icon.LeavePip" : "Icon.MiniPlayer");
@@ -154,17 +152,16 @@ public partial class ChromeWindow
             return;
         }
         var bar = VideoBar.ActualHeight > 0 ? VideoBar.ActualHeight + VideoBar.Margin.Bottom : 74;
-        // centred in what the side panel leaves visible
-        var right = drawerOpen ? FolderDrawer.DrawerWidth + DrawerGap : 0;
+        // the side panel opens over the card, which stays where it is
         var top = TopBar.Height + 12;
-        var areaWidth = Math.Max(0, width - right - 2 * AudioSide);
+        var areaWidth = Math.Max(0, width - 2 * AudioSide);
         var areaHeight = Math.Max(0, height - top - bar - 16);
         AudioColumn.HorizontalAlignment = HorizontalAlignment.Center;
         AudioColumn.VerticalAlignment = VerticalAlignment.Center;
-        AudioColumn.Margin = new Thickness(AudioSide, top, AudioSide + right, bar + 16);
+        AudioColumn.Margin = new Thickness(AudioSide, top, AudioSide, bar + 16);
 
         var text = SetSongText(big: areaHeight >= 460);
-        // as big as the height allows with the text under it
+        // as big as the height allows with the longest text under it; the shorter text is centred with it
         var cover = Math.Max(48, Math.Min(CoverMax, Math.Min(areaWidth, areaHeight - text)));
         SongText.Width = Math.Min(areaWidth, Math.Max(cover + 80, SongTextMin));
         SetCover(cover, cover >= 200 ? 12 : 8);
@@ -180,7 +177,6 @@ public partial class ChromeWindow
         SongText.HorizontalAlignment = HorizontalAlignment.Left;
         SongText.Margin = new Thickness(14, 0, 0, 0);
         SongText.Width = Math.Max(0, width - 2 * MiniSide - MiniCover - 14);
-        SongText.Height = double.NaN;
         SongText.VerticalAlignment = VerticalAlignment.Center;
         SongTitle.FontSize = 15;
         SongTitle.LineHeight = 20;
@@ -193,7 +189,7 @@ public partial class ChromeWindow
         SetCover(MiniCover, 6);
     }
 
-    // under the cover, centred; the height is kept for two title lines, so the cover doesn't move from song to song
+    // under the cover, centred; returns the room the longest text takes: two title lines, the artist and the format
     private double SetSongText(bool big)
     {
         Grid.SetRow(SongText, 1);
@@ -214,9 +210,7 @@ public partial class ChromeWindow
         SongDetails.Margin = new Thickness(0, big ? 12 : 8, 0, 0);
         SongDetails.Visibility = SongDetails.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         foreach (var block in new[] { SongTitle, SongArtist, SongDetails }) block.TextAlignment = TextAlignment.Center;
-        var height = SongTitle.MaxHeight + SongArtist.Margin.Top + SongArtist.LineHeight + SongDetails.Margin.Top + SongDetails.LineHeight;
-        SongText.Height = height;
-        return CoverGap + height;
+        return CoverGap + SongTitle.MaxHeight + SongArtist.Margin.Top + SongArtist.LineHeight + SongDetails.Margin.Top + SongDetails.LineHeight;
     }
 
     private void SetCover(double size, double radius)

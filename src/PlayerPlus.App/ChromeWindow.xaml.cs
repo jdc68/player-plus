@@ -394,8 +394,6 @@ public partial class ChromeWindow : Window
         FilmPanel.Visibility = filmFolds ? Visibility.Visible : Visibility.Collapsed;
         BtnFilm.Icon = (Geometry)FindResource(film ? "Icon.ChevronDown" : "Icon.ChevronUp");
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
-        drawerOpen = drawer;
-        LayoutAudio();
         // what sits at the right moves left of the drawer
         var right = drawer ? FolderDrawer.DrawerWidth + DrawerGap : 0;
         BtnInfo.Margin = new Thickness(0, 40, 16 + right, 0);

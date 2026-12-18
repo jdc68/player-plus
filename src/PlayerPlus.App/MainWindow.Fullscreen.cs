@@ -16,7 +16,13 @@ public partial class MainWindow
     internal void ToggleMaximize()
     {
         if (IsFullscreen) LeaveFullscreen();
-        else if (!InMini) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        else if (InMini)
+        {
+            // the mini player can't grow: it gives way to the full one
+            ToggleMiniPlayer();
+            WindowState = WindowState.Maximized;
+        }
+        else WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
     internal void ToggleFullscreen()

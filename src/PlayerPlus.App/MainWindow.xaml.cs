@@ -542,8 +542,10 @@ public partial class MainWindow : Window
     // the next photo, the previous one, then two more in the browsing direction
     private List<string> PhotoNeighbors()
     {
-        if (folder is not { Items: var items } || currentPath == null) return [];
-        var i = folder.IndexOf(currentPath);
+        if (folder == null || currentPath == null) return [];
+        // the side panel may list another kind, the photos are still there
+        var items = folder.IndexOf(currentPath) >= 0 ? folder.Items : folder.AllItems;
+        var i = IndexIn(items, currentPath);
         if (i < 0) return [];
         List<string> Photos(int step, int count)
         {
@@ -700,9 +702,19 @@ public partial class MainWindow : Window
         chrome.SetPanel(showFilm, photoFolder, showDrawer, state.Mode == ChromeMode.Photo ? photoSidebar : panelShown);
         if (showFilm)
         {
-            chrome.FilmBinder.SetItems(folder!.Items);
+            chrome.FilmBinder.SetItems(FilmPhotos(folder!));
             chrome.FilmBinder.SetCurrent(currentPath!);
         }
+    }
+
+    private (IReadOnlyList<FolderEntry> From, List<FolderEntry> Photos) filmPhotos = ([], []);
+
+    // the strip under a photo keeps the folder's photos while the side panel lists another kind
+    private List<FolderEntry> FilmPhotos(FolderModel model)
+    {
+        var all = model.AllItems;
+        if (!ReferenceEquals(filmPhotos.From, all)) filmPhotos = (all, all.Where(e => e.Kind == MediaKind.Photo).ToList());
+        return filmPhotos.Photos;
     }
 
     private FolderDrawer EnsureDrawer()
