@@ -29,14 +29,17 @@
     <SolidColorBrush x:Key="Brush.MenuHover" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="Brush.Dim" Color="#99000000" />
 
+    <!-- dark enough for white buttons over a white frame; the top one only behind the title row -->
     <LinearGradientBrush x:Key="Brush.ScrimTop" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#8C000000" />
-        <GradientStop Offset="0.5" Color="#38000000" />
+        <GradientStop Offset="0" Color="#B8000000" />
+        <GradientStop Offset="0.55" Color="#8C000000" />
         <GradientStop Offset="1" Color="#00000000" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="Brush.ScrimBottom" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#00000000" />
-        <GradientStop Offset="1" Color="#9E000000" />
+        <GradientStop Offset="0.3" Color="#66000000" />
+        <GradientStop Offset="0.55" Color="#B0000000" />
+        <GradientStop Offset="1" Color="#D9000000" />
     </LinearGradientBrush>
 
     <DropShadowEffect x:Key="Shadow.Text" BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.35" Color="Black" />
