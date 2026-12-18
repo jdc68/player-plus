@@ -352,7 +352,8 @@ public partial class ChromeWindow : Window
     // the drawer floats: this far from the right edge and from the bars, below the window buttons
     private const double DrawerGap = 20;
     private const double DrawerTop = 48;
-    private const double DrawerSlideMs = 180;
+    private const double DrawerShowMs = 260;
+    private const double DrawerHideMs = 220;
 
     // over the right of the picture, from the top down to the bars; the picture keeps its size
     internal void HostDrawer(FolderDrawer drawer)
@@ -494,14 +495,16 @@ public partial class ChromeWindow : Window
         drawer.IsHitTestVisible = shown;
         if (drawer.IsOpen) drawer.Visibility = Visibility.Visible;
         if (drawer.RenderTransform is not TranslateTransform slide) drawer.RenderTransform = slide = new TranslateTransform();
-        var duration = TimeSpan.FromMilliseconds(animate && IsVisible ? DrawerSlideMs : 0);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fade = new DoubleAnimation(shown ? 1 : 0, duration) { EasingFunction = ease };
+        var duration = TimeSpan.FromMilliseconds(!animate || !IsVisible ? 0 : shown ? DrawerShowMs : DrawerHideMs);
+        // the fade runs evenly over the whole slide, or it is over before the eye sees it;
+        // in, the panel lands early and settles while it fades in; out, it fades in place, then speeds away
+        var fade = new DoubleAnimation(shown ? 1 : 0, duration);
         fade.Completed += (_, _) =>
         {
             if (drawerShown == false && !drawer.IsOpen) drawer.Visibility = Visibility.Collapsed;
         };
         drawer.BeginAnimation(OpacityProperty, fade);
+        var ease = new CubicEase { EasingMode = shown ? EasingMode.EaseOut : EasingMode.EaseIn };
         slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(shown ? 0 : FolderDrawer.DrawerWidth + DrawerGap, duration) { EasingFunction = ease });
     }
 
