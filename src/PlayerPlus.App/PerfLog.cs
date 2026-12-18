@@ -10,6 +10,7 @@ namespace PlayerPlus.App;
 internal static class PerfLog
 {
     public const string Variable = "PLAYERPLUS_PERF_LOG";
+    public const string MpvVariable = "PLAYERPLUS_MPV_LOG";
 
     private static readonly string? Path = Environment.GetEnvironmentVariable(Variable);
     private static readonly Lock Gate = new();

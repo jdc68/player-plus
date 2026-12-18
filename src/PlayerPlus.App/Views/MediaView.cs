@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
+using PlayerPlus.Core;
 using PlayerPlus.Core.Playback;
 using PlayerPlus.Media;
 
@@ -28,6 +29,7 @@ public sealed class MediaView : UserControl
     private bool loopFile;
     private string? queued;
     private string? defaultAudioDisplay;
+    private bool prewarmed;
 
     public MediaView()
     {
@@ -37,6 +39,7 @@ public sealed class MediaView : UserControl
         Surface.Built += () => Dispatcher.BeginInvoke(() =>
         {
             if (Path != null && player == null) Play(Path, IsAnimation, startAt, audioOnly, loopFile);
+            else if (prewarmed && MpvLibrary.IsLoaded) Player();
         });
     }
 
@@ -401,6 +404,8 @@ public sealed class MediaView : UserControl
     public void Warm()
     {
         if (player != null) return;
+        // the video window may not be built yet; then Built makes the engine
+        prewarmed = true;
         Task.Run(() => MpvLibrary.TryLoad(out _)).ContinueWith(t =>
         {
             if (t.Result) Dispatcher.BeginInvoke(() => Player());
@@ -454,6 +459,15 @@ public sealed class MediaView : UserControl
         if (wid == 0) return null;
         var clock = Stopwatch.GetTimestamp();
         var warm = MpvLibrary.IsLoaded;
+        var shaders = System.IO.Path.Combine(AppPaths.CacheFolder, "shaders");
+        try
+        {
+            // mpv writes no cache into a folder that isn't there
+            System.IO.Directory.CreateDirectory(shaders);
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+        }
         try
         {
             player = new MpvPlayer(
@@ -463,6 +477,8 @@ public sealed class MediaView : UserControl
                 new("gpu-api", "d3d11"),
                 new("hwdec", "auto-safe"),
                 new("idle", "yes"),
+                // the video output outlives a stop: building it again costs ~250 ms of black window on the next video
+                new("force-window", "yes"),
                 new("keep-open", "yes"),
                 new("volume-max", Invariant(MaxVolume)),
                 new("volume", Invariant(volume)),
@@ -495,6 +511,11 @@ public sealed class MediaView : UserControl
                 // a light compression keeps a 4K frame well under a second
                 new("screenshot-png-compression", "3"),
                 new("screenshot-high-bit-depth", "no"),
+                // compiled shaders survive the process: the first video of a run skips ~200 ms of compiling
+                new("gpu-shader-cache", "yes"),
+                new("gpu-shader-cache-dir", shaders),
+                // mpv's own log, to see where a slow start goes
+                new("log-file", Environment.GetEnvironmentVariable(PerfLog.MpvVariable) ?? ""),
             ], SynchronizationContext.Current);
         }
         catch (MpvException e)

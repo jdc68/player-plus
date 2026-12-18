@@ -923,6 +923,8 @@ public partial class MainWindow : Window
         Show();
         PrewarmPanels();
         photos.Prewarm();
+        // hidden, not collapsed: the video window gets built, so mpv starts its output now and not on the first video
+        if (MediaHost.Visibility == Visibility.Collapsed) MediaHost.Visibility = Visibility.Hidden;
         MediaHost.Warm();
     }
 

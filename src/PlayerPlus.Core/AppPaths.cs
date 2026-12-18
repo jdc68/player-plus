@@ -8,6 +8,11 @@ public static class AppPaths
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         Environment.GetEnvironmentVariable(ProfileVariable));
 
+    // machine-local and safe to delete: kept out of the roaming data folder
+    public static string CacheFolder { get; } = Path.Combine(ResolveDataFolder(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetEnvironmentVariable(ProfileVariable)), "cache");
+
     internal static string ResolveDataFolder(string appData, string? profile)
     {
         var root = Path.Combine(appData, "PlayerPlus");
