@@ -15,6 +15,19 @@ dotnet test PlayerPlus.slnx
 ./tools/check-instance.ps1 -Files <photo>, <video>   # single instance and hand-off, after a Release build; windows open on the smallest screen
 ```
 
+## Install and release
+
+```powershell
+./installer/build.ps1                # publishes a ReadyToRun build and makes artifacts/installer/PlayerPlus-<version>-x64.msi and winget manifests
+./installer/build.ps1 -Install       # the same, then installs it for the current user and checks the installed files
+./installer/build.ps1 -Release -Yes  # also tags v<version> and publishes a GitHub release with the MSI
+./tools/perf.ps1                     # measures the performance budget (PLAN.md 4.7), writes artifacts/perf/perf-<date>.md
+```
+
+Without `-Version`, `build.ps1` raises the patch version in `Directory.Build.props`. The MSI installs per user to `%LocalAppData%\Programs\Player+` without admin rights and needs the .NET 10 Desktop Runtime. It registers Player+ in Open with for every format it plays, in Settings > Default apps and as "Play in Player+" on folders, and turns on Start with Windows on the first install. Uninstalling takes all of that away. Building the MSI needs the WiX SDK (restored from NuGet) and MSVC for `PlayerPlus.exe`; `tools/make-icons.ps1` redraws the icons.
+
+Errors and crashes are written to `%AppData%\PlayerPlus\logs\errors.log` (About > Show error log).
+
 `PlayerPlus.exe` is what shortcuts and file associations point at: it passes the files to a running Player+ over a named pipe, or starts `PlayerPlus.App.exe`. Closing the window keeps Player+ running in the background, so the next file opens at once. `PlayerPlus.exe --background` starts it hidden, `PlayerPlus.exe --exit` stops it. Set `PLAYERPLUS_PROFILE` to run a separate instance with its own settings.
 
 ## Idea
@@ -26,4 +39,4 @@ dotnet test PlayerPlus.slnx
 
 ## License
 
-[GPLv3](LICENSE). Bundles the [Geist](https://github.com/vercel/geist-font) fonts under the SIL Open Font License 1.1 ([OFL.txt](src/PlayerPlus.App/Assets/Fonts/OFL.txt)).
+[GPLv3](LICENSE). Bundles libmpv from [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake) (GPLv3 build, with FFmpeg and the libraries listed there) and the [Geist](https://github.com/vercel/geist-font) fonts under the SIL Open Font License 1.1 ([OFL.txt](src/PlayerPlus.App/Assets/Fonts/OFL.txt)). The About window lists every third-party library of the build; `tools/check-licenses.ps1` keeps that list complete.

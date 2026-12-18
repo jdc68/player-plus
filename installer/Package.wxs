@@ -1,0 +1,74 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!--
+    Per-user MSI: installs to %LocalAppData%\Programs\Player+ without admin rights and adds a Start menu shortcut.
+    The app registers its file types and the sign-in start itself (PlayerPlus.App.exe with the setup flag), and takes
+    them away on uninstall (the uninstall flag), so an update keeps what the user changed in Settings.
+  -->
+  <Package Name="Player+" Manufacturer="Denis Cernat" Version="$(var.ProductVersion)"
+           UpgradeCode="e1637cbf-f5cc-4fc1-956b-b09706b0d2c1" Scope="perUser" Compressed="yes" InstallerVersion="500">
+
+    <!-- A rebuild with the same version still replaces the installed copy instead of installing next to it. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Player+ is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/jdc68/player-plus" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Player+" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**" />
+      <Component Id="InstallFolderCleanup" Guid="379e9a57-6256-4630-9bb9-57315c146517">
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\PlayerPlus\Install" Name="Path" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="0d38163e-d05f-47a6-9143-2776e215f601">
+        <Shortcut Id="AppShortcut" Name="Player+" Description="Photos, video and music in one window"
+                  Target="[INSTALLFOLDER]PlayerPlus.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\PlayerPlus\Install" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!--
+      An update: the player may be running in the background with no window. The old copy is asked to exit, and waits
+      for it (up to 10 s), before Windows checks for files in use, so nothing is left locked for a reboot.
+    -->
+    <CustomAction Id="ExitBeforeUpdate" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]PlayerPlus.App.exe&quot; --exit"
+                  Execute="immediate" Impersonate="yes" Return="ignore" />
+    <!-- the same on uninstall, before the files go -->
+    <CustomAction Id="ExitBeforeRemove" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]PlayerPlus.App.exe&quot; --exit"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <!-- file types, Open with, Default apps, Play in Player+ on folders; Start with Windows on the first install only -->
+    <CustomAction Id="SetupApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]PlayerPlus.App.exe&quot; --setup"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <!-- not on upgrade: the new version registers itself again right after -->
+    <CustomAction Id="UninstallApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]PlayerPlus.App.exe&quot; --uninstall"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <!-- NOSTART=1 skips it (build.ps1 -NoStart, for installs run from a sandboxed shell) -->
+    <CustomAction Id="StartInBackground" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]PlayerPlus.exe&quot; --background"
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="ExitBeforeUpdate" Before="InstallValidate" Condition="WIX_UPGRADE_DETECTED" />
+      <Custom Action="ExitBeforeRemove" Before="UninstallApp" Condition="REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="UninstallApp" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="SetupApp" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="StartInBackground" After="InstallFinalize" Condition="NOT REMOVE AND NOT NOSTART" />
+    </InstallExecuteSequence>
+
+    <Feature Id="Main" Title="Player+">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>

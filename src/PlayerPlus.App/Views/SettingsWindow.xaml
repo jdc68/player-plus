@@ -31,6 +31,18 @@
                     <CheckBox x:Name="StartWithWindows" Style="{StaticResource SettingSwitch}" Content="Start with Windows"
                               Tag="Starts hidden when you sign in, so even the first file opens instantly." />
 
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Files" />
+                    <Button x:Name="DefaultApp" Style="{StaticResource SettingRow}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center" Text="Set as default" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Open photos, video and music with Player+" />
+                                <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                           Text="Player+ is in Open with for every format it plays. Windows lets only you choose the default app: this opens its page in Default apps." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+
                     <TextBlock Style="{StaticResource SettingsCaption}" Text="Folder panel" />
                     <CheckBox x:Name="ShowPanel" Style="{StaticResource SettingSwitch}" Content="Show the folder panel"
                               Tag="A filmstrip for photos, a list for video and music. Tab shows and hides it." />

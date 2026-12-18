@@ -12,6 +12,7 @@ using PlayerPlus.App.Views;
 using PlayerPlus.Imaging;
 using PlayerPlus.Media;
 using PlayerPlus.Interop;
+using PlayerPlus.Core.Diagnostics;
 using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Formats;
 using PlayerPlus.Core.Input;
@@ -82,6 +83,8 @@ public partial class MainWindow : Window
             Exit();
             return;
         }
+        // checks by hand that a crash leaves its log
+        if (request.HasFlag(OpenRequest.CrashTestFlag)) throw new InvalidOperationException("Crash test (--crash-test)");
 
         var files = request.Files;
         photoClock = request.ClientStartedAt;
@@ -204,6 +207,21 @@ public partial class MainWindow : Window
         settingsWindow = new SettingsWindow(this);
         ShowModal(settingsWindow);
         settingsWindow = null;
+    }
+
+    internal void OpenAbout()
+    {
+        if (modal != null || inSystemDialog) return;
+        ShowModal(new AboutWindow());
+    }
+
+    // About is only to read: a click anywhere on the player closes it and does nothing else
+    internal bool CloseAboutOnClick(nint lParam)
+    {
+        if (modal is not AboutWindow about || !User32.IsBlockedClick(lParam)) return false;
+        // not inside the message: the dialog's loop is still running it
+        Dispatcher.BeginInvoke(about.Close);
+        return true;
     }
 
     // the player stays dimmed and takes no input until the dialog closes
@@ -344,6 +362,9 @@ public partial class MainWindow : Window
                 break;
             // runs before the WindowChrome hook, which would take the whole window
             // full screen covers the whole monitor, the taskbar too
+            case User32.WM_SETCURSOR when CloseAboutOnClick(lParam):
+                handled = true;
+                return 1;
             case User32.WM_APPCOMMAND when HandleAppCommand(lParam):
                 handled = true;
                 return 1;
@@ -385,7 +406,7 @@ public partial class MainWindow : Window
     private void ShowFile(string path, bool fromPanel)
     {
         var before = folder != null && currentPath != null ? folder.IndexOf(currentPath) : -1;
-        currentPath = path;
+        currentPath = ErrorLog.CurrentFile = path;
         openFirstFile = false;
         OpenFolder(path, fromPanel);
         RememberKind(path);
@@ -582,7 +603,7 @@ public partial class MainWindow : Window
     // a folder opens on the file viewed there last, or on its first media file in Explorer order, once the whole list is read
     private void ShowFolder(string dir, bool subfolders)
     {
-        currentPath = null;
+        currentPath = ErrorLog.CurrentFile = null;
         openFirstFile = true;
         dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
         Title = $"{Path.GetFileName(dir)} — Player+";
@@ -655,6 +676,7 @@ public partial class MainWindow : Window
 
     private static async void LoadFolder(FolderModel model)
     {
+        PerfLog.WatchFolder(model);
         try
         {
             await model.LoadAsync();
@@ -834,7 +856,7 @@ public partial class MainWindow : Window
             return;
         }
         // the last file of the folder is going
-        currentPath = null;
+        currentPath = ErrorLog.CurrentFile = null;
         ClearPhoto();
         MediaHost.Stop();
         ImageHost.Visibility = Visibility.Collapsed;

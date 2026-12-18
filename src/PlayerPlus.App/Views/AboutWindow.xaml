@@ -1,0 +1,81 @@
+<Window x:Class="PlayerPlus.App.Views.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:PlayerPlus.App.Controls"
+        Title="About Player+"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Width="492"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        FontFamily="{StaticResource Font.UI}"
+        FontSize="13"
+        Foreground="{StaticResource Brush.Text}">
+    <Border Margin="16" Background="{StaticResource Brush.Menu}" BorderBrush="{StaticResource Brush.MenuBorder}"
+            BorderThickness="1" CornerRadius="8" Effect="{StaticResource Shadow.Menu}">
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" Background="Transparent">
+                <TextBlock Text="About" Margin="20,16,0,6" FontSize="14" FontWeight="Medium" />
+                <c:IconButton x:Name="BtnClose" Style="{StaticResource IconButton.Chrome}" Icon="{StaticResource Icon.Close}" ToolTip="Close (Esc)"
+                              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" />
+            </Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="8,0,8,12">
+                    <StackPanel Margin="12,10,12,4">
+                        <TextBlock Text="Player+" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock x:Name="VersionText" Margin="0,4,0,0" Foreground="{StaticResource Brush.TextSecondary}" />
+                        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                   Text="Free software under the GNU General Public License v3. You may use, share and change it; there is no warranty." />
+                    </StackPanel>
+                    <WrapPanel Margin="4,6,4,0">
+                        <Button x:Name="BtnSource" Style="{StaticResource TextButton}" Content="Source code" />
+                        <Button x:Name="BtnLicense" Style="{StaticResource TextButton}" Content="GPLv3 text" />
+                        <Button x:Name="BtnLicenses" Style="{StaticResource TextButton}" Content="Licenses folder" />
+                    </WrapPanel>
+
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Updates" />
+                    <Button x:Name="CheckUpdates" Style="{StaticResource SettingRow}">
+                        <DockPanel>
+                            <TextBlock x:Name="UpdateAction" DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center" Text="Check" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Check for a new version" />
+                                <TextBlock x:Name="UpdateText" Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                           Text="Looks at the releases on GitHub. Nothing is sent but the request." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+
+                    <TextBlock Style="{StaticResource SettingsCaption}" Text="Third-party software" />
+                    <ItemsControl x:Name="Libraries" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource SettingRow}" Tag="{Binding Url}" Click="OnLibraryClick" ToolTip="{Binding Url}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Margin="20,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                                   Foreground="{StaticResource Brush.TextSecondary}" Text="{Binding License}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextSecondary}"
+                                                       Text="{Binding Use}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Height="1" Margin="12,14,12,10" Background="{StaticResource Brush.Line}" />
+                    <DockPanel Margin="12,0,4,0">
+                        <Button x:Name="BtnErrorLog" DockPanel.Dock="Right" Style="{StaticResource TextButton}" Content="Show error log" />
+                        <TextBlock x:Name="LogPath" FontSize="12" Foreground="{StaticResource Brush.TextFaint}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

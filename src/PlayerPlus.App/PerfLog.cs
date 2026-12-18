@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows.Media;
+using PlayerPlus.Core.Folders;
 using PlayerPlus.Core.Instance;
 
 namespace PlayerPlus.App;
@@ -72,6 +73,28 @@ internal static class PerfLog
     }
 
     public static bool Enabled => Path != null;
+
+    // from the start of the read to the first rows on screen, and to the whole list
+    public static void WatchFolder(FolderModel model)
+    {
+        if (Path == null) return;
+        var started = Stopwatch.GetTimestamp();
+        var first = false;
+        EventHandler? onChanged = null;
+        onChanged = (_, _) =>
+        {
+            if (!first && model.AllItems.Count > 0)
+            {
+                first = true;
+                var ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                AfterFrame(() => Write($"folder_rows\tfirst_rows_ms={ms:F1}\tto_frame_ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F1}"));
+            }
+            if (!model.IsLoaded) return;
+            model.Changed -= onChanged;
+            Write($"folder_loaded\tms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F1}\tfiles={model.AllItems.Count}");
+        };
+        model.Changed += onChanged;
+    }
 
     // from the key to the first frame at the new size
     public static void Fullscreen(long startedAt, bool entered, Func<string?> video)

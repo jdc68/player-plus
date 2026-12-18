@@ -1,4 +1,5 @@
 using System.Windows;
+using PlayerPlus.Core.Diagnostics;
 using PlayerPlus.Core.Instance;
 using PlayerPlus.Core.Playback;
 using PlayerPlus.Core.Recent;
@@ -25,6 +26,13 @@ public partial class App : Application
         recent = Task.Run(() => RecentList.Load(RecentList.DefaultFile));
         positions = Task.Run(() => PositionStore.Load(PositionStore.DefaultFile));
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        // the process still ends as before, with the reason written down first
+        app.DispatcherUnhandledException += (_, e) => ErrorLog.Write("UI thread", e.Exception, fatal: true);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            ErrorLog.Write("Background task", e.Exception);
+            e.SetObserved();
+        };
         app.InitializeComponent();
         var window = new MainWindow();
         using var server = new InstanceServer(pipeName, request =>

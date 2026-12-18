@@ -2,7 +2,9 @@
   <!-- builds the native PlayerPlus.exe with MSVC; pass -p:VcVars=<path to vcvars64.bat> to pick a toolset -->
   <PropertyGroup>
     <ClientSource>$(MSBuildThisFileDirectory)client.c</ClientSource>
-    <ClientObjDir>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)client\</ClientObjDir>
+    <ClientResource>$(MSBuildThisFileDirectory)client.rc</ClientResource>
+    <ClientIcons>$(MSBuildThisFileDirectory)..\PlayerPlus.App\Assets\Icons</ClientIcons>
+    <ClientObjDir>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), $(BaseIntermediateOutputPath), client))</ClientObjDir>
     <ClientExe>$(ClientObjDir)PlayerPlus.exe</ClientExe>
     <VsWhere>$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe</VsWhere>
   </PropertyGroup>
@@ -16,10 +18,10 @@
     </PropertyGroup>
   </Target>
 
-  <Target Name="BuildClient" BeforeTargets="CopyFilesToOutputDirectory" DependsOnTargets="FindMsvc" Inputs="$(ClientSource);$(MSBuildThisFileFullPath)" Outputs="$(ClientExe)">
+  <Target Name="BuildClient" BeforeTargets="CopyFilesToOutputDirectory" DependsOnTargets="FindMsvc" Inputs="$(ClientSource);$(ClientResource);$(ClientIcons)\app.ico;$(MSBuildThisFileFullPath)" Outputs="$(ClientExe)">
     <Warning Condition="'$(VcVars)' == ''" Text="MSVC (C++ build tools) not found: PlayerPlus.exe is not built, start PlayerPlus.App.exe directly" />
     <MakeDir Condition="'$(VcVars)' != ''" Directories="$(ClientObjDir)" />
-    <Exec Condition="'$(VcVars)' != ''" Command="call &quot;$(VcVars)&quot; &gt;nul &amp;&amp; cl /nologo /O1 /W4 /WX /MT /DUNICODE /D_UNICODE /Fo&quot;$(ClientObjDir)client.obj&quot; /Fe&quot;$(ClientExe)&quot; &quot;$(ClientSource)&quot; /link /SUBSYSTEM:WINDOWS user32.lib shell32.lib" />
+    <Exec Condition="'$(VcVars)' != ''" Command="call &quot;$(VcVars)&quot; &gt;nul &amp;&amp; rc /nologo /i &quot;$(ClientIcons)&quot; /fo &quot;$(ClientObjDir)client.res&quot; &quot;$(ClientResource)&quot; &amp;&amp; cl /nologo /O1 /W4 /WX /MT /DUNICODE /D_UNICODE /Fo&quot;$(ClientObjDir)client.obj&quot; /Fe&quot;$(ClientExe)&quot; &quot;$(ClientSource)&quot; &quot;$(ClientObjDir)client.res&quot; /link /SUBSYSTEM:WINDOWS user32.lib shell32.lib" />
   </Target>
 
   <Target Name="CopyClient" AfterTargets="CopyFilesToOutputDirectory" Condition="Exists('$(ClientExe)')">

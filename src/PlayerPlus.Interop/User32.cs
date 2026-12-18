@@ -9,6 +9,8 @@ public static partial class User32
     public const int WM_APPCOMMAND = 0x0319;
     public const int WM_NCHITTEST = 0x0084;
     public const int HTCLIENT = 1;
+    public const int WM_SETCURSOR = 0x0020;
+    private const short HTERROR = -2;
     public const int WM_SYSCOMMAND = 0x0112;
     public const int SC_SIZE = 0xF000;
     public const int SC_DRAGMOVE = 0xF012;
@@ -25,6 +27,10 @@ public static partial class User32
     public const uint SWP_FRAMECHANGED = 0x0020;
     public const uint SWP_NOOWNERZORDER = 0x0200;
     private const uint MONITOR_DEFAULTTONEAREST = 2;
+
+    // a mouse button pressed over a window a modal dialog has disabled; Windows would beep and flash the dialog
+    public static bool IsBlockedClick(nint lParam) =>
+        (short)(lParam & 0xFFFF) == HTERROR && ((lParam >> 16) & 0xFFFF) is 0x0201 or 0x0204 or 0x0207;
 
     [StructLayout(LayoutKind.Sequential)]
     public record struct RECT(int Left, int Top, int Right, int Bottom)

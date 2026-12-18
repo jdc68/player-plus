@@ -10,6 +10,10 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
     public const string ExitFlag = "--exit";
     // a folder opens with its subfolders; the client adds it while Shift is down
     public const string SubfoldersFlag = "--subfolders";
+    public const string CrashTestFlag = "--crash-test";
+    // the installer's steps, run by PlayerPlus.App.exe itself and never passed on to a running player
+    public const string SetupFlag = "--setup";
+    public const string UninstallFlag = "--uninstall";
 
     public IReadOnlyList<string> Files =>
         Args.Where(a => !string.IsNullOrWhiteSpace(a) && !a.StartsWith("--", StringComparison.Ordinal)).Select(Resolve).ToList();

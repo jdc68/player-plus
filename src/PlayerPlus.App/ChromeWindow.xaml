@@ -41,6 +41,7 @@
                 <MenuItem x:Name="MenuWallpaper" Header="Set as desktop background" InputGestureText="{app:Shortcut SetWallpaper}" />
                 <Separator x:Name="MenuFileSeparator" />
                 <MenuItem Header="Settings…" InputGestureText="{app:Shortcut Settings}" Click="OnSettingsClick" />
+                <MenuItem Header="About Player+" Click="OnAboutClick" />
                 <MenuItem Header="Exit" Click="OnExitClick" />
             </ContextMenu>
         </Grid.ContextMenu>

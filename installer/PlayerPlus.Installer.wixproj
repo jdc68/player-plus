@@ -1,0 +1,18 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!-- Built by installer/build.ps1, which publishes the app first and passes PublishDir and ProductVersion. -->
+  <PropertyGroup>
+    <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.0</ProductVersion>
+    <OutputName>PlayerPlus-$(ProductVersion)-$(Platform)</OutputName>
+    <DefineConstants>ProductVersion=$(ProductVersion);PublishDir=$(PublishDir);IconFile=$(MSBuildThisFileDirectory)..\src\PlayerPlus.App\Assets\Icons\app.ico</DefineConstants>
+    <!-- Per-user install under %LocalAppData%\Programs: ICE38/64/91 assume per-machine folders. ICE61 flags
+         AllowSameVersionUpgrades, which is on purpose. -->
+    <SuppressIces>ICE38;ICE64;ICE91;ICE61</SuppressIces>
+    <!-- The solution-wide C# settings don't apply here. -->
+    <TargetFramework></TargetFramework>
+    <Nullable></Nullable>
+    <ImplicitUsings></ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

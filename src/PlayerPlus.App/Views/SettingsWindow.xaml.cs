@@ -32,6 +32,7 @@ public partial class SettingsWindow : Window
         Slideshow.Click += (_, _) => Choose(Slideshow, AppSettings.SlideshowChoices, s.SlideshowSeconds, Seconds, n => s.SlideshowSeconds = n);
         SeekStep.Click += (_, _) => Choose(SeekStep, AppSettings.SeekChoices, s.SeekStep, Seconds, n => s.SeekSeconds = n);
         BtnShowFile.Click += (_, _) => ShowFile();
+        DefaultApp.Click += (_, _) => SetDefault();
         BtnClose.Click += (_, _) => Close();
         PreviewKeyDown += (_, e) =>
         {
@@ -99,6 +100,18 @@ public partial class SettingsWindow : Window
             // policy may lock the Run key
         }
         Refresh();
+    }
+
+    private static void SetDefault()
+    {
+        try
+        {
+            Setup.OpenDefaultApps();
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or SecurityException)
+        {
+            // policy may lock the classes key
+        }
     }
 
     // the file appears with the first change, so write the defaults out first

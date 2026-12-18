@@ -5,6 +5,7 @@
     <AssemblyName>PlayerPlus.App</AssemblyName>
     <RootNamespace>PlayerPlus.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Icons\app.ico</ApplicationIcon>
     <StartupObject>PlayerPlus.App.Program</StartupObject>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- WPF font cache creates named cultures, invariant mode rejects them otherwise -->
@@ -15,6 +16,9 @@
     <Page Include="App.xaml" />
     <Resource Include="Assets\Fonts\*.ttf" />
     <None Include="Assets\Fonts\OFL.txt" Link="Licenses\Geist-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- covers Player+ and the GPL build of libmpv -->
+    <None Include="..\..\LICENSE" Link="Licenses\Player+-GPLv3.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\Icons\*.ico" Link="Icons\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PlayerPlus.Core\PlayerPlus.Core.csproj" />

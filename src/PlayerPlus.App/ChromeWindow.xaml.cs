@@ -65,6 +65,13 @@ public partial class ChromeWindow : Window
             hwnd = new WindowInteropHelper(this).Handle;
             var ex = User32.GetWindowLongPtr(hwnd, User32.GWL_EXSTYLE);
             User32.SetWindowLongPtr(hwnd, User32.GWL_EXSTYLE, ex | User32.WS_EX_NOACTIVATE | User32.WS_EX_TOOLWINDOW);
+            // the overlay covers the player, so most clicks while About is open land here
+            HwndSource.FromHwnd(hwnd).AddHook((nint _, int msg, nint _, nint lParam, ref bool handled) =>
+            {
+                if (msg != User32.WM_SETCURSOR || !main.CloseAboutOnClick(lParam)) return 0;
+                handled = true;
+                return 1;
+            });
         };
         idle.Tick += (_, _) => HideChrome();
         settle.Tick += (_, _) => Settle();
@@ -822,6 +829,8 @@ public partial class ChromeWindow : Window
     }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e) => main.OpenSettings();
+
+    private void OnAboutClick(object sender, RoutedEventArgs e) => main.OpenAbout();
 
     private void OnExitClick(object sender, RoutedEventArgs e) => main.Exit();
 }

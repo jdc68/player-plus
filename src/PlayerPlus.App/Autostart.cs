@@ -31,7 +31,7 @@ internal static class Autostart
     }
 
     // the native client starts faster; without MSVC the build has none
-    private static string Launcher()
+    internal static string Launcher()
     {
         var client = Path.Combine(AppContext.BaseDirectory, "PlayerPlus.exe");
         return File.Exists(client) ? client : Environment.ProcessPath!;
