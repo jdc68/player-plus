@@ -183,8 +183,8 @@
                                 <Border Width="1" Height="6" HorizontalAlignment="Center" Background="{StaticResource Brush.TextFaint}" IsHitTestVisible="False" />
                                 <Slider x:Name="VolumeBar" Margin="4,0" Minimum="0" Maximum="200" Value="100" IsHitTestVisible="False" />
                             </Grid>
-                            <!-- the zoom's font: no slashed zeros -->
-                            <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Base}" FontSize="12" Width="40" Text="100%"
+                            <!-- the time's font, as the zoom beside it -->
+                            <TextBlock x:Name="VolumeText" Style="{StaticResource Text.Time}" Width="40" Text="100%"
                                        Background="Transparent" ToolTip="Double-click for 100%" />
                         </StackPanel>
                         <!-- only while the video is zoomed or filled -->
@@ -192,7 +192,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource Icon.Zoom}" Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" />
-                                <TextBlock x:Name="VideoZoomText" Text="100%" VerticalAlignment="Center" />
+                                <TextBlock x:Name="VideoZoomText" Text="100%" VerticalAlignment="Center" FontFamily="{StaticResource Font.Mono}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
