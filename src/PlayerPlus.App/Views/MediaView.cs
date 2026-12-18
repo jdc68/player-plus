@@ -650,6 +650,45 @@ public sealed class MediaView : UserControl
         Dispatcher.BeginInvoke(() => Advanced?.Invoke(path));
     }
 
+    // what the info panel tells about the playing file
+    public MediaFacts? Facts()
+    {
+        if (player is not { } p || Path == null || IsAnimation) return null;
+        try
+        {
+            // a song's cover is a video track of one picture
+            var video = !audioOnly && p.GetFlag("current-tracks/video/image") != true;
+            return new MediaFacts(
+                p.GetDouble("duration") ?? Duration,
+                p.GetLong("file-size"),
+                video ? p.GetString("current-tracks/video/codec") : null,
+                video ? p.GetLong("current-tracks/video/demux-w") ?? p.GetLong("video-params/w") : null,
+                video ? p.GetLong("current-tracks/video/demux-h") ?? p.GetLong("video-params/h") : null,
+                video ? p.GetDouble("current-tracks/video/demux-fps") ?? p.GetDouble("container-fps") : null,
+                p.GetString("current-tracks/audio/codec"),
+                p.GetString("audio-params/format"),
+                p.GetLong("current-tracks/audio/demux-samplerate") ?? p.GetLong("audio-params/samplerate"),
+                p.GetLong("current-tracks/audio/demux-channel-count") ?? p.GetLong("audio-params/channel-count"));
+        }
+        catch (MpvException)
+        {
+            return null;
+        }
+    }
+
+    public string? Tag(string key)
+    {
+        if (player is not { } p || Path == null) return null;
+        try
+        {
+            return p.GetString($"metadata/by-key/{key}") is { Length: > 0 } value ? AudioTags.FixEncoding(value.Trim()) : null;
+        }
+        catch (MpvException)
+        {
+            return null;
+        }
+    }
+
     private void ReadTags()
     {
         if (player is not { } p || Path is not { } path || IsAnimation) return;

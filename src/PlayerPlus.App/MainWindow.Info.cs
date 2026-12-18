@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using PlayerPlus.Core.Playback;
 using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
 
@@ -24,15 +25,18 @@ public partial class MainWindow
 
     internal void ToggleInfo()
     {
-        if (!infoShown && state.Mode != ChromeMode.Photo) return;
+        if (!infoShown && !InfoFits) return;
         infoShown = !infoShown;
         UpdateInfo();
     }
 
-    // the panel follows the shown photo; the shell reads the file off the UI thread
+    // a photo, a video or a song; the mini player and picture in picture have no room for it
+    private bool InfoFits => state.Mode != ChromeMode.Empty && currentPath != null && !InPip && !InMini;
+
+    // the panel follows the shown file; the shell reads the file off the UI thread
     private async void UpdateInfo()
     {
-        var show = infoShown && state.Mode == ChromeMode.Photo && currentPath != null;
+        var show = infoShown && InfoFits;
         ZoomMap.Margin = new Thickness(0, 80, show ? 16 + InfoWidth + 12 : 16, 0);
         if (chrome != null) chrome.ZoomMap.Margin = ZoomMap.Margin;
         if (!show)
@@ -68,6 +72,15 @@ public partial class MainWindow
             if (!string.IsNullOrWhiteSpace(value)) rows.Add((label, value));
         }
 
+        if (state.Mode == ChromeMode.Video)
+        {
+            MediaRows(Add);
+            Add("Size", Get("System.Size"));
+            Add("Modified", Get("System.DateModified"));
+            Add("Folder", Path.GetDirectoryName(path));
+            return rows;
+        }
+
         Add("Taken", Get("System.Photo.DateTaken"));
         var maker = Get("System.Photo.CameraManufacturer");
         var model = Get("System.Photo.CameraModel");
@@ -84,6 +97,46 @@ public partial class MainWindow
         Add("Modified", Get("System.DateModified"));
         Add("Folder", Path.GetDirectoryName(path));
         return rows;
+    }
+
+    // mpv knows the streams once the file is open; until then only the shell's rows show
+    private void MediaRows(Action<string, string?> add)
+    {
+        if (!Same(MediaHost.Path, currentPath)) return;
+        var facts = MediaHost.Facts();
+        if (SongShown)
+        {
+            var tags = MediaHost.Tags;
+            add("Artist", tags?.Artist);
+            add("Album", Join(tags?.Album, tags?.Year));
+            add("Genre", MediaHost.Tag("genre"));
+            add("Length", facts?.Length);
+            add("Audio", facts?.Audio);
+            add("Bitrate", facts?.Bitrate);
+            return;
+        }
+        add("Length", facts?.Length);
+        add("Video", facts?.Video);
+        add("Audio", facts?.Audio);
+        add("Bitrate", facts?.Bitrate);
+        var tracks = MediaHost.Tracks;
+        string? Labels(TrackKind kind) =>
+            Join(tracks.Where(t => t.Kind == kind).Select(t => t.Label).ToArray());
+        if (tracks.Count(t => t.Kind == TrackKind.Audio) > 1) add("Audio tracks", Labels(TrackKind.Audio));
+        add("Subtitles", Labels(TrackKind.Subtitle));
+    }
+
+    // the streams are read a moment after the file opens
+    private void WireInfo()
+    {
+        MediaHost.TracksLoaded += RefreshInfo;
+        MediaHost.TagsRead += RefreshInfo;
+        MediaHost.FrameSized += RefreshInfo;
+    }
+
+    private void RefreshInfo()
+    {
+        if (infoShown) UpdateInfo();
     }
 
     private static string? Join(params string?[] parts)

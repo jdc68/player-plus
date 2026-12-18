@@ -97,8 +97,8 @@
 <Run x:Name="TitleText" FontWeight="Medium" Text="Player+" /><Run Text="&#x2003;" /><Run x:Name="MetaText" Foreground="{StaticResource Brush.TextOnScrim}" /></TextBlock>
             </DockPanel>
 
-            <!-- under the window buttons, above its panel -->
-            <c:IconButton x:Name="BtnInfo" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,16,0" Style="{StaticResource IconButton.Muted}"
+            <!-- under the window buttons, in the corner below the close button, above its panel -->
+            <c:IconButton x:Name="BtnInfo" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,7,0" Style="{StaticResource IconButton.Muted}"
                           Icon="{StaticResource Icon.Info}" ToolTip="{app:Shortcut Info, Label=Info}" Visibility="Collapsed" />
 
             <!-- a RAW Windows can't decode shows the camera's own JPEG -->

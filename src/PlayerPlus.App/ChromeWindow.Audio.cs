@@ -71,6 +71,7 @@ public partial class ChromeWindow
         BtnFullscreenVideo.Visibility = Shown(!miniLayout);
         VolumeText.Visibility = TitleBlock.Visibility = Shown(!small);
         BtnLeavePip.Visibility = Shown(pipLayout);
+        UpdateInfoButton();
         VolumeArea.Width = miniLayout ? 56 : 92;
         BtnMini.Icon = (Geometry)FindResource(miniLayout ? "Icon.LeavePip" : "Icon.MiniPlayer");
         BtnMini.ToolTip = ShortcutExtension.Text(Command.PictureInPicture, miniLayout ? "Back to the full player" : "Mini player");

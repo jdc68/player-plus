@@ -56,10 +56,10 @@ public sealed record AudioTags(string Title, string? Artist, string? Album, stri
         };
     }
 
-    private static bool IsLossless(string codec) =>
+    internal static bool IsLossless(string codec) =>
         codec is "flac" or "alac" or "ape" or "wavpack" or "tta" or "wmalossless" or "mlp" or "truehd" || codec.StartsWith("pcm_", StringComparison.Ordinal);
 
-    private static string CodecName(string codec) => codec switch
+    internal static string CodecName(string codec) => codec switch
     {
         "mp3" or "mp3float" => "MP3",
         "aac" or "aac_latm" => "AAC",
@@ -75,7 +75,7 @@ public sealed record AudioTags(string Title, string? Artist, string? Album, stri
     };
 
     // a 24-bit file decodes to 32-bit samples
-    private static int? Bits(string codec, string? sampleFormat) => sampleFormat?.TrimEnd('p') switch
+    internal static int? Bits(string codec, string? sampleFormat) => sampleFormat?.TrimEnd('p') switch
     {
         "u8" => 8,
         "s16" => 16,
@@ -83,6 +83,6 @@ public sealed record AudioTags(string Title, string? Artist, string? Album, stri
         _ => null,
     };
 
-    private static string Kilohertz(long rate) =>
+    internal static string Kilohertz(long rate) =>
         (rate / 1000.0).ToString(rate % 1000 == 0 ? "0" : "0.#", CultureInfo.InvariantCulture);
 }

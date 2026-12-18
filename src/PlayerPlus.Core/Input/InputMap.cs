@@ -225,7 +225,7 @@ public static class InputMap
         Key('L', photo, Command.RotateLeft);
         Key('R', photo, Command.RotateRight);
         Add('S', ctrl, photo, Command.SaveRotation);
-        Key('I', photo, Command.Info);
+        Key('I', file, Command.Info);
         Add('B', ctrl, photo, Command.SetWallpaper);
 
         Key('F', file, Command.Fullscreen);

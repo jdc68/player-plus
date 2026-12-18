@@ -52,6 +52,7 @@ public partial class MainWindow : Window
         MediaHost.Playing += OnMediaPlaying;
         WirePlayback();
         WireAudio();
+        WireInfo();
         WireSession();
         Activated += (_, _) => RetryMissingCodec();
         WireZoom();

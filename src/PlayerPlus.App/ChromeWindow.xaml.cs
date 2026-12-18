@@ -152,7 +152,7 @@ public partial class ChromeWindow : Window
         // Hidden, not Collapsed: the prewarm then builds both bars
         PhotoBar.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Hidden;
         VideoBar.Visibility = mode == ChromeMode.Video ? Visibility.Visible : Visibility.Hidden;
-        BtnInfo.Visibility = mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
+        UpdateInfoButton();
         if (mode == ChromeMode.Video) UpdateMedia();
         BottomScrim.Visibility = mode == ChromeMode.Empty || audioLayout ? Visibility.Hidden : Visibility.Visible;
         TitleText.Text = state.Title;
@@ -226,7 +226,8 @@ public partial class ChromeWindow : Window
         MenuCopySeparator.Visibility = MenuCopy.Visibility = MenuShowInFolder.Visibility = MenuDelete.Visibility = file;
         MenuDelete.IsEnabled = main.CanDelete;
         var photo = main.HasFile && mode == ChromeMode.Photo ? Visibility.Visible : Visibility.Collapsed;
-        MenuCopyPicture.Visibility = MenuSaveRotation.Visibility = MenuSlideshow.Visibility = MenuInfo.Visibility = MenuWallpaper.Visibility = photo;
+        MenuCopyPicture.Visibility = MenuSaveRotation.Visibility = MenuSlideshow.Visibility = MenuWallpaper.Visibility = photo;
+        MenuInfo.Visibility = main.HasFile ? BtnInfo.Visibility : Visibility.Collapsed;
         var video = main.VideoShown ? Visibility.Visible : Visibility.Collapsed;
         MenuScreenshot.Visibility = MenuRotateVideo.Visibility = MenuPip.Visibility = video;
         MenuLoop.Visibility = App.Settings.Current.AbLoop ? video : Visibility.Collapsed;
@@ -336,6 +337,10 @@ public partial class ChromeWindow : Window
         OnMainStateChanged();
     }
 
+    // any file, but the mini player and picture in picture are too small for its panel
+    private void UpdateInfoButton() =>
+        BtnInfo.Visibility = mode != ChromeMode.Empty && !miniLayout && !pipLayout ? Visibility.Visible : Visibility.Collapsed;
+
     // null title hides the panel
     internal void ShowInfo(string? title, IReadOnlyList<(string Label, string Value)> rows)
     {
@@ -412,7 +417,8 @@ public partial class ChromeWindow : Window
         BtnFilm.ToolTip = ShortcutExtension.Text(Command.TogglePanel, film ? "Hide thumbnails" : "Show thumbnails");
         // what sits at the right moves left of the drawer
         var right = drawer ? FolderDrawer.DrawerWidth + DrawerGap : 0;
-        BtnInfo.Margin = new Thickness(0, 40, 16 + right, 0);
+        // in the corner, the close button's middle above its own; beside the drawer while it's out
+        BtnInfo.Margin = new Thickness(0, 40, right > 0 ? right + 12 : 7, 0);
         InfoPanel.Margin = ZoomMap.Margin = new Thickness(0, 80, 16 + right, 0);
         PlaceDrawer();
         BtnPanelVideo.IsActive = BtnPanelPhoto.IsActive = active;
