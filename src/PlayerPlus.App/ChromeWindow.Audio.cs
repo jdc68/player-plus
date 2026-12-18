@@ -9,11 +9,10 @@ namespace PlayerPlus.App;
 
 public partial class ChromeWindow
 {
-    // the same in any window size, smaller only when it can't fit
-    private const double CoverSize = 256;
-    private const double CoverGap = 40;
-    private const double SongTextMin = 220;
-    private const double SongTextMax = 440;
+    // scaled to the height, the text under it still fits
+    private const double CoverMax = 640;
+    private const double CoverGap = 28;
+    private const double SongTextMin = 420;
     private const double AudioSide = 32;
     private const double MiniCover = 64;
     private const double MiniSide = 16;
@@ -143,7 +142,7 @@ public partial class ChromeWindow
         };
     }
 
-    // the cover with the text beside it in the free part of the window; stacked when narrow
+    // one centred column: a big cover, the title, the artist, the format line, then the bar
     private void LayoutAudio()
     {
         if (!audioLayout) return;
@@ -155,6 +154,7 @@ public partial class ChromeWindow
             return;
         }
         var bar = VideoBar.ActualHeight > 0 ? VideoBar.ActualHeight + VideoBar.Margin.Bottom : 74;
+        // centred in what the side panel leaves visible
         var right = drawerOpen ? FolderDrawer.DrawerWidth + DrawerGap : 0;
         var top = TopBar.Height + 12;
         var areaWidth = Math.Max(0, width - right - 2 * AudioSide);
@@ -163,20 +163,11 @@ public partial class ChromeWindow
         AudioColumn.VerticalAlignment = VerticalAlignment.Center;
         AudioColumn.Margin = new Thickness(AudioSide, top, AudioSide + right, bar + 16);
 
-        double cover;
-        if (areaWidth >= Math.Min(CoverSize, areaHeight) + CoverGap + SongTextMin)
-        {
-            cover = Math.Min(CoverSize, areaHeight);
-            SetSongText(big: true, beside: true, Math.Min(SongTextMax, areaWidth - cover - CoverGap));
-        }
-        else
-        {
-            var text = Math.Min(SongTextMax, areaWidth);
-            SetSongText(big: false, beside: false, text);
-            SongText.Measure(new Size(text, double.PositiveInfinity));
-            cover = Math.Min(CoverSize, Math.Min(areaWidth, areaHeight - SongText.DesiredSize.Height - 20));
-        }
-        SetCover(Math.Max(48, cover), 10);
+        var text = SetSongText(big: areaHeight >= 460);
+        // as big as the height allows with the text under it
+        var cover = Math.Max(48, Math.Min(CoverMax, Math.Min(areaWidth, areaHeight - text)));
+        SongText.Width = Math.Min(areaWidth, Math.Max(cover + 80, SongTextMin));
+        SetCover(cover, cover >= 200 ? 12 : 8);
     }
 
     private void LayoutMini(double width)
@@ -189,36 +180,43 @@ public partial class ChromeWindow
         SongText.HorizontalAlignment = HorizontalAlignment.Left;
         SongText.Margin = new Thickness(14, 0, 0, 0);
         SongText.Width = Math.Max(0, width - 2 * MiniSide - MiniCover - 14);
+        SongText.Height = double.NaN;
+        SongText.VerticalAlignment = VerticalAlignment.Center;
         SongTitle.FontSize = 15;
         SongTitle.LineHeight = 20;
         SongTitle.MaxHeight = 20;
         SongArtist.FontSize = 13;
-        SongArtist.MaxHeight = 18;
+        SongArtist.LineHeight = SongArtist.MaxHeight = 18;
         SongArtist.Margin = new Thickness(0, 2, 0, 0);
         SongDetails.Visibility = Visibility.Collapsed;
         foreach (var block in new[] { SongTitle, SongArtist, SongDetails }) block.TextAlignment = TextAlignment.Left;
         SetCover(MiniCover, 6);
     }
 
-    private void SetSongText(bool big, bool beside, double maxWidth)
+    // under the cover, centred; the height is kept for two title lines, so the cover doesn't move from song to song
+    private double SetSongText(bool big)
     {
-        Grid.SetRow(SongText, beside ? 0 : 1);
-        Grid.SetColumn(SongText, beside ? 1 : 0);
-        SongText.HorizontalAlignment = beside ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        SongText.Margin = beside ? new Thickness(CoverGap, 0, 0, 0) : new Thickness(0, 20, 0, 0);
-        // a fixed width: the cover stays put from song to song
-        SongText.Width = Math.Max(0, maxWidth);
-        SongTitle.FontSize = big ? 34 : 24;
-        SongTitle.LineHeight = big ? 40 : 30;
+        Grid.SetRow(SongText, 1);
+        Grid.SetColumn(SongText, 0);
+        SongText.HorizontalAlignment = HorizontalAlignment.Center;
+        SongText.VerticalAlignment = VerticalAlignment.Top;
+        SongText.Margin = new Thickness(0, CoverGap, 0, 0);
+        SongTitle.FontSize = big ? 32 : 22;
+        SongTitle.LineHeight = big ? 38 : 28;
         SongTitle.MaxHeight = SongTitle.LineHeight * 2;
-        SongArtist.FontSize = big ? 19 : 16;
-        SongArtist.MaxHeight = big ? 50 : 42;
-        SongArtist.Margin = new Thickness(0, big ? 10 : 6, 0, 0);
-        SongDetails.FontSize = 13;
-        SongDetails.Margin = new Thickness(0, big ? 16 : 10, 0, 0);
+        SongArtist.FontSize = big ? 19 : 15;
+        SongArtist.LineHeight = SongArtist.MaxHeight = big ? 24 : 20;
+        SongArtist.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        SongArtist.Margin = new Thickness(0, big ? 8 : 4, 0, 0);
+        SongDetails.FontSize = big ? 13 : 12;
+        SongDetails.LineHeight = 17;
+        SongDetails.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        SongDetails.Margin = new Thickness(0, big ? 12 : 8, 0, 0);
         SongDetails.Visibility = SongDetails.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        var align = beside ? TextAlignment.Left : TextAlignment.Center;
-        foreach (var block in new[] { SongTitle, SongArtist, SongDetails }) block.TextAlignment = align;
+        foreach (var block in new[] { SongTitle, SongArtist, SongDetails }) block.TextAlignment = TextAlignment.Center;
+        var height = SongTitle.MaxHeight + SongArtist.Margin.Top + SongArtist.LineHeight + SongDetails.Margin.Top + SongDetails.LineHeight;
+        SongText.Height = height;
+        return CoverGap + height;
     }
 
     private void SetCover(double size, double radius)
