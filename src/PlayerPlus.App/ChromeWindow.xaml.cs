@@ -483,6 +483,14 @@ public partial class ChromeWindow : Window
         hostedDrawer.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(ms)));
     }
 
+    // the strip of the bottom bars, the gaps between their buttons too
+    private bool OverBars(Point p)
+    {
+        static double Above(FrameworkElement bar) => bar.IsVisible ? bar.ActualHeight + bar.Margin.Bottom : 0;
+        var bottom = Math.Max(Above(VideoBar), Math.Max(Above(PhotoBar), Above(FilmPanel)));
+        return p.Y >= Root.ActualHeight - bottom;
+    }
+
     private bool IsOverControls() => OverDrawer || TopBar.IsMouseOver || BtnInfo.IsMouseOver || BtnCameraPreview.IsMouseOver || PhotoBar.IsMouseOver || BtnFilm.IsMouseOver || VideoBar.IsMouseOver || Film.IsMouseOver || InfoPanel.IsMouseOver;
 
     private void ToggleMaximize() => main.ToggleMaximize();
@@ -535,6 +543,14 @@ public partial class ChromeWindow : Window
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (OverDrawer) return;
+        // a click on the content only closes the side panel, as its cross does; a double click goes on as before
+        if (e.ClickCount == 1 && e.GetPosition(Root).Y >= CaptionHeight && hostedDrawer is { Visibility: Visibility.Visible }
+            && !IsOverControls() && !OverBars(e.GetPosition(Root)))
+        {
+            main.CloseSidebar();
+            e.Handled = true;
+            return;
+        }
         if (e.GetPosition(Root).Y >= CaptionHeight)
         {
             if (e.ClickCount == 2)

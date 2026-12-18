@@ -724,13 +724,16 @@ public partial class MainWindow : Window
         // the drawer lies over the picture in the overlay; mpv's window can't be drawn over
         chrome?.HostDrawer(drawer);
         drawer.Binder.Activated += e => OpenFromSidebar(e.Path);
-        drawer.CloseRequested += () =>
-        {
-            if (state.Mode == ChromeMode.Photo) TogglePhotoSidebar();
-            else TogglePanel();
-        };
+        drawer.CloseRequested += CloseSidebar;
         drawer.List.ContextMenu = FileMenu();
         return drawer;
+    }
+
+    internal void CloseSidebar()
+    {
+        if (drawer is not { Visibility: Visibility.Visible }) return;
+        if (state.Mode == ChromeMode.Photo) TogglePhotoSidebar();
+        else TogglePanel();
     }
 
     private ContextMenu FileMenu()
