@@ -8,6 +8,11 @@ public sealed record FolderEntry(string Path, MediaKind Kind)
 {
     public string Name { get; } = System.IO.Path.GetFileName(Path);
     public int Index { get; set; }
+
+    public bool Equals(FolderEntry? other) =>
+        other is not null && string.Equals(Path, other.Path, StringComparison.Ordinal) && Kind == other.Kind;
+
+    public override int GetHashCode() => HashCode.Combine(Path, Kind);
 }
 
 public static class MediaFolder

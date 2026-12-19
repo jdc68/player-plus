@@ -152,6 +152,16 @@ public sealed class FolderModelTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    public void Entries_equal_regardless_of_index()
+    {
+        var a = new FolderEntry("x.jpg", MediaKind.Photo) { Index = 1 };
+        var b = new FolderEntry("x.jpg", MediaKind.Photo) { Index = 7 };
+
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+    }
+
+    [Fact]
     public async Task Indices_are_sequential_1_to_N()
     {
         Touch("a.jpg", "b.mp4", "c.flac", "d.png", "e.mkv");

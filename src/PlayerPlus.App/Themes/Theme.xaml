@@ -374,7 +374,6 @@
     <!-- folder panel -->
     <p:SamePathConverter x:Key="SamePath" />
 
-
     <Style x:Key="Chip" TargetType="RadioButton">
         <Setter Property="Foreground" Value="#7A7A7A" />
         <Setter Property="FontSize" Value="12" />
