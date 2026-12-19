@@ -143,8 +143,6 @@ public sealed class MediaView : UserControl
         if (Player() is not { } mpv) return;
         try
         {
-            // pause is global in mpv, a new file starts playing
-            mpv.Set("pause", false);
             mpv.Set("loop-file", animation || loop ? "inf" : "no");
             defaultAudioDisplay ??= mpv.GetString("audio-display") ?? "embedded-first";
             mpv.Set("audio-display", audio ? "no" : defaultAudioDisplay);
@@ -163,6 +161,8 @@ public sealed class MediaView : UserControl
             mpv.Set("video-aspect-override", "-1");
             mpv.Set("video-rotate", 0L);
             mpv.Load(path);
+            // unpause after load so the new file starts playing immediately
+            mpv.Set("pause", false);
         }
         catch (MpvException e)
         {
