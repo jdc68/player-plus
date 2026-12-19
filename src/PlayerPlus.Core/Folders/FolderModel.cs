@@ -253,11 +253,13 @@ public sealed class FolderModel : IDisposable
 
     private FolderEntry[] Filtered()
     {
-        if (filter == null && nameFilter.Length == 0) return all;
         var kind = filter;
         var text = nameFilter;
-        return Array.FindAll(all, e =>
+        var result = (kind == null && text.Length == 0) ? all : Array.FindAll(all, e =>
             (kind == null || e.Kind == kind) && e.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+        for (var i = 0; i < result.Length; i++)
+            result[i].Index = i + 1;
+        return result;
     }
 
     private void Raise()

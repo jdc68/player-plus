@@ -151,6 +151,64 @@ public sealed class FolderModelTests(ITestOutputHelper output) : IDisposable
         Assert.Equal("IMG_9999.jpg", model.Items[^1].Name);
     }
 
+    [Fact]
+    public async Task Indices_are_sequential_1_to_N()
+    {
+        Touch("a.jpg", "b.mp4", "c.flac", "d.png", "e.mkv");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        Assert.Equal(Enumerable.Range(1, model.Items.Count), Indices(model));
+    }
+
+    [Fact]
+    public async Task Filter_resets_indices()
+    {
+        Touch("a.jpg", "b.mp4", "c.flac", "d.png", "e.mkv");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        model.Filter = MediaKind.Photo;
+        Assert.Equal(2, model.Items.Count);
+        Assert.Equal(Enumerable.Range(1, model.Items.Count), Indices(model));
+
+        model.Filter = MediaKind.Audio;
+        Assert.Single(model.Items);
+        Assert.Equal(Enumerable.Range(1, model.Items.Count), Indices(model));
+    }
+
+    [Fact]
+    public async Task Name_filter_resets_indices()
+    {
+        Touch("Beach 1.jpg", "beach.mp4", "city.jpg", "BEACH 2.png");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        model.NameFilter = "beach";
+        Assert.Equal(3, model.Items.Count);
+        Assert.Equal(Enumerable.Range(1, model.Items.Count), Indices(model));
+
+        model.NameFilter = "";
+        Assert.Equal(4, model.Items.Count);
+        Assert.Equal(Enumerable.Range(1, model.Items.Count), Indices(model));
+    }
+
+    [Fact]
+    public async Task Merge_keeps_sequential_indices()
+    {
+        Touch("a.jpg", "c.mp4");
+        using var model = new FolderModel(root);
+        await model.LoadAsync();
+
+        Assert.Equal(Enumerable.Range(1, model.Items.Count), Indices(model));
+
+        Touch("b.png");
+        await Eventually(() => model.Items.Count == 3);
+        Assert.Equal(Enumerable.Range(1, model.Items.Count), Indices(model));
+    }
+
+    private static int[] Indices(FolderModel model) => model.Items.Select(e => e.Index).ToArray();
+
     private void Touch(params string[] names)
     {
         foreach (var name in names)

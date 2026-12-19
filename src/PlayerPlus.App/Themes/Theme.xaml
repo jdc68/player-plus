@@ -373,7 +373,7 @@
 
     <!-- folder panel -->
     <p:SamePathConverter x:Key="SamePath" />
-    <p:OrdinalConverter x:Key="Ordinal" />
+
 
     <Style x:Key="Chip" TargetType="RadioButton">
         <Setter Property="Foreground" Value="#7A7A7A" />
@@ -560,8 +560,7 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="SelectionMode" Value="Extended" />
         <Setter Property="IsTextSearchEnabled" Value="False" />
-        <!-- row numbers come from AlternationIndex -->
-        <Setter Property="AlternationCount" Value="2147483647" />
+        <!-- row numbers come from FolderEntry.Index -->
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
         <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
@@ -588,7 +587,7 @@
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Left" Width="34" FontFamily="{StaticResource Font.Mono}" FontSize="11.5"
                                        Foreground="{StaticResource Brush.TextFaint}" VerticalAlignment="Center"
-                                       Text="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Ordinal}}" />
+                                       Text="{Binding Index}" />
                             <TextBlock FontSize="12.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>
