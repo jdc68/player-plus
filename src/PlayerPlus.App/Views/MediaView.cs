@@ -19,7 +19,11 @@ public sealed class MediaView : UserControl
     public const double MaxVolume = 200;
     private const long DefaultSubtitleMargin = 22;
 
+    // far below hearing; a change of filters would break the picture's clock
+    private const double SilentGain = -150;
+
     private MpvPlayer? player;
+    private SideSound? side;
     private long started;
     private bool restarted;
     private double volume = 100;
@@ -61,7 +65,7 @@ public sealed class MediaView : UserControl
 
     public double Volume => volume;
 
-    // the chosen speed holds for the next files, an animation always plays at 1×
+    // the chosen speed holds for the next videos; songs, animations and any sound always play at 1×
     public double Speed => speed;
 
     public bool Muted { get; private set; }
@@ -146,7 +150,9 @@ public sealed class MediaView : UserControl
             mpv.Set("loop-file", animation || loop ? "inf" : "no");
             defaultAudioDisplay ??= mpv.GetString("audio-display") ?? "embedded-first";
             mpv.Set("audio-display", audio ? "no" : defaultAudioDisplay);
-            mpv.Set("speed", animation ? 1.0 : speed);
+            side?.Stop();
+            mpv.Set("speed", animation || audio ? 1.0 : speed);
+            mpv.Set("volume-gain", SoundAside ? SilentGain : 0.0);
             mpv.Set("start", start is { } at ? Invariant(at) : "none");
             // subtitles start off for every file, the app turns them on after the load
             mpv.Set("sid", "no");
@@ -234,9 +240,40 @@ public sealed class MediaView : UserControl
     public void SetSpeed(double value)
     {
         speed = value;
-        if (!IsAnimation) Try(p => p.Set("speed", value));
+        if (!IsAnimation && !audioOnly) Try(p => p.Set("speed", value));
+        FollowSound(moved: false);
         Changed?.Invoke();
     }
+
+    private bool SoundAside => Path != null && !IsAnimation && !audioOnly && Math.Abs(speed - 1) > 0.001;
+
+    // moved: the picture jumped or a new file is on, the sound goes to the same place
+    private void FollowSound(bool moved)
+    {
+        Try(p =>
+        {
+            p.Set("volume-gain", SoundAside ? SilentGain : 0.0);
+            var track = p.GetString("aid");
+            if (!SoundAside || Path is not { } path || track is null or "no" or "auto")
+            {
+                side?.Stop();
+                return;
+            }
+            // still loading: the restart that follows comes here again
+            if (p.GetDouble("time-pos") is not { } at) return;
+            side ??= new SideSound(SynchronizationContext.Current, new KeyValuePair<string, string>("log-file", SideLog));
+            if (side.Path != path)
+            {
+                side.Play(path, at, track, volume, Muted, Paused);
+                return;
+            }
+            side.SelectTrack(track);
+            if (moved) side.Seek(at);
+            side.Pause(Paused);
+        });
+    }
+
+    private static string SideLog => Environment.GetEnvironmentVariable(PerfLog.MpvVariable) is { Length: > 0 } file ? file + ".sound" : "";
 
     // the photo view's zoom and pan, which the hidden first frame keeps, drawn by mpv
     public void ShowView(Viewport view)
@@ -414,6 +451,8 @@ public sealed class MediaView : UserControl
 
     public void Shutdown()
     {
+        side?.Dispose();
+        side = null;
         player?.Dispose();
         player = null;
     }
@@ -434,6 +473,7 @@ public sealed class MediaView : UserControl
         ClearState();
         Try(p =>
         {
+            side?.Stop(wait ? ReleaseWait : null);
             if (wait) p.StopAndWait(ReleaseWait);
             else p.Command("stop");
         });
@@ -482,8 +522,7 @@ public sealed class MediaView : UserControl
                 new("keep-open", "yes"),
                 new("volume-max", Invariant(MaxVolume)),
                 new("volume", Invariant(volume)),
-                // scaletempo2 keeps the pitch at any speed
-                new("audio-pitch-correction", "yes"),
+                new("volume-gain-min", Invariant(SilentGain)),
                 new("replaygain", "track"),
                 new("gapless-audio", "weak"),
                 new("prefetch-playlist", "yes"),
@@ -560,7 +599,10 @@ public sealed class MediaView : UserControl
         switch (name)
         {
             case "duration": Duration = value as double? ?? 0; break;
-            case "pause": Paused = value is true; break;
+            case "pause":
+                Paused = value is true;
+                side?.Pause(Paused);
+                break;
             case "eof-reached":
                 var ended = value is true && !AtEnd;
                 var resumed = value is not true && AtEnd;
@@ -568,9 +610,19 @@ public sealed class MediaView : UserControl
                 if (resumed && Path != null) Dispatcher.BeginInvoke(() => Resumed?.Invoke());
                 if (ended && !IsAnimation && Path != null && queued == null) Dispatcher.BeginInvoke(() => Ended?.Invoke());
                 break;
-            case "volume" when value is double v: volume = Math.Round(v); break;
-            case "mute": Muted = value is true; break;
-            case "aid" or "sid" or "track-list/count": ReadTracks(); break;
+            case "volume" when value is double v:
+                volume = Math.Round(v);
+                side?.SetVolume(volume, Muted);
+                break;
+            case "mute":
+                Muted = value is true;
+                side?.SetVolume(volume, Muted);
+                break;
+            case "aid":
+                ReadTracks();
+                FollowSound(moved: false);
+                break;
+            case "sid" or "track-list/count": ReadTracks(); break;
             case "sub-delay": SubtitleDelay = value as double? ?? 0; break;
             case "sub-scale": SubtitleScale = value as double? ?? 1; break;
             case "dwidth" or "dheight": FrameSized?.Invoke(); break;
@@ -733,6 +785,7 @@ public sealed class MediaView : UserControl
 
     private void OnRestarted()
     {
+        FollowSound(moved: true);
         if (restarted || Path == null) return;
         restarted = true;
         if (audioOnly) ReadTags();

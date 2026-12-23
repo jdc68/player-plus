@@ -138,6 +138,32 @@ public sealed class MpvPlayerTests : IDisposable
         Assert.True(e.Error < 0);
     }
 
+    [MpvFact]
+    public void Side_sound_runs_at_1x_next_to_a_picture_at_2x()
+    {
+        var wav = Path.Combine(dir, "tone.wav");
+        WriteSilence(wav, seconds: 30);
+        var picture = Player();
+        picture.Set("speed", 2.0);
+        picture.Load(wav);
+        using var sound = new SideSound(null, new KeyValuePair<string, string>("ao", "null"));
+        sound.Play(wav, 5, "1", 100, muted: false, paused: false);
+        Assert.True(WaitFor(() => sound.Position > 5.2 && picture.GetDouble("time-pos") > 0.2), "not playing");
+
+        var (from, shown, clock) = (sound.Position!.Value, picture.GetDouble("time-pos")!.Value, Stopwatch.StartNew());
+        Thread.Sleep(2000);
+        var seconds = clock.Elapsed.TotalSeconds;
+        Assert.InRange((sound.Position!.Value - from) / seconds, 0.85, 1.15);
+        Assert.InRange((picture.GetDouble("time-pos")!.Value - shown) / seconds, 1.7, 2.3);
+
+        sound.Seek(20);
+        Assert.True(WaitFor(() => sound.Position >= 20), "didn't follow the seek");
+        sound.Stop(Wait);
+        picture.StopAndWait(Wait);
+        File.Delete(wav);
+        Assert.Null(sound.Path);
+    }
+
     private MpvPlayer Player(SynchronizationContext? context = null)
     {
         var mpv = new MpvPlayer(

@@ -112,6 +112,11 @@ public partial class MainWindow
 
     internal void SetSpeed(double speed)
     {
+        if (SongShown)
+        {
+            chrome?.ShowToast("Music always plays at 1×");
+            return;
+        }
         MediaHost.SetSpeed(speed);
         chrome?.ShowToast($"Speed {PlaybackSpeed.Label(speed)}");
     }
