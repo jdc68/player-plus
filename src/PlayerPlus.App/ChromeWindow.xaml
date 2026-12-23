@@ -79,6 +79,8 @@
             </Grid>
         </Grid>
 
+        <v:LyricsView x:Name="LyricsPane" Visibility="Collapsed" />
+
         <Grid x:Name="Chrome">
             <Border x:Name="TopScrim" Height="84" VerticalAlignment="Top" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimTop}" />
             <Border x:Name="BottomScrim" Height="200" VerticalAlignment="Bottom" IsHitTestVisible="False" Background="{StaticResource Brush.ScrimBottom}" />
@@ -204,6 +206,7 @@
                         <!-- the time's font, as the volume and zoom -->
                         <Button x:Name="BtnSpeed" Style="{StaticResource TextButton}" FontFamily="{StaticResource Font.Mono}" Content="1×" ToolTip="Speed ([ ])" />
                         <c:IconButton x:Name="BtnSubtitles" Icon="{StaticResource Icon.Subtitles}" ToolTip="{app:Shortcut Subtitles, Label=Subtitles}" />
+                        <c:IconButton x:Name="BtnLyrics" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.Lyrics}" ToolTip="{app:Shortcut Subtitles, Label=Lyrics}" Visibility="Collapsed" />
                         <c:IconButton x:Name="BtnAudioTrack" Icon="{StaticResource Icon.AudioTrack}" ToolTip="{app:Shortcut AudioTrack, Label=Audio track}" />
                         <c:IconButton x:Name="BtnAutoNext" Style="{StaticResource IconButton.Muted}" Icon="{StaticResource Icon.AutoNext}" ToolTip="Play next automatically" />
                         <c:IconButton x:Name="BtnPanelVideo" Icon="{StaticResource Icon.Panel}" ToolTip="{app:Shortcut TogglePanel, Label=Folder panel}" />

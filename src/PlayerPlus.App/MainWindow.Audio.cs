@@ -18,6 +18,7 @@ public partial class MainWindow
     private (double Width, double Height) minBeforeMini;
     private AudioTags? songTags;
     private ImageSource? songCover;
+    private IReadOnlyList<LyricLine> songLyrics = [];
     private List<string>? shuffleOrder;
     private readonly Random shuffleRandom = new();
     private bool advancing;
@@ -69,6 +70,8 @@ public partial class MainWindow
         LeaveMini();
         songTags = null;
         songCover = null;
+        songLyrics = [];
+        chrome?.ShowLyrics([]);
         chrome?.SetAudio(false);
     }
 
@@ -166,6 +169,7 @@ public partial class MainWindow
         ShowSong(new AudioTags(Path.GetFileNameWithoutExtension(path), null, null, null, null));
         songCover = null;
         chrome?.ShowCover(null, Path.GetDirectoryName(path));
+        LoadLyrics(path);
         AudioCover.Load(path, cover =>
         {
             if (!Same(path, currentPath)) return;
@@ -173,6 +177,27 @@ public partial class MainWindow
             chrome?.ShowCover(cover, Path.GetDirectoryName(path));
             UpdateSession();
         });
+    }
+
+    private async void LoadLyrics(string path)
+    {
+        songLyrics = [];
+        var words = await Task.Run(() => Lyrics.Load(path));
+        if (!Same(path, currentPath) || !SongShown) return;
+        songLyrics = words;
+        chrome?.ShowLyrics(words);
+    }
+
+    internal void ToggleLyrics()
+    {
+        if (songLyrics.Count == 0)
+        {
+            chrome?.ShowToast("No lyrics: put an .lrc file with the song's name next to it");
+            return;
+        }
+        App.Settings.Current.ShowLyrics = !App.Settings.Current.ShowLyrics;
+        SaveSettings();
+        chrome?.UpdateLyrics();
     }
 
     private void ShowSong(AudioTags tags)

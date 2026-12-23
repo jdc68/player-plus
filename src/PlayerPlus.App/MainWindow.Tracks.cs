@@ -24,6 +24,11 @@ public partial class MainWindow
 
     internal void ToggleSubtitles()
     {
+        if (SongShown)
+        {
+            ToggleLyrics();
+            return;
+        }
         if (MediaHost.Subtitle != null)
         {
             SetSubtitle(null, remember: false);

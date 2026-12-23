@@ -517,6 +517,7 @@ public partial class ChromeWindow : Window
     internal void UpdateDrawer(bool animate = true)
     {
         if (hostedDrawer is not { } drawer) return;
+        LayoutAudio();
         var shown = drawer.IsOpen && chromeShown;
         if (shown == drawerShown)
         {

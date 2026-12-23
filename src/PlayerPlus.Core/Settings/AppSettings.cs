@@ -65,6 +65,9 @@ public sealed class AppSettings
 
     public int? MiniPlayerY { get; set; }
 
+    // the words beside the cover, when a song has them
+    public bool ShowLyrics { get; set; }
+
     public bool Shuffle { get; set; }
 
     public Playback.RepeatMode Repeat { get; set; }

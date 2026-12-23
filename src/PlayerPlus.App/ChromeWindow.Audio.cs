@@ -19,6 +19,11 @@ public partial class ChromeWindow
     // under the window buttons
     private const double MiniTop = 40;
 
+    // room for the cover and the words side by side
+    private const double LyricsBeside = 720;
+    private const double LyricsGap = 40;
+
+    private bool hasLyrics;
     private bool audioLayout;
     private bool miniLayout;
     private bool pipLayout;
@@ -30,6 +35,12 @@ public partial class ChromeWindow
         BtnShuffle.Click += (_, _) => main.ToggleShuffle();
         BtnRepeat.Click += (_, _) => main.CycleRepeat();
         BtnMini.Click += (_, _) => main.ToggleMiniPlayer();
+        BtnLyrics.Click += (_, _) => main.ToggleLyrics();
+        LyricsPane.Picked += time =>
+        {
+            Media.Seek(time);
+            LyricsPane.Update(time);
+        };
         Root.SizeChanged += (_, _) => LayoutAudio();
         VideoBar.SizeChanged += (_, _) => LayoutAudio();
         UpdateAudioButtons();
@@ -78,6 +89,7 @@ public partial class ChromeWindow
         BtnBack.Visibility = BtnForward.Visibility = Shown(!song);
         BtnSpeed.Visibility = BtnSubtitles.Visibility = BtnAudioTrack.Visibility = Shown(!song && !small);
         BtnAutoNext.Visibility = Shown(!small);
+        BtnLyrics.Visibility = Shown(song && !small && hasLyrics);
         UpdateAutoNext();
         BtnShuffle.Visibility = BtnRepeat.Visibility = Shown(song && !small);
         BtnPanelVideo.Visibility = Shown(!small);
@@ -92,6 +104,21 @@ public partial class ChromeWindow
         BtnMini.ToolTip = ShortcutExtension.Text(Command.PictureInPicture, miniLayout ? "Back to the full player" : "Mini player");
         var margin = miniLayout ? new Thickness(MiniSide, 0, MiniSide, 12) : BarMargin;
         if (VideoBar.Margin != margin) VideoBar.Margin = margin;
+    }
+
+    internal void ShowLyrics(IReadOnlyList<LyricLine> lines)
+    {
+        hasLyrics = lines.Count > 0;
+        UpdateBarButtons();
+        UpdateLyrics();
+        LyricsPane.Show(lines);
+    }
+
+    internal void UpdateLyrics()
+    {
+        BtnLyrics.IsActive = App.Settings.Current.ShowLyrics;
+        LayoutAudio();
+        UpdateMedia();
     }
 
     internal void ShowSong(AudioTags tags)
@@ -159,6 +186,9 @@ public partial class ChromeWindow
     // one centred column: a big cover, the title, the artist, the format line, then the bar
     private void LayoutAudio()
     {
+        var lyrics = audioLayout && !miniLayout && !previewLayout && hasLyrics && App.Settings.Current.ShowLyrics;
+        LyricsPane.Visibility = lyrics ? Visibility.Visible : Visibility.Collapsed;
+        CoverFrame.Visibility = Visibility.Visible;
         if (!audioLayout) return;
         double width = Root.ActualWidth, height = Root.ActualHeight;
         if (width <= 0 || height <= 0) return;
@@ -168,7 +198,8 @@ public partial class ChromeWindow
             return;
         }
         var bar = VideoBar.ActualHeight > 0 ? VideoBar.ActualHeight + VideoBar.Margin.Bottom : 74;
-        // the side panel opens over the card, which stays where it is
+        // the side panel opens over the card, which stays where it is; words under it couldn't be read, so they make room
+        if (lyrics && hostedDrawer is { IsOpen: true }) width = Math.Max(0, width - FolderDrawer.DrawerWidth - DrawerGap);
         var top = TopBar.Height + 12;
         var areaWidth = Math.Max(0, width - 2 * AudioSide);
         var areaHeight = Math.Max(0, height - top - bar - 16);
@@ -176,11 +207,28 @@ public partial class ChromeWindow
         AudioColumn.VerticalAlignment = VerticalAlignment.Center;
         AudioColumn.Margin = new Thickness(AudioSide, top, AudioSide, bar + 16);
 
-        var text = SetSongText(big: areaHeight >= 460);
+        var beside = lyrics && width >= LyricsBeside;
+        if (beside) areaWidth = (areaWidth - LyricsGap) * 0.45;
+        var text = SetSongText(big: areaHeight >= 460 && !beside);
         // as big as the height allows with the longest text under it; the shorter text is centred with it
         var cover = Math.Max(48, Math.Min(CoverMax, Math.Min(areaWidth, areaHeight - text)));
         SongText.Width = Math.Min(areaWidth, Math.Max(cover + 80, SongTextMin));
         SetCover(cover, cover >= 200 ? 12 : 8);
+        var free = Root.ActualWidth - width;
+        if (beside)
+        {
+            SongText.Width = areaWidth;
+            AudioColumn.HorizontalAlignment = HorizontalAlignment.Left;
+            LyricsPane.Margin = new Thickness(AudioSide + areaWidth + LyricsGap, top, AudioSide + free, bar + 16);
+        }
+        else if (lyrics)
+        {
+            CoverFrame.Visibility = Visibility.Collapsed;
+            SongText.Width = areaWidth;
+            AudioColumn.HorizontalAlignment = HorizontalAlignment.Left;
+            AudioColumn.VerticalAlignment = VerticalAlignment.Bottom;
+            LyricsPane.Margin = new Thickness(AudioSide, top, AudioSide + free, bar + 16 + text);
+        }
     }
 
     private void LayoutMini(double width)

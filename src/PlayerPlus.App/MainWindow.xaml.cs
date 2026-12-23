@@ -407,6 +407,7 @@ public partial class MainWindow : Window
             chrome.SetMini(InMini);
             if (songTags != null) chrome.ShowSong(songTags);
             chrome.ShowCover(songCover, Path.GetDirectoryName(currentPath));
+            chrome.ShowLyrics(songLyrics);
         }
         chrome.FilmBinder.Activated += e => ShowFile(e.Path, fromPanel: true);
         if (pendingToast != null) chrome.ShowToast(pendingToast);

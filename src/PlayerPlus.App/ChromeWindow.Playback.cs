@@ -212,6 +212,7 @@ public partial class ChromeWindow
         var position = scrubbing ? scrubTime : media.AtEnd && duration > 0 ? duration : media.Position;
         TimeText.Text = Clock(position, duration);
         DurationText.Text = Clock(duration, duration);
+        if (LyricsPane.IsVisible) LyricsPane.Update(position);
         SeekBar.Value = duration > 0 ? Math.Clamp(position / duration, 0, 1) : 0;
 
         var paused = media.Paused || media.AtEnd;
