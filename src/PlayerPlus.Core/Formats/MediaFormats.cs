@@ -24,7 +24,7 @@ public static class MediaFormats
         (MediaKind.Subtitle, [".srt", ".ass", ".ssa", ".vtt", ".sup", ".idx", ".sub"]),
         (MediaKind.Photo, [
             ".jpg", ".jpeg", ".jfif", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".ico",
-            ".heic", ".heif", ".avif", ".jxl",
+            ".heic", ".heif", ".avif", ".jxl", ".svg",
             ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf",
         ]));
 

@@ -108,6 +108,17 @@ public static unsafe partial class Codecs
         return missing.Count > 0 ? new MissingCodec(format!, missing) : null;
     }
 
+    // whether Windows can decode the pixels under an image container it knows
+    internal static bool HasVideo(string? format) => format switch
+    {
+        "HEIC" => Hevc || (Hevc = IsPresent(Codec.Hevc)),
+        "AVIF" => Av1 || (Av1 = IsPresent(Codec.Av1)),
+        _ => true,
+    };
+
+    // a codec may be installed while the app runs, so only a yes is kept
+    private static bool Hevc, Av1;
+
     public static bool IsPresent(Codec codec)
     {
         if (Hidden.Contains(codec)) return false;

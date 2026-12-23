@@ -26,7 +26,7 @@ public class MediaFormatsTests
     [InlineData("jpg"), InlineData("jpeg"), InlineData("jfif"), InlineData("png"), InlineData("gif"), InlineData("bmp")]
     [InlineData("webp"), InlineData("tif"), InlineData("tiff"), InlineData("ico"), InlineData("heic"), InlineData("heif")]
     [InlineData("avif"), InlineData("jxl"), InlineData("dng"), InlineData("cr2"), InlineData("cr3"), InlineData("nef")]
-    [InlineData("arw"), InlineData("raf"), InlineData("orf")]
+    [InlineData("arw"), InlineData("raf"), InlineData("orf"), InlineData("svg")]
     public void Photo(string ext) => Assert.Equal(MediaKind.Photo, MediaFormats.KindOf($@"C:\m\shot.{ext}"));
 
     [Theory]
@@ -35,7 +35,6 @@ public class MediaFormatsTests
     [InlineData(@"C:\m.mp4\notes", MediaKind.Unknown)]
     [InlineData(@"C:\m\notes.txt", MediaKind.Unknown)]
     [InlineData(@"C:\m\image.psd", MediaKind.Unknown)]
-    [InlineData(@"C:\m\drawing.svg", MediaKind.Unknown)]
     [InlineData(@"C:\m\.mp3", MediaKind.Audio)]
     [InlineData("", MediaKind.Unknown)]
     public void Kind_comes_from_the_last_extension_only(string path, MediaKind expected) =>

@@ -5,6 +5,7 @@ namespace PlayerPlus.Imaging;
 internal static unsafe partial class Wic
 {
     public static readonly Guid Bgr32 = new("6fddc324-4e03-4bfe-b185-3d77768dc90e");
+    public static readonly Guid Bgra32 = new("6fddc324-4e03-4bfe-b185-3d77768dc90f");
     public static readonly Guid Pbgra32 = new("6fddc324-4e03-4bfe-b185-3d77768dc910");
     public static readonly Guid JpegContainer = new("19e4a5aa-5662-4fc5-a0c0-1758028e1057");
     private static readonly Guid ClsidFactory = new("cacaf262-9370-4615-a13b-9f5539da4c0a");
@@ -210,6 +211,16 @@ internal static unsafe partial class Wic
         nint f = Factory, bitmap;
         // WICBitmapCacheOnLoad
         Check(((delegate* unmanaged[Stdcall]<nint, nint, int, nint*, int>)Vtbl(f)[18])(f, source, 2, &bitmap));
+        return bitmap;
+    }
+
+    // a copy of the pixels
+    public static nint FromPixels(byte[] pixels, int width, int height, Guid format)
+    {
+        nint f = Factory, bitmap;
+        fixed (byte* p = pixels)
+            Check(((delegate* unmanaged[Stdcall]<nint, uint, uint, Guid*, uint, uint, byte*, nint*, int>)Vtbl(f)[20])(
+                f, (uint)width, (uint)height, &format, (uint)width * 4, (uint)pixels.Length, p, &bitmap));
         return bitmap;
     }
 

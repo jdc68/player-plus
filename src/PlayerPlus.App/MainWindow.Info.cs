@@ -87,7 +87,7 @@ public partial class MainWindow
         if (ImageHost.Picture is { } p && string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase))
         {
             var (w, h) = p.Orientation.SwapsSides() ? (p.Height, p.Width) : (p.Width, p.Height);
-            size = $"{w} × {h} · {w * (double)h / 1e6:0.#} MP";
+            size = path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? "Vector" : $"{w} × {h} · {w * (double)h / 1e6:0.#} MP";
         }
         Add("Size", Join(size, Get("System.Size")));
         Add("Modified", Get("System.DateModified"));

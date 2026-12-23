@@ -65,6 +65,51 @@ public sealed class PhotoSourceTests : IDisposable
     }
 
     [Fact]
+    public void Svg_is_drawn_at_the_asked_size()
+    {
+        using var photo = PhotoSource.Open(Svg("wide.svg", "red"));
+        Assert.Equal((4096, 2048), (photo.Width, photo.Height));
+        var pixels = Copy(photo, 100, 50);
+        AssertNear(Red, Pixel(pixels, 100, 50, 25));
+        Assert.Equal(0, pixels[3]);
+    }
+
+    [Fact]
+    public void Dark_svg_gets_a_light_background()
+    {
+        using var photo = PhotoSource.Open(Svg("icon.svg", "black"));
+        var pixels = Copy(photo, 100, 50);
+        AssertNear([0, 0, 0], Pixel(pixels, 100, 50, 25));
+        AssertNear([242, 242, 242], Pixel(pixels, 100, 1, 1));
+    }
+
+    [Fact]
+    public void Broken_svg_is_a_broken_file()
+    {
+        var path = Path.Combine(dir, "broken.svg");
+        File.WriteAllText(path, "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect");
+        Assert.Throws<InvalidDataException>(() => PhotoSource.Open(path));
+    }
+
+    // Windows here may lack the extension; either decoder must open it
+    [Fact]
+    public void Jpeg_xl_opens()
+    {
+        var path = Path.Combine(dir, "red.jxl");
+        using (var red = new ImageMagick.MagickImage(ImageMagick.MagickColors.Red, 80, 40)) red.Write(path, ImageMagick.MagickFormat.Jxl);
+        using var photo = PhotoSource.Open(path);
+        Assert.Equal((80, 40), (photo.Width, photo.Height));
+        AssertNear(Red, Pixel(Copy(photo, 40, 20), 40, 20, 10));
+    }
+
+    private string Svg(string name, string fill)
+    {
+        var path = Path.Combine(dir, name);
+        File.WriteAllText(path, $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 10\"><rect x=\"4\" y=\"2\" width=\"12\" height=\"6\" fill=\"{fill}\"/></svg>");
+        return path;
+    }
+
+    [Fact]
     public void Full_size_copy_works()
     {
         using var photo = PhotoSource.Open(Jpeg("full.jpg", 300, 200));
