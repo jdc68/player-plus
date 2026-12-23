@@ -159,12 +159,6 @@
                     <Grid x:Name="SeekArea" Margin="12,0" Height="20" Background="Transparent" Cursor="Arrow">
                         <Canvas x:Name="ChapterMarks" IsHitTestVisible="False" />
                         <Slider x:Name="SeekBar" Minimum="0" Maximum="1" IsHitTestVisible="False" />
-                        <Canvas IsHitTestVisible="False">
-                            <Border x:Name="SeekTip" Canvas.Top="-30" Padding="7,3" CornerRadius="4" Background="{StaticResource Brush.Menu}"
-                                    BorderBrush="{StaticResource Brush.MenuBorder}" BorderThickness="1" Visibility="Collapsed">
-                                <TextBlock x:Name="SeekTipText" Style="{StaticResource Text.Time}" />
-                            </Border>
-                        </Canvas>
                     </Grid>
                 </DockPanel>
                 <!-- the transport sits in the middle while both sides fit around it, after the volume otherwise -->
@@ -254,6 +248,18 @@
 
         <Border x:Name="DimLayer" Background="{StaticResource Brush.Dim}" Visibility="Collapsed" />
 
+        <!-- above the side panel -->
+        <Canvas x:Name="SeekTipLayer" Panel.ZIndex="1" IsHitTestVisible="False">
+            <Border x:Name="SeekTip" Padding="7,3" CornerRadius="4" Background="{StaticResource Brush.Menu}"
+                    BorderBrush="{StaticResource Brush.MenuBorder}" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel>
+                    <Border x:Name="SeekFrame" Margin="-3,1,-3,3" Background="Black" Visibility="Collapsed">
+                        <Image x:Name="SeekFrameImage" Stretch="Fill" />
+                    </Border>
+                    <TextBlock x:Name="SeekTipText" Style="{StaticResource Text.Time}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Canvas>
         <c:Toast x:Name="ToastHost" Margin="0,52,0,0" />
     </Grid>
 </Window>

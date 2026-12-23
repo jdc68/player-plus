@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using PlayerPlus.App.Views;
@@ -11,6 +12,7 @@ using PlayerPlus.Core.Input;
 using PlayerPlus.Core.Playback;
 using PlayerPlus.Core.Settings;
 using PlayerPlus.Imaging;
+using PlayerPlus.Media;
 
 namespace PlayerPlus.App;
 
@@ -18,6 +20,13 @@ public partial class ChromeWindow
 {
     // the slider thumb; its centre never goes past half of it at either end
     private const double ThumbSize = 9;
+
+    private const double SeekFrameWidth = 192;
+    private const double SeekFrameHeight = 132;
+    // a lower window has no room for the frame
+    private const double SeekFrameMinWindow = 320;
+    private string? seekFramePath;
+    private double seekFrameTime = -1;
 
     // the time runs only while the controls are on screen
     private readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(100) };
@@ -55,6 +64,7 @@ public partial class ChromeWindow
         TransportGroup.MouseLeftButtonDown += (_, e) => e.Handled = true;
         BtnMute.Click += (_, _) => main.Run(Command.Mute);
         Media.Changed += UpdateMedia;
+        Media.PreviewReady += ShowSeekFrame;
         clock.Tick += (_, _) =>
         {
             if (!chromeShown || mode != ChromeMode.Video) clock.Stop();
@@ -158,10 +168,38 @@ public partial class ChromeWindow
         var time = TimeAt(x);
         var chapter = Media.Chapters.LastOrDefault(c => c.Time <= time)?.Title;
         SeekTipText.Text = string.IsNullOrWhiteSpace(chapter) ? Clock(time, duration) : $"{Clock(time, duration)}  {chapter}";
+        AskSeekFrame(time);
         SeekTip.Visibility = Visibility.Visible;
         SeekTip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var width = SeekTip.DesiredSize.Width;
-        Canvas.SetLeft(SeekTip, Math.Clamp(x - width / 2, -12, Math.Max(-12, SeekArea.ActualWidth + 12 - width)));
+        var bar = SeekArea.TranslatePoint(new Point(), SeekTipLayer);
+        Canvas.SetLeft(SeekTip, bar.X + Math.Clamp(x - width / 2, -12, Math.Max(-12, SeekArea.ActualWidth + 12 - width)));
+        Canvas.SetBottom(SeekTip, SeekTipLayer.ActualHeight - bar.Y + 5);
+    }
+
+    private void AskSeekFrame(double time)
+    {
+        var size = audioLayout || pipLayout || ActualHeight < SeekFrameMinWindow ? null : Media.ShownSize();
+        SeekFrame.Visibility = size == null ? Visibility.Collapsed : Visibility.Visible;
+        if (size is not { } shown) return;
+        var scale = Math.Min(SeekFrameWidth / shown.Width, SeekFrameHeight / shown.Height);
+        SeekFrame.Width = Math.Max(1, shown.Width * scale);
+        SeekFrame.Height = Math.Max(1, shown.Height * scale);
+        if (seekFramePath != Media.Path)
+        {
+            seekFramePath = Media.Path;
+            seekFrameTime = -1;
+            SeekFrameImage.Source = null;
+        }
+        if (Math.Abs(time - seekFrameTime) < 0.1) return;
+        seekFrameTime = time;
+        Media.Preview(time);
+    }
+
+    private void ShowSeekFrame(MpvImage frame)
+    {
+        var picture = BitmapSource.Create(frame.Width, frame.Height, 96, 96, PixelFormats.Bgr32, null, frame.Pixels, frame.Stride);
+        SeekFrameImage.Source = Media.Rotation == 0 ? picture : new TransformedBitmap(picture, new RotateTransform(Media.Rotation));
     }
 
     private void UpdateMedia()

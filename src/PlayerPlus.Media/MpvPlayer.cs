@@ -73,6 +73,44 @@ public sealed unsafe class MpvPlayer : IDisposable
         }
     }
 
+    // the current frame after filters, without subtitles
+    public MpvImage? Frame()
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        fixed (byte* name = "screenshot-raw\0"u8, what = "video\0"u8)
+        {
+            var args = stackalloc nint[] { (nint)name, (nint)what, 0 };
+            Node result;
+            if (mpv_command_ret(ctx, args, &result) < 0) return null;
+            try
+            {
+                if (result.Format != FormatNodeMap) return null;
+                var map = (NodeList*)result.Data;
+                long width = 0, height = 0, stride = 0;
+                byte[]? pixels = null;
+                for (var i = 0; i < map->Count; i++)
+                {
+                    var value = map->Values[i];
+                    switch (Utf8(map->Keys[i]))
+                    {
+                        case "w": width = value.Int; break;
+                        case "h": height = value.Int; break;
+                        case "stride": stride = value.Int; break;
+                        case "data" when value.Format == FormatByteArray:
+                            var bytes = (ByteArray*)value.Data;
+                            pixels = new ReadOnlySpan<byte>(bytes->Data, checked((int)bytes->Size)).ToArray();
+                            break;
+                    }
+                }
+                return pixels == null || width <= 0 || height <= 0 ? null : new MpvImage((int)width, (int)height, (int)stride, pixels);
+            }
+            finally
+            {
+                mpv_free_node_contents(&result);
+            }
+        }
+    }
+
     // stops playback and waits until mpv has let go of the file
     public bool StopAndWait(TimeSpan timeout)
     {

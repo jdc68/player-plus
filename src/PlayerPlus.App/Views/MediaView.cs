@@ -24,6 +24,7 @@ public sealed class MediaView : UserControl
 
     private MpvPlayer? player;
     private SideSound? side;
+    private FramePreview? preview;
     private long started;
     private bool restarted;
     private double volume = 100;
@@ -114,6 +115,9 @@ public sealed class MediaView : UserControl
         }
     }
 
+    // a small frame for the seek bar
+    public event Action<MpvImage>? PreviewReady;
+
     public event Action<string, string>? Failed;
     public event Action<string, double, double>? Playing;
     // pause, volume, duration or chapters moved
@@ -131,6 +135,7 @@ public sealed class MediaView : UserControl
     public void Play(string path, bool animation = false, double? start = null, bool audio = false, bool loop = false)
     {
         Leave();
+        preview?.Stop();
         Path = path;
         startAt = start;
         IsAnimation = animation;
@@ -221,6 +226,16 @@ public sealed class MediaView : UserControl
     // keyframes are quick enough to follow a dragged thumb, the drop lands exactly
     public void Seek(double seconds, bool exact = true) =>
         Try(p => p.Command("seek", Invariant(Math.Max(0, seconds)), exact ? "absolute+exact" : "absolute+keyframes"));
+
+    public void Preview(double seconds)
+    {
+        if (Path is not { } path || IsAnimation || audioOnly) return;
+        preview ??= new FramePreview(SynchronizationContext.Current, (from, frame) =>
+        {
+            if (from == Path) PreviewReady?.Invoke(frame);
+        });
+        preview.Show(path, seconds);
+    }
 
     public void SeekBy(double seconds) => Try(p => p.Command("seek", Invariant(seconds), "relative+exact"));
 
@@ -361,13 +376,16 @@ public sealed class MediaView : UserControl
     public (long Width, long Height)? ShownSize()
     {
         long? width = null, height = null;
+        long turn = Rotation;
         Try(p =>
         {
             width = p.GetLong("dwidth");
             height = p.GetLong("dheight");
+            // a phone video says how it was held, dwidth leaves that out
+            turn += p.GetLong("current-tracks/video/demux-rotation") ?? 0;
         });
         if (width is not > 0 || height is not > 0) return null;
-        return Rotation % 180 == 0 ? (width.Value, height.Value) : (height.Value, width.Value);
+        return turn % 180 == 0 ? (width.Value, height.Value) : (height.Value, width.Value);
     }
 
     // the frame as on screen, subtitles too; off the UI thread, a 4K PNG takes a while
@@ -453,6 +471,8 @@ public sealed class MediaView : UserControl
     {
         side?.Dispose();
         side = null;
+        preview?.Dispose();
+        preview = null;
         player?.Dispose();
         player = null;
     }
@@ -471,6 +491,7 @@ public sealed class MediaView : UserControl
         queued = null;
         Tags = null;
         ClearState();
+        preview?.Stop(wait ? ReleaseWait : null);
         Try(p =>
         {
             side?.Stop(wait ? ReleaseWait : null);

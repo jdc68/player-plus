@@ -22,6 +22,9 @@ public readonly record struct MpvEndFile(MpvEndReason Reason, int Error, string?
 
 public readonly record struct MpvLogMessage(string Prefix, string Level, string Text);
 
+// 32-bit BGR rows, the fourth byte unused
+public sealed record MpvImage(int Width, int Height, int Stride, byte[] Pixels);
+
 public sealed class MpvException(string message, int error = 0) : Exception(message)
 {
     public int Error { get; } = error;

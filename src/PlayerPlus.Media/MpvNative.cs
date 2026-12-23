@@ -50,6 +50,32 @@ internal static unsafe partial class MpvNative
         public int LogLevel;
     }
 
+    public const int FormatNodeMap = 8;
+    public const int FormatByteArray = 9;
+
+    [StructLayout(LayoutKind.Explicit, Size = 16)]
+    public struct Node
+    {
+        [FieldOffset(0)] public long Int;
+        [FieldOffset(0)] public void* Data;
+        [FieldOffset(8)] public int Format;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct NodeList
+    {
+        public int Count;
+        public Node* Values;
+        public byte** Keys;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ByteArray
+    {
+        public byte* Data;
+        public nuint Size;
+    }
+
     [LibraryImport(Lib)] public static partial ulong mpv_client_api_version();
     [LibraryImport(Lib)] public static partial nint mpv_error_string(int error);
     [LibraryImport(Lib)] public static partial void mpv_free(nint data);
@@ -58,6 +84,8 @@ internal static unsafe partial class MpvNative
     [LibraryImport(Lib)] public static partial void mpv_terminate_destroy(nint ctx);
     [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)] public static partial int mpv_set_option_string(nint ctx, string name, string data);
     [LibraryImport(Lib)] public static partial int mpv_command(nint ctx, nint* args);
+    [LibraryImport(Lib)] public static partial int mpv_command_ret(nint ctx, nint* args, Node* result);
+    [LibraryImport(Lib)] public static partial void mpv_free_node_contents(Node* node);
     [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)] public static partial int mpv_set_property_string(nint ctx, string name, string data);
     [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)] public static partial int mpv_set_property(nint ctx, string name, MpvFormat format, void* data);
     [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)] public static partial int mpv_get_property(nint ctx, string name, MpvFormat format, void* data);

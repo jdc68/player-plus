@@ -164,6 +164,36 @@ public sealed class MpvPlayerTests : IDisposable
         Assert.Null(sound.Path);
     }
 
+    [MpvFact]
+    public void Preview_gives_small_frames_and_lets_go_of_the_file()
+    {
+        // white for a second, then black
+        var file = Path.Combine(dir, "clip.y4m");
+        using (var w = new BinaryWriter(File.Create(file)))
+        {
+            w.Write("YUV4MPEG2 W640 H360 F10:1 Ip A1:1 C420jpeg\n"u8);
+            for (var i = 0; i < 20; i++)
+            {
+                w.Write("FRAME\n"u8);
+                w.Write(Enumerable.Repeat((byte)(i < 10 ? 235 : 16), 640 * 360).ToArray());
+                w.Write(Enumerable.Repeat((byte)128, 640 * 360 / 2).ToArray());
+            }
+        }
+        using var frames = new BlockingCollection<MpvImage>();
+        using var preview = new FramePreview(null, (_, frame) => frames.Add(frame));
+
+        preview.Show(file, 0.2);
+        Assert.True(frames.TryTake(out var white, Wait), "no first frame");
+        preview.Show(file, 1.5);
+        Assert.True(frames.TryTake(out var black, Wait), "no second frame");
+
+        Assert.Equal((320, 180), (white.Width, white.Height));
+        Assert.True(white.Pixels[0] > 200, $"white is {white.Pixels[0]}");
+        Assert.True(black.Pixels[0] < 50, $"black is {black.Pixels[0]}");
+        preview.Stop(Wait);
+        File.Delete(file);
+    }
+
     private MpvPlayer Player(SynchronizationContext? context = null)
     {
         var mpv = new MpvPlayer(
