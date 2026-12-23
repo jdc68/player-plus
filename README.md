@@ -24,7 +24,7 @@ dotnet test PlayerPlus.slnx
 ./tools/perf.ps1                     # measures the performance budget (PLAN.md 4.7), writes artifacts/perf/perf-<date>.md
 ```
 
-Without `-Version`, `build.ps1` raises the patch version in `Directory.Build.props`. The MSI installs per user to `%LocalAppData%\Programs\Player+` without admin rights and needs the .NET 10 Desktop Runtime. It registers Player+ in Open with for every format it plays, in Settings > Default apps and as "Play in Player+" on folders, and turns on Start with Windows on the first install. Uninstalling takes all of that away. Building the MSI needs the WiX SDK (restored from NuGet) and MSVC for `PlayerPlus.exe`; `tools/make-icons.ps1` redraws the icons.
+Without `-Version`, `build.ps1` raises the patch version in `Directory.Build.props`. The MSI installs per user to `%LocalAppData%\Programs\Player+` without admin rights and needs the .NET 10 Desktop Runtime. It registers Player+ in Open with for every format it plays, in Settings > Default apps and as "Play in Player+" on folders, adds Explorer thumbnails for the formats Windows has none for, and turns on Start with Windows on the first install. Uninstalling takes all of that away. Building the MSI needs the WiX SDK (restored from NuGet) and MSVC for `PlayerPlus.exe`; `tools/make-icons.ps1` redraws the icons.
 
 Errors and crashes are written to `%AppData%\PlayerPlus\logs\errors.log` (About > Show error log).
 
