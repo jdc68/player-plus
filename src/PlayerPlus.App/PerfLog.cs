@@ -18,7 +18,11 @@ internal static class PerfLog
     public static void Received(OpenRequest request)
     {
         if (Path == null || request.ClientStartedAt == 0) return;
-        Write($"received\tclient_to_server_ms={SinceClient(request.ClientStartedAt):F1}\tfiles={request.Files.Count}");
+        Write($"received\tclient_to_server_ms={SinceClient(request.ClientStartedAt):F1}\tfiles={request.Files.Count}{Step("main", request.ClientEnteredAt)}{Step("pipe", request.ClientConnectedAt)}");
+
+        // from the client's start; what is left up to client_to_server_ms is the write and the read
+        string Step(string name, long at) =>
+            at == 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"\tclient_{name}_ms={(at - request.ClientStartedAt) / 10_000.0:F1}");
     }
 
     public static void Shown(OpenRequest request)
@@ -166,7 +170,7 @@ internal static class PerfLog
         {
             try
             {
-                File.AppendAllText(Path!, line.ToString(CultureInfo.InvariantCulture) + Environment.NewLine);
+                File.AppendAllText(Path!, line.ToString(CultureInfo.InvariantCulture) + $"\tat={DateTime.Now:yyyy-MM-ddTHH:mm:ss.fff}" + Environment.NewLine);
             }
             catch (IOException)
             {

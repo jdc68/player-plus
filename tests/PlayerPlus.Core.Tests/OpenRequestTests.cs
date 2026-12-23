@@ -24,7 +24,7 @@ public class OpenRequestTests
     [Fact]
     public void Parses_what_the_native_client_writes()
     {
-        var line = "{\"v\":1,\"cmd\":\"open\",\"cwd\":\"C:\\\\Users\\\\u\",\"args\":[\"photo.jpg\",\"\\u001f\"],\"t\":42}\n";
+        var line = "{\"v\":1,\"cmd\":\"open\",\"cwd\":\"C:\\\\Users\\\\u\",\"args\":[\"photo.jpg\",\"\\u001f\"],\"t\":42,\"t_main\":50,\"t_pipe\":61}\n";
 
         var parsed = OpenRequest.Parse(Encoding.UTF8.GetBytes(line));
 
@@ -32,6 +32,7 @@ public class OpenRequestTests
         Assert.Equal(@"C:\Users\u", parsed.WorkingDirectory);
         Assert.Equal(["photo.jpg", "\u001f"], parsed.Args);
         Assert.Equal(42, parsed.ClientStartedAt);
+        Assert.Equal((50, 61), (parsed.ClientEnteredAt, parsed.ClientConnectedAt));
     }
 
     [Theory]

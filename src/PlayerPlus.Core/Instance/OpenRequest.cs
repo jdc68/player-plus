@@ -21,6 +21,11 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
 
     public PeerList? List { get; init; }
 
+    // the client reached its code, then got the pipe; 0 when it doesn't say
+    public long ClientEnteredAt { get; init; }
+
+    public long ClientConnectedAt { get; init; }
+
     // the client waits for a line back
     public bool WantsReply { get; init; }
 
@@ -68,8 +73,10 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
                 root.TryGetProperty("cmd", out var cmd) ? cmd.GetString() ?? "open" : "open",
                 root.TryGetProperty("cwd", out var cwd) ? cwd.GetString() ?? "" : "",
                 args,
-                root.TryGetProperty("t", out var t) && t.TryGetInt64(out var ticks) ? ticks : 0)
+                Ticks(root, "t"))
             {
+                ClientEnteredAt = Ticks(root, "t_main"),
+                ClientConnectedAt = Ticks(root, "t_pipe"),
                 List = ParseList(root),
                 WantsReply = Flag(root, "reply"),
             };
@@ -98,6 +105,9 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
 
     private static string? Text(JsonElement root, string name) =>
         root.TryGetProperty(name, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
+    private static long Ticks(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var e) && e.TryGetInt64(out var ticks) ? ticks : 0;
 
     private static bool Flag(JsonElement root, string name) => root.TryGetProperty(name, out var e) && e.ValueKind == JsonValueKind.True;
 

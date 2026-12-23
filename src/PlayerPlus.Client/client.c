@@ -79,6 +79,13 @@ static void instance_names(wchar_t *mutex, wchar_t *pipe, size_t size)
     swprintf(pipe, size, L"\\\\.\\pipe\\PlayerPlus.%lu%s", session, suffix);
 }
 
+static ULONGLONG now(void)
+{
+    FILETIME ft;
+    GetSystemTimePreciseAsFileTime(&ft);
+    return ((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+}
+
 static ULONGLONG creation_time(void)
 {
     FILETIME created, exited, kernel, user;
@@ -86,7 +93,7 @@ static ULONGLONG creation_time(void)
     return ((ULONGLONG)created.dwHighDateTime << 32) | created.dwLowDateTime;
 }
 
-static Buffer build_request(ULONGLONG started, BOOL subfolders)
+static Buffer build_request(ULONGLONG started, ULONGLONG entered, BOOL subfolders)
 {
     Buffer b = { 0 };
     puts_(&b, "{\"v\":1,\"cmd\":\"open\",\"cwd\":");
@@ -109,13 +116,13 @@ static Buffer build_request(ULONGLONG started, BOOL subfolders)
     if (argv) LocalFree(argv);
     if (subfolders) puts_(&b, argc > 1 ? ",\"--subfolders\"" : "\"--subfolders\"");
 
-    char tail[48];
-    snprintf(tail, sizeof tail, "],\"t\":%llu}\n", started);
+    char tail[96];
+    snprintf(tail, sizeof tail, "],\"t\":%llu,\"t_main\":%llu", started, entered);
     puts_(&b, tail);
     return b;
 }
 
-static BOOL send_to_running(const wchar_t *mutex, const wchar_t *pipe_name, const Buffer *request)
+static BOOL send_to_running(const wchar_t *mutex, const wchar_t *pipe_name, Buffer *request)
 {
     ULONGLONG until = GetTickCount64() + WAIT_FOR_PIPE_MS;
     for (;;)
@@ -125,6 +132,9 @@ static BOOL send_to_running(const wchar_t *mutex, const wchar_t *pipe_name, cons
         {
             ULONG pid = 0;
             if (GetNamedPipeServerProcessId(pipe, &pid)) AllowSetForegroundWindow(pid);
+            char tail[48];
+            snprintf(tail, sizeof tail, ",\"t_pipe\":%llu}\n", now());
+            puts_(request, tail);
             DWORD written = 0;
             BOOL ok = WriteFile(pipe, request->data, (DWORD)request->len, &written, NULL) && written == request->len;
             CloseHandle(pipe);
@@ -192,6 +202,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     (void)instance;
     (void)previous;
     (void)show;
+    ULONGLONG entered = now();
     ULONGLONG started = creation_time();
     // Shift while opening a folder takes its subfolders too
     BOOL subfolders = GetAsyncKeyState(VK_SHIFT) < 0;
@@ -203,7 +214,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     if (running)
     {
         CloseHandle(running);
-        Buffer request = build_request(started, subfolders);
+        Buffer request = build_request(started, entered, subfolders);
         BOOL sent = send_to_running(mutex, pipe, &request);
         free(request.data);
         if (sent) return 0;
