@@ -9,15 +9,17 @@ internal static class SpareDecoder
     // a drawing has no size of its own worth keeping; this leaves room to zoom in
     private const int VectorSide = 4096;
     private const int DarkBelow = 70;
-    private static readonly MagickColor Light = new("#F2F2F2");
+    private const string Light = "#F2F2F2";
 
-    static SpareDecoder()
+    // not a static constructor: that would load ImageMagick for every photo
+    private static readonly Lazy<bool> Limits = new(() =>
     {
         // a small file can claim a picture of gigabytes
         ResourceLimits.Width = ResourceLimits.Height = 32768;
         ResourceLimits.Memory = 2UL << 30;
         ResourceLimits.Disk = 0;
-    }
+        return true;
+    });
 
     public static bool Reads(string? format) => format is "HEIC" or "AVIF" or "JPEG XL";
 
@@ -50,7 +52,7 @@ internal static class SpareDecoder
         // black icons vanish on the dark tiles
         if (image.HasAlpha && IsDark(image))
         {
-            image.BackgroundColor = Light;
+            image.BackgroundColor = new MagickColor(Light);
             image.Alpha(AlphaAction.Remove);
         }
         return image;
@@ -74,6 +76,7 @@ internal static class SpareDecoder
     {
         try
         {
+            _ = Limits.Value;
             return read(file, settings);
         }
         catch (Exception e) when (e is MagickException or DllNotFoundException)

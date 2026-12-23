@@ -14,7 +14,9 @@ public static class MpvLibrary
     static MpvLibrary() =>
         NativeLibrary.SetDllImportResolver(typeof(MpvLibrary).Assembly, Resolve);
 
-    public static string Path { get; } = System.IO.Path.Combine(AppContext.BaseDirectory, FileName);
+    public static string Path { get; } = System.IO.Path.Combine(
+        // in the thumbnail process BaseDirectory is System32
+        System.IO.Path.GetDirectoryName(typeof(MpvLibrary).Assembly.Location) ?? AppContext.BaseDirectory, FileName);
 
     public static bool IsLoaded => handle != 0;
 

@@ -52,12 +52,12 @@ public sealed unsafe class PhotoSource : IDisposable
     private nint stream, decoder, frame;
     private readonly bool vector;
 
-    private PhotoSource(string? path, byte[]? file)
+    private PhotoSource(string? path, byte[]? file, string name = "")
     {
         try
         {
             length = path != null ? ReadFile(path) : Copy(file!);
-            if (path != null && SpareDecoder.IsSvg(Bytes, path))
+            if (SpareDecoder.IsSvg(Bytes, path ?? name))
             {
                 vector = true;
                 (Width, Height) = SpareDecoder.VectorSize(Bytes);
@@ -121,7 +121,7 @@ public sealed unsafe class PhotoSource : IDisposable
 
     public static PhotoSource Open(string path) => new(path, null);
 
-    public static PhotoSource Open(byte[] file) => new(null, file);
+    public static PhotoSource Open(byte[] file, string name = "") => new(null, file, name);
 
     // pixel size as stored, before Orientation
     public int Width { get; }

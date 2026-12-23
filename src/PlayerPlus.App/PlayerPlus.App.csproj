@@ -25,6 +25,14 @@
     <ProjectReference Include="..\PlayerPlus.Imaging\PlayerPlus.Imaging.csproj" />
     <ProjectReference Include="..\PlayerPlus.Interop\PlayerPlus.Interop.csproj" />
     <ProjectReference Include="..\PlayerPlus.Media\PlayerPlus.Media.csproj" />
+    <ProjectReference Include="..\PlayerPlus.Thumbnails\PlayerPlus.Thumbnails.csproj" />
   </ItemGroup>
+  <!-- a project reference leaves this one out, and Windows can't start the thumbnails without it -->
+  <Target Name="AddThumbnailHost" AfterTargets="ResolveAssemblyReferences" DependsOnTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_ThumbnailDll Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'PlayerPlus.Thumbnails.dll'" />
+      <_NoneWithTargetPath Include="@(_ThumbnailDll->'%(RootDir)%(Directory)PlayerPlus.Thumbnails.runtimeconfig.json')" TargetPath="PlayerPlus.Thumbnails.runtimeconfig.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
   <Import Project="..\PlayerPlus.Client\PlayerPlus.Client.targets" />
 </Project>

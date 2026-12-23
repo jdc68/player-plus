@@ -4,9 +4,9 @@ namespace PlayerPlus.Media;
 
 public sealed class FramePreview : IDisposable
 {
-    private const int FrameWidth = 320;
     private static readonly TimeSpan FrameWait = TimeSpan.FromSeconds(5);
 
+    private readonly int width;
     private readonly SynchronizationContext? context;
     private readonly Action<string, MpvImage> onFrame;
     private readonly Lock gate = new();
@@ -20,8 +20,9 @@ public sealed class FramePreview : IDisposable
     private volatile bool failed;
 
     // the frame comes with its path, turned the way the file asks
-    public FramePreview(SynchronizationContext? context, Action<string, MpvImage> onFrame)
+    public FramePreview(SynchronizationContext? context, Action<string, MpvImage> onFrame, int width = 320)
     {
+        this.width = width;
         this.context = context;
         this.onFrame = onFrame;
         worker = new Thread(Run) { IsBackground = true, Name = "frame preview" };
@@ -146,7 +147,7 @@ public sealed class FramePreview : IDisposable
             new("vo", "null"), new("aid", "no"), new("sid", "no"), new("audio-file-auto", "no"), new("sub-auto", "no"),
             new("idle", "yes"), new("pause", "yes"), new("keep-open", "yes"), new("hr-seek", "no"),
             new("hwdec", "no"), new("vd-lavc-threads", "2"), new("vd-lavc-skiploopfilter", "all"),
-            new("vf", $"lavfi=[scale=w={FrameWidth}:h=-2:flags=fast_bilinear]"),
+            new("vf", $"lavfi=[scale=w={width}:h=-2:flags=fast_bilinear]"),
             // one frame at a time: nothing is read ahead
             new("cache", "no"), new("demuxer-readahead-secs", "0"), new("demuxer-max-bytes", "8MiB"),
             new("config", "no"), new("terminal", "no"), new("osc", "no"), new("load-scripts", "no"), new("ytdl", "no"),

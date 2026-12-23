@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableComHosting>true</EnableComHosting>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <RollForward>LatestMinor</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PlayerPlus.Core\PlayerPlus.Core.csproj" />
+    <ProjectReference Include="..\PlayerPlus.Imaging\PlayerPlus.Imaging.csproj" />
+    <ProjectReference Include="..\PlayerPlus.Media\PlayerPlus.Media.csproj" />
+  </ItemGroup>
+</Project>

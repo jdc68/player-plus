@@ -5,6 +5,7 @@ using System.Security;
 using Microsoft.Win32;
 using PlayerPlus.Core.Diagnostics;
 using PlayerPlus.Core.Setup;
+using PlayerPlus.Imaging;
 using PlayerPlus.Interop;
 
 namespace PlayerPlus.App;
@@ -51,6 +52,7 @@ internal static class Setup
             using (var app = Registry.CurrentUser.OpenSubKey(AppKey, writable: true))
                 app?.DeleteValue(AutostartOffered, throwOnMissingValue: false);
             FileAssociations.Unregister(Registry.CurrentUser, Path.GetFileName(Autostart.Launcher()));
+            ThumbnailHandlers.Unregister(Registry.CurrentUser);
             ShellFiles.NotifyAssociationsChanged();
             return 0;
         }
@@ -61,11 +63,31 @@ internal static class Setup
         }
     }
 
+    // Windows' thumbnail process keeps our library loaded for a while, and the installer couldn't replace it
+    public static void FreeThumbnails()
+    {
+        foreach (var process in Process.GetProcessesByName("dllhost"))
+        {
+            using (process)
+            {
+                try
+                {
+                    if (process.Modules.Cast<ProcessModule>().Any(m => string.Equals(m.FileName, Path.Combine(AppContext.BaseDirectory, ThumbnailHandlers.FileName), StringComparison.OrdinalIgnoreCase)))
+                        process.Kill();
+                }
+                catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+                {
+                }
+            }
+        }
+    }
+
     public static bool FilesRegistered => FileAssociations.IsRegistered(Registry.CurrentUser, Autostart.Launcher());
 
     public static void RegisterFiles()
     {
         FileAssociations.Register(Registry.CurrentUser, Autostart.Launcher(), IconFolder);
+        ThumbnailHandlers.Register(Registry.CurrentUser, Registry.LocalMachine, AppContext.BaseDirectory, Codecs.WindowsOpens);
         ShellFiles.NotifyAssociationsChanged();
     }
 

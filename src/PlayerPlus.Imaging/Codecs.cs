@@ -116,6 +116,39 @@ public static unsafe partial class Codecs
         _ => true,
     };
 
+    // whether Windows opens pictures of this extension with what is installed now
+    public static bool WindowsOpens(string extension)
+    {
+        byte[] sample = extension switch
+        {
+            ".jxl" => [0xFF, 0x0A, 0, 0],
+            ".avif" => [0, 0, 0, 20, .. "ftypavif"u8, 0, 0, 0, 0, .. "avif"u8],
+            _ => [0, 0, 0, 20, .. "ftypheic"u8, 0, 0, 0, 0, .. "heic"u8],
+        };
+        if (!HasVideo(FormatOf(sample, ""))) return false;
+        nint stream = 0, decoder = 0;
+        try
+        {
+            stream = Wic.CreateStream();
+            fixed (byte* data = sample)
+            {
+                Wic.InitializeFromMemory(stream, data, (uint)sample.Length);
+                decoder = Wic.CreateDecoder(stream);
+            }
+            return true;
+        }
+        catch (COMException e)
+        {
+            // an installed decoder complains about the sample itself
+            return e.HResult is not (ComponentNotFound or ComponentInitializeFailure);
+        }
+        finally
+        {
+            Wic.Release(decoder);
+            Wic.Release(stream);
+        }
+    }
+
     // a codec may be installed while the app runs, so only a yes is kept
     private static bool Hevc, Av1;
 

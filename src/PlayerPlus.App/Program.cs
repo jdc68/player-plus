@@ -30,10 +30,16 @@ internal static class Program
         if (!first)
         {
             if (!SendToRunning(pipe, request)) return 1;
-            if (request.HasFlag(OpenRequest.ExitFlag)) WaitForExit(mutex);
+            if (!request.HasFlag(OpenRequest.ExitFlag)) return 0;
+            WaitForExit(mutex);
+            Setup.FreeThumbnails();
             return 0;
         }
-        if (request.HasFlag(OpenRequest.ExitFlag)) return 0;
+        if (request.HasFlag(OpenRequest.ExitFlag))
+        {
+            Setup.FreeThumbnails();
+            return 0;
+        }
         return Run(pipe, request);
     }
 
