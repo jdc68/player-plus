@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.1.3</Version>
+    <Version>0.1.5</Version>
     <Product>Player+</Product>
     <!-- CA1416: the whole solution is Windows-only -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
