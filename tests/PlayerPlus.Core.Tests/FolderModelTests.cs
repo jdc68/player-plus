@@ -23,6 +23,36 @@ public sealed class FolderModelTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
+    public async Task List_keeps_the_order_it_was_given()
+    {
+        Touch("1.mp4", "2.mp4", "3.mp4", "x.jpg", "new.mp4");
+        string At(string name) => Path.Combine(root, name);
+        using var model = new FolderModel([At("3.mp4"), At("x.jpg"), At("notes.txt"), At("1.mp4"), At("2.mp4"), At("3.mp4")], root, "Clips");
+        await model.LoadAsync();
+
+        Assert.True(model is { IsList: true, IsLoaded: true, Title: "Clips" });
+        Assert.Equal(["3.mp4", "x.jpg", "1.mp4", "2.mp4"], Names(model));
+        Assert.Equal([1, 2, 3, 4], model.Items.Select(e => e.Index));
+
+        // back from the Recycle Bin a file takes its old place, a stranger doesn't come in
+        File.Move(At("1.mp4"), At("1.bak"));
+        await Until(() => Names(model).SequenceEqual(["3.mp4", "x.jpg", "2.mp4"]));
+        Touch("other.mp4");
+        File.Copy(At("1.bak"), At("1.mp4"));
+        await Until(() => Names(model).SequenceEqual(["3.mp4", "x.jpg", "1.mp4", "2.mp4"]));
+        File.Move(At("3.mp4"), At("zzz.mp4"));
+        await Until(() => Names(model).SequenceEqual(["zzz.mp4", "x.jpg", "1.mp4", "2.mp4"]));
+        model.Forget([At("x.jpg")]);
+        Assert.Equal(["zzz.mp4", "1.mp4", "2.mp4"], Names(model));
+    }
+
+    private static async Task Until(Func<bool> done)
+    {
+        for (var i = 0; i < 100 && !done(); i++) await Task.Delay(50);
+        Assert.True(done());
+    }
+
+    [Fact]
     public async Task Filter_keeps_one_kind()
     {
         Touch("a.jpg", "b.mp4", "c.flac", "d.png", "e.mkv");

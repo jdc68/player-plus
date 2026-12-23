@@ -41,19 +41,19 @@ public partial class MainWindow
 
     internal void OpenDropped(IReadOnlyList<string> paths, bool subfolders)
     {
-        if (paths.Count == 0 || modal != null || inSystemDialog) return;
+        if (paths.Count == 0 || InPreview || modal != null || inSystemDialog) return;
         if (AddSubtitles(paths)) return;
         if (Directory.Exists(paths[0]))
             ShowFolder(paths[0], subfolders);
         else if (File.Exists(paths[0]))
-            ShowFile(paths[0], fromPanel: false);
+            ShowPicked(paths[0]);
         Activate();
     }
 
     internal void PickFile()
     {
         var dialog = new OpenFileDialog { Title = "Open file", Filter = MediaFilter, InitialDirectory = PickerFolder() };
-        if (ShowSystemDialog(dialog)) ShowFile(dialog.FileName, fromPanel: false);
+        if (ShowSystemDialog(dialog)) ShowPicked(dialog.FileName);
     }
 
     internal void PickFolder()
@@ -107,8 +107,8 @@ public partial class MainWindow
     // each step updates the folder's last file; the write waits for a pause
     private void Remember(string path)
     {
-        if (folder == null || prewarming) return;
-        App.Recent.Touch(folder.Folder, path, folder.Recursive, DateTime.UtcNow);
+        if (folder == null || prewarming || InPreview) return;
+        App.Recent.Touch(folder.IsList ? Path.GetDirectoryName(path) ?? folder.Folder : folder.Folder, path, folder.Recursive, DateTime.UtcNow);
         if (recentSave == null)
         {
             recentSave = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };

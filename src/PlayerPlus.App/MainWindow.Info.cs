@@ -29,7 +29,7 @@ public partial class MainWindow
     }
 
     // a photo, a video or a song; the mini player and picture in picture have no room for it
-    private bool InfoFits => state.Mode != ChromeMode.Empty && currentPath != null && !InPip && !InMini;
+    private bool InfoFits => state.Mode != ChromeMode.Empty && currentPath != null && !InPip && !InMini && !InPreview;
 
     // the panel follows the shown file; the shell reads the file off the UI thread
     private async void UpdateInfo()

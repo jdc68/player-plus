@@ -29,6 +29,11 @@ public partial class MainWindow
         // Alt turns every key into Key.System
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var mods = Mods(Keyboard.Modifiers);
+        if (InPreview && PreviewKey(key))
+        {
+            e.Handled = true;
+            return;
+        }
 
         // while the list filter is on, typing belongs to it
         if (drawer is { IsFiltering: true })
@@ -61,6 +66,7 @@ public partial class MainWindow
     // commands of later stages (playback) do nothing yet
     internal void Run(Command command)
     {
+        if (InPreview && !FitsPreview(command)) return;
         switch (command)
         {
             case Command.ZoomIn or Command.ZoomOut or Command.ZoomFit or Command.Zoom100 or Command.PixelMode
@@ -95,8 +101,8 @@ public partial class MainWindow
             case Command.Slideshow: ToggleSlideshow(); break;
             case Command.Info: ToggleInfo(); break;
             case Command.SetWallpaper: SetWallpaper(); break;
-            case Command.PreviousFile: Step(-1); break;
-            case Command.NextFile: Step(1); break;
+            case Command.PreviousFile: if (InPreview) StepPreview(-1); else Step(-1); break;
+            case Command.NextFile: if (InPreview) StepPreview(1); else Step(1); break;
             case Command.PreviousFolder: StepFolder(-1); break;
             case Command.NextFolder: StepFolder(1); break;
             case Command.NextKind: StepKind(1); break;

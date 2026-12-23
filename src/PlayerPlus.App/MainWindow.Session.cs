@@ -42,7 +42,7 @@ public partial class MainWindow
     // the system overlay shows the song's tags and cover, or the video's name
     private void ShowSession()
     {
-        var media = state.Mode == ChromeMode.Video && currentPath != null && IsVisible && !prewarming;
+        var media = state.Mode == ChromeMode.Video && currentPath != null && IsVisible && !prewarming && !InPreview;
         ShowThumbButtons(media);
         if (!media)
         {

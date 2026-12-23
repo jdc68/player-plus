@@ -86,7 +86,7 @@ public partial class ChromeWindow : Window
         };
         Root.PreviewMouseLeftButtonDown += OnPreviewMouseDown;
         Root.MouseLeftButtonDown += OnMouseDown;
-        Root.PreviewMouseDown += (_, _) => { if (!main.IsActive) main.Activate(); };
+        Root.PreviewMouseDown += (_, _) => { if (!main.IsActive || User32.GetFocus() == 0) main.TakeKeyboard(); };
         Root.SizeChanged += (_, _) => UpdateClip();
         BtnPin.Click += (_, _) => main.TogglePin();
         BtnMin.Click += (_, _) => main.WindowState = WindowState.Minimized;
@@ -347,7 +347,7 @@ public partial class ChromeWindow : Window
     // any file, but the mini player and picture in picture are too small for its panel
     private void UpdateInfoButton()
     {
-        var shown = mode != ChromeMode.Empty && !miniLayout && !pipLayout;
+        var shown = mode != ChromeMode.Empty && !miniLayout && !pipLayout && !previewLayout;
         BtnInfo.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         // the title follows the button closely, as it follows the window's edge
         TitleBlock.Margin = new Thickness(shown ? 4 : 20, 0, 16, 0);

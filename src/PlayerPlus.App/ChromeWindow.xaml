@@ -127,7 +127,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <StackPanel x:Name="PhotoActions" Orientation="Horizontal" HorizontalAlignment="Left">
                     <c:IconButton x:Name="BtnRotateLeft" Icon="{StaticResource Icon.RotateLeft}" ToolTip="{app:Shortcut RotateLeft, Label=Rotate left}" />
                     <c:IconButton x:Name="BtnRotateRight" Icon="{StaticResource Icon.RotateRight}" ToolTip="{app:Shortcut RotateRight, Label=Rotate right}" />
                     <Border Style="{StaticResource BarSeparator}" />
@@ -141,7 +141,7 @@
                                Foreground="{StaticResource Brush.TextOnScrim}" />
                     <c:IconButton x:Name="BtnPhotoNext" Icon="{StaticResource Icon.ChevronRight}" ToolTip="Next (→)" ToolTipService.ShowOnDisabled="True" />
                 </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                <StackPanel x:Name="PhotoTools" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <c:IconButton x:Name="BtnZoomOut" Icon="{StaticResource Icon.ZoomOut}" ToolTip="{app:Shortcut ZoomOut, Label=Zoom out}" />
                     <Button x:Name="BtnFit" Style="{StaticResource TextButton}" Content="Fit" ToolTip="{app:Shortcut ZoomFit, Label=Fit to window}" Focusable="False" />
                     <c:IconButton x:Name="BtnZoomIn" Icon="{StaticResource Icon.ZoomIn}" ToolTip="{app:Shortcut ZoomIn, Label=Zoom in}" />

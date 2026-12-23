@@ -35,6 +35,7 @@ Errors and crashes are written to `%AppData%\PlayerPlus\logs\errors.log` (About 
 - Opens any common photo, video or audio file at once, with nothing to set up first.
 - A side panel shows the other media files of the same folder, so the next one is one click or key away.
 - Copy to clipboard, delete to the Recycle Bin and show in Explorer for every file.
+- Together with Explorer+: the side panel keeps the order and the selection of its view, `Space` there previews files in Player+, and `Ctrl+Z` undoes a delete made here. The two talk over a named pipe ([docs/ipc.md](docs/ipc.md)).
 - Video and audio play through libmpv (FFmpeg); photos decode through the Windows Imaging Component.
 
 ## License

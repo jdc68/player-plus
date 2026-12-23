@@ -86,6 +86,7 @@ public partial class MainWindow : Window
         // checks by hand that a crash leaves its log
         if (request.HasFlag(OpenRequest.CrashTestFlag)) throw new InvalidOperationException("Crash test (--crash-test)");
 
+        ClosePreview(notify: true);
         var files = request.Files;
         photoClock = request.ClientStartedAt;
         if (files.Count == 0 && request.HasFlag(OpenRequest.BackgroundFlag))
@@ -98,14 +99,25 @@ public partial class MainWindow : Window
         if (files.Count > 0 && Directory.Exists(files[0]))
             ShowFolder(files[0], request.HasFlag(OpenRequest.SubfoldersFlag));
         else if (files.Count > 0)
-            ShowFile(files[0], fromPanel: false);
+            ShowPicked(files[0]);
+        Surface(request);
+    }
 
+    private void Surface(OpenRequest request)
+    {
         if (prewarming) EndPrewarm();
         if (!placed) Center();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         if (!IsVisible) Show();
-        Activate();
+        TakeKeyboard();
         PerfLog.Shown(request);
+    }
+
+    // a window hidden while active stays active for its thread, Activate alone would leave it without the keys
+    internal void TakeKeyboard()
+    {
+        Activate();
+        if (User32.GetFocus() == 0) User32.SetFocus(Hwnd);
     }
 
     internal void CopyFiles()
@@ -173,14 +185,17 @@ public partial class MainWindow : Window
             MoveOff(targets);
         }
         bool done;
+        var recycled = new List<(string Path, string? Bin)>();
         try
         {
-            done = ShellFiles.Recycle(Hwnd, targets);
+            done = ShellFiles.Recycle(Hwnd, targets, recycled);
         }
         catch (COMException)
         {
             done = false;
         }
+        if (folder is { IsList: true } list) list.Forget(recycled.Select(r => r.Path));
+        ReportDeleted(recycled);
         chrome?.ShowToast(!done ? "Not deleted"
             : targets.Count == 1 ? "Moved to the Recycle Bin" : $"Moved {targets.Count} files to the Recycle Bin");
     }
@@ -266,7 +281,7 @@ public partial class MainWindow : Window
     // an owned window follows its owner, the overlay stays on top with the player
     private void ApplyPin()
     {
-        Topmost = pinned;
+        Topmost = pinned || InPreview;
         chrome?.SetPinned(pinned);
     }
 
@@ -329,7 +344,12 @@ public partial class MainWindow : Window
     {
         RememberMiniPlace();
         SaveRecent();
-        if (!exiting && App.Settings.Current.KeepRunning)
+        if (!exiting && InPreview)
+        {
+            e.Cancel = true;
+            ClosePreview(notify: true);
+        }
+        else if (!exiting && App.Settings.Current.KeepRunning)
         {
             e.Cancel = true;
             Hide();
@@ -392,6 +412,7 @@ public partial class MainWindow : Window
         if (pendingToast != null) chrome.ShowToast(pendingToast);
         pendingToast = null;
         ApplyPin();
+        if (InPreview) chrome.SetPreview(true);
         ShowCodecHints(codecHints.Missing, codecHints.Camera);
         SyncPanels();
         if (prewarming)
@@ -401,6 +422,13 @@ public partial class MainWindow : Window
             chrome.ContentRendered += HideAfterPrewarm;
         }
         if (IsVisible) chrome.Follow(true);
+    }
+
+    // a file picked anew shows its own folder, not the list Explorer+ sent before
+    private void ShowPicked(string path)
+    {
+        if (folder is { IsList: true }) ReplaceFolder(null, null);
+        ShowFile(path, fromPanel: false);
     }
 
     private void ShowFile(string path, bool fromPanel)
@@ -418,6 +446,7 @@ public partial class MainWindow : Window
         RestartSlideshow();
         UpdateInfo();
         UpdateSession();
+        SyncPeer(path);
     }
 
     private void ShowContent(string path)
@@ -623,6 +652,7 @@ public partial class MainWindow : Window
     // a folder opened with its subfolders keeps them while its files are played
     private static bool Holds(FolderModel model, string file)
     {
+        if (model.IsList) return IndexIn(model.AllItems, file) >= 0;
         var dir = Path.GetDirectoryName(file);
         if (string.Equals(model.Folder, dir, StringComparison.OrdinalIgnoreCase)) return true;
         return model.Recursive && dir != null
@@ -634,8 +664,12 @@ public partial class MainWindow : Window
         folder?.Dispose();
         folder = null;
         if (dir == null) return;
+        UseFolder(new FolderModel(dir, recursive, SynchronizationContext.Current) { Filter = filter });
+    }
 
-        var model = new FolderModel(dir, recursive, SynchronizationContext.Current) { Filter = filter };
+    private void UseFolder(FolderModel model)
+    {
+        folder?.Dispose();
         // batches arrive at Normal priority, ahead of rendering; one sync after the frame is enough
         model.Changed += (_, _) =>
         {
@@ -703,8 +737,8 @@ public partial class MainWindow : Window
         // nothing open and no folder: the start view with Open and Recent
         chrome?.ShowStart(state.Mode == ChromeMode.Empty && folder == null);
 
-        var panelShown = App.Settings.Current.ShowPanel;
-        var photoSidebar = App.Settings.Current.ShowPhotoSidebar;
+        var panelShown = App.Settings.Current.ShowPanel && !InPreview;
+        var photoSidebar = App.Settings.Current.ShowPhotoSidebar && !InPreview;
         if (!DrawerFits) peek = false;
         var showDrawer = DrawerFits && (SidebarWanted || peek);
         if (showDrawer) EnsureDrawer();
@@ -717,6 +751,7 @@ public partial class MainWindow : Window
             {
                 drawer.Show(folder!);
                 drawer.Binder.SetCurrent(currentPath!);
+                if (state.Mode == ChromeMode.Video) ShowPeerSelection(drawer.Binder);
             }
         }
 
@@ -728,6 +763,7 @@ public partial class MainWindow : Window
         {
             chrome.FilmBinder.SetItems(FilmPhotos(folder!));
             chrome.FilmBinder.SetCurrent(currentPath!);
+            ShowPeerSelection(chrome.FilmBinder);
         }
     }
 
@@ -763,7 +799,7 @@ public partial class MainWindow : Window
     }
 
     // the small picture-in-picture window is only the video, the mini player only the song
-    private bool DrawerFits => folder != null && !InPip && !InMini && state.Mode != ChromeMode.Empty;
+    private bool DrawerFits => folder != null && !InPreview && !InPip && !InMini && state.Mode != ChromeMode.Empty;
 
     private bool SidebarWanted => state.Mode == ChromeMode.Photo ? App.Settings.Current.ShowPhotoSidebar : App.Settings.Current.ShowPanel;
 
@@ -940,6 +976,7 @@ public partial class MainWindow : Window
 
     private void EndPrewarm()
     {
+        prewarmed.TrySetResult();
         prewarming = false;
         ShowActivated = true;
         ShowInTaskbar = true;

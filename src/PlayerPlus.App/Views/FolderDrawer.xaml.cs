@@ -51,8 +51,8 @@ public partial class FolderDrawer : UserControl
     {
         if (folder != model) IsFiltering = false;
         model = folder;
-        FolderName.Text = Path.GetFileName(folder.Folder) is { Length: > 0 } name ? name : folder.Folder;
-        FolderPath.Text = Path.GetDirectoryName(folder.Folder) ?? "";
+        FolderName.Text = folder.Title ?? (Path.GetFileName(folder.Folder) is { Length: > 0 } name ? name : folder.Folder);
+        FolderPath.Text = folder.IsList ? "The order of Explorer+" : Path.GetDirectoryName(folder.Folder) ?? "";
         Refresh();
     }
 

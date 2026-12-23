@@ -61,7 +61,7 @@ public partial class MainWindow
     {
         if (InPip) LeavePip();
         chrome?.SetAudio(true);
-        if (App.Settings.Current.MiniPlayer) EnterMini();
+        if (App.Settings.Current.MiniPlayer && !InPreview) EnterMini();
     }
 
     private void LeaveAudio()

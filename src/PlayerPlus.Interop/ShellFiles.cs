@@ -27,8 +27,8 @@ public static partial class ShellFiles
         return GetDriveType(root) == DRIVE_FIXED;
     }
 
-    // call on an STA thread; true when every file went to the Recycle Bin
-    public static bool Recycle(nint owner, IEnumerable<string> paths)
+    // call on an STA thread; true when every file went to the Recycle Bin. recycled gets each file and its place in the bin
+    public static bool Recycle(nint owner, IEnumerable<string> paths, ICollection<(string Path, string? Bin)>? recycled = null)
     {
         var operation = (IFileOperation)new FileOperation();
         try
@@ -36,6 +36,7 @@ public static partial class ShellFiles
             // FOF_NOCONFIRMATION: we ask ourselves; FOF_WANTNUKEWARNING: the shell still asks before a permanent delete
             operation.SetOperationFlags(FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOFX_RECYCLEONDELETE);
             if (owner != 0) operation.SetOwnerWindow(owner);
+            if (recycled != null) operation.Advise(new RecycleSink(recycled));
             var any = false;
             foreach (var path in paths)
             {
@@ -83,14 +84,84 @@ public static partial class ShellFiles
     [ComImport]
     [Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IShellItem;
+    private interface IShellItem
+    {
+        void BindToHandler(nint context, ref Guid handler, ref Guid iid, out nint result);
+        void GetParent(out IShellItem parent);
+        [PreserveSig]
+        int GetDisplayName(uint form, out nint name);
+    }
+
+    private const uint SIGDN_FILESYSPATH = 0x80058000;
+
+    private static string? PathOf(IShellItem? item)
+    {
+        if (item == null || item.GetDisplayName(SIGDN_FILESYSPATH, out var name) != 0) return null;
+        try
+        {
+            return Marshal.PtrToStringUni(name);
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(name);
+        }
+    }
+
+    [ComImport]
+    [Guid("04b0f1a7-9490-44bc-96e1-4296a31252e2")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IFileOperationProgressSink
+    {
+        [PreserveSig] int StartOperations();
+        [PreserveSig] int FinishOperations(int result);
+        [PreserveSig] int PreRenameItem(uint flags, IShellItem? item, nint newName);
+        [PreserveSig] int PostRenameItem(uint flags, IShellItem? item, nint newName, int result, IShellItem? created);
+        [PreserveSig] int PreMoveItem(uint flags, IShellItem? item, IShellItem? folder, nint newName);
+        [PreserveSig] int PostMoveItem(uint flags, IShellItem? item, IShellItem? folder, nint newName, int result, IShellItem? created);
+        [PreserveSig] int PreCopyItem(uint flags, IShellItem? item, IShellItem? folder, nint newName);
+        [PreserveSig] int PostCopyItem(uint flags, IShellItem? item, IShellItem? folder, nint newName, int result, IShellItem? created);
+        [PreserveSig] int PreDeleteItem(uint flags, IShellItem? item);
+        [PreserveSig] int PostDeleteItem(uint flags, IShellItem? item, int result, IShellItem? created);
+        [PreserveSig] int PreNewItem(uint flags, IShellItem? folder, nint newName);
+        [PreserveSig] int PostNewItem(uint flags, IShellItem? folder, nint newName, nint template, uint attributes, int result, IShellItem? created);
+        [PreserveSig] int UpdateProgress(uint total, uint done);
+        [PreserveSig] int ResetTimer();
+        [PreserveSig] int PauseTimer();
+        [PreserveSig] int ResumeTimer();
+    }
+
+    private sealed class RecycleSink(ICollection<(string Path, string? Bin)> recycled) : IFileOperationProgressSink
+    {
+        public int PostDeleteItem(uint flags, IShellItem? item, int result, IShellItem? created)
+        {
+            // no item in the bin: deleted for good after the shell's own question
+            if (result >= 0 && created != null && PathOf(item) is { } path) recycled.Add((path, PathOf(created)));
+            return 0;
+        }
+
+        public int StartOperations() => 0;
+        public int FinishOperations(int result) => 0;
+        public int PreRenameItem(uint flags, IShellItem? item, nint newName) => 0;
+        public int PostRenameItem(uint flags, IShellItem? item, nint newName, int result, IShellItem? created) => 0;
+        public int PreMoveItem(uint flags, IShellItem? item, IShellItem? folder, nint newName) => 0;
+        public int PostMoveItem(uint flags, IShellItem? item, IShellItem? folder, nint newName, int result, IShellItem? created) => 0;
+        public int PreCopyItem(uint flags, IShellItem? item, IShellItem? folder, nint newName) => 0;
+        public int PostCopyItem(uint flags, IShellItem? item, IShellItem? folder, nint newName, int result, IShellItem? created) => 0;
+        public int PreDeleteItem(uint flags, IShellItem? item) => 0;
+        public int PreNewItem(uint flags, IShellItem? folder, nint newName) => 0;
+        public int PostNewItem(uint flags, IShellItem? folder, nint newName, nint template, uint attributes, int result, IShellItem? created) => 0;
+        public int UpdateProgress(uint total, uint done) => 0;
+        public int ResetTimer() => 0;
+        public int PauseTimer() => 0;
+        public int ResumeTimer() => 0;
+    }
 
     [ComImport]
     [Guid("947aab5f-0a5c-4c13-b4d6-4bf7836fc9f8")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IFileOperation
     {
-        uint Advise(nint sink);
+        uint Advise(IFileOperationProgressSink sink);
         void Unadvise(uint cookie);
         void SetOperationFlags(uint flags);
         void SetProgressMessage([MarshalAs(UnmanagedType.LPWStr)] string message);

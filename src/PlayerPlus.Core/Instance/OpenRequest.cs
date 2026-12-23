@@ -5,7 +5,11 @@ namespace PlayerPlus.Core.Instance;
 public sealed record OpenRequest(string Command, string WorkingDirectory, IReadOnlyList<string> Args, long ClientStartedAt)
 {
     public const int Version = 1;
-    public const int MaxBytes = 1 << 20;
+    // a list of 100 000 long paths fits
+    public const int MaxBytes = 64 << 20;
+    public const string OpenListCommand = "open-list";
+    public const string PreviewCommand = "preview";
+    public const string PreviewCloseCommand = "preview-close";
     public const string BackgroundFlag = "--background";
     public const string ExitFlag = "--exit";
     // a folder opens with its subfolders; the client adds it while Shift is down
@@ -14,6 +18,11 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
     // the installer's steps, run by PlayerPlus.App.exe itself and never passed on to a running player
     public const string SetupFlag = "--setup";
     public const string UninstallFlag = "--uninstall";
+
+    public PeerList? List { get; init; }
+
+    // the client waits for a line back
+    public bool WantsReply { get; init; }
 
     public IReadOnlyList<string> Files =>
         Args.Where(a => !string.IsNullOrWhiteSpace(a) && !a.StartsWith("--", StringComparison.Ordinal)).Select(Resolve).ToList();
@@ -59,13 +68,43 @@ public sealed record OpenRequest(string Command, string WorkingDirectory, IReadO
                 root.TryGetProperty("cmd", out var cmd) ? cmd.GetString() ?? "open" : "open",
                 root.TryGetProperty("cwd", out var cwd) ? cwd.GetString() ?? "" : "",
                 args,
-                root.TryGetProperty("t", out var t) && t.TryGetInt64(out var ticks) ? ticks : 0);
+                root.TryGetProperty("t", out var t) && t.TryGetInt64(out var ticks) ? ticks : 0)
+            {
+                List = ParseList(root),
+                WantsReply = Flag(root, "reply"),
+            };
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
             return null;
         }
     }
+
+    private static PeerList? ParseList(JsonElement root)
+    {
+        if (Text(root, "cmd") is not (OpenListCommand or PreviewCommand)) return null;
+        var from = Text(root, "from");
+        return new PeerList(
+            root.TryGetProperty("files", out _) ? Paths(root, "files") : null,
+            Text(root, "current") is { } c && Path.IsPathFullyQualified(c) ? c : null,
+            Paths(root, "selected"),
+            Text(root, "title"),
+            Flag(root, "slideshow"),
+            PeerMessages.IsPeerPipe(from) ? from : null,
+            Flag(root, "sync"),
+            root.TryGetProperty("bounds", out var b) && b.ValueKind == JsonValueKind.Array && b.GetArrayLength() == 4
+                ? b.EnumerateArray().Select(n => n.GetInt32()).ToArray() : null);
+    }
+
+    private static string? Text(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
+    private static bool Flag(JsonElement root, string name) => root.TryGetProperty(name, out var e) && e.ValueKind == JsonValueKind.True;
+
+    private static List<string> Paths(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var e) && e.ValueKind == JsonValueKind.Array
+            ? e.EnumerateArray().Select(p => p.GetString() ?? "").Where(Path.IsPathFullyQualified).ToList()
+            : [];
 
     private string Resolve(string arg)
     {

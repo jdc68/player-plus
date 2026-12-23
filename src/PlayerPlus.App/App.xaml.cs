@@ -38,7 +38,7 @@ public partial class App : Application
         using var server = new InstanceServer(pipeName, request =>
         {
             PerfLog.Received(request);
-            app.Dispatcher.BeginInvoke(() => window.Open(request));
+            return app.Dispatcher.InvokeAsync(() => window.Take(request)).Task.Unwrap();
         });
         server.Start();
         app.Startup += (_, _) => window.Open(first);

@@ -86,6 +86,23 @@ internal sealed class PanelBinder
             list.ScrollIntoView(list.SelectedItem);
     }
 
+    // the current file stays selected among them
+    public void Select(IReadOnlySet<string> chosen)
+    {
+        syncing = true;
+        try
+        {
+            foreach (var e in list.ItemsSource as IReadOnlyList<FolderEntry> ?? [])
+            {
+                if (chosen.Contains(e.Path) && !list.SelectedItems.Contains(e)) list.SelectedItems.Add(e);
+            }
+        }
+        finally
+        {
+            syncing = false;
+        }
+    }
+
     private void SelectCurrent(IReadOnlyList<FolderEntry> items)
     {
         var current = Current;

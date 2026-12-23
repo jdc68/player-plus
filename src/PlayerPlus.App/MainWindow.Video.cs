@@ -175,6 +175,8 @@ public partial class MainWindow
         if (beforePip is not { } placement) return;
         beforePip = null;
         (MinWidth, MinHeight) = minBeforePip;
+        // a hidden window stays hidden, Windows would show it for the placement
+        if (!IsVisible) placement.ShowCmd = User32.SW_HIDE;
         Quietly(() => User32.SetWindowPlacement(Hwnd, placement));
         pinned = pinnedBeforePip;
         ApplyPin();

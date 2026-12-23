@@ -22,6 +22,7 @@ public partial class ChromeWindow
     private bool audioLayout;
     private bool miniLayout;
     private bool pipLayout;
+    private bool previewLayout;
     private static readonly Thickness BarMargin = new(24, 0, 24, 14);
 
     private void WireAudio()
@@ -58,20 +59,32 @@ public partial class ChromeWindow
         UpdateClip();
     }
 
+    // a look from Explorer+: the picture, the title and the seek bar
+    internal void SetPreview(bool on)
+    {
+        previewLayout = on;
+        var shown = on ? Visibility.Collapsed : Visibility.Visible;
+        BtnPin.Visibility = BtnMin.Visibility = BtnMax.Visibility = PhotoActions.Visibility = PhotoTools.Visibility = shown;
+        Root.ContextMenu = on ? null : Menu;
+        UpdateBarButtons();
+        LayoutAudio();
+    }
+
     private void UpdateBarButtons()
     {
         static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
         var song = audioLayout;
-        var small = pipLayout || miniLayout;
+        var small = pipLayout || miniLayout || previewLayout;
         BtnBack.Visibility = BtnForward.Visibility = Shown(!song);
         BtnSpeed.Visibility = BtnSubtitles.Visibility = BtnAudioTrack.Visibility = Shown(!song && !small);
         BtnAutoNext.Visibility = Shown(!small);
         UpdateAutoNext();
         BtnShuffle.Visibility = BtnRepeat.Visibility = Shown(song && !small);
         BtnPanelVideo.Visibility = Shown(!small);
-        BtnMini.Visibility = Shown(song);
-        BtnFullscreenVideo.Visibility = Shown(!miniLayout);
-        VolumeText.Visibility = TitleBlock.Visibility = Shown(!small);
+        BtnMini.Visibility = Shown(song && !previewLayout);
+        BtnFullscreenVideo.Visibility = Shown(!miniLayout && !previewLayout);
+        VolumeText.Visibility = Shown(!small);
+        TitleBlock.Visibility = Shown(!pipLayout && !miniLayout);
         BtnLeavePip.Visibility = Shown(pipLayout);
         UpdateInfoButton();
         VolumeArea.Width = miniLayout ? 56 : 92;

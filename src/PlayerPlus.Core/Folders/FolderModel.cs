@@ -17,7 +17,11 @@ public sealed class FolderModel : IDisposable
     private volatile FolderEntry[] items = [];
     private MediaKind? filter;
     private string nameFilter = "";
-    private FileSystemWatcher? watcher;
+    // a list from Explorer+ keeps the order it came in; a file that comes back takes its old place
+    private readonly Dictionary<string, int>? ranks;
+    // folders of a list that are watched, a search may span thousands
+    private const int MaxWatched = 32;
+    private readonly List<FileSystemWatcher> watchers = [];
     private bool loaded;
     private bool disposed;
 
@@ -27,6 +31,28 @@ public sealed class FolderModel : IDisposable
         Recursive = recursive;
         this.context = context;
     }
+
+    public FolderModel(IReadOnlyList<string> files, string folder, string? title, SynchronizationContext? context = null)
+        : this(folder, recursive: false, context)
+    {
+        Title = title;
+        ranks = new Dictionary<string, int>(files.Count, StringComparer.OrdinalIgnoreCase);
+        var entries = new List<FolderEntry>(files.Count);
+        foreach (var file in files)
+        {
+            var kind = MediaFormats.KindOf(file);
+            if (!MediaFormats.IsPlayable(kind) || !ranks.TryAdd(file, ranks.Count)) continue;
+            paths.Add(file);
+            entries.Add(new FolderEntry(file, kind));
+        }
+        all = [.. entries];
+        items = Filtered();
+        loaded = true;
+    }
+
+    public bool IsList => ranks != null;
+
+    public string? Title { get; }
 
     // raised on the context given to the constructor, inline without one
     public event EventHandler? Changed;
@@ -88,18 +114,29 @@ public sealed class FolderModel : IDisposable
 
     public void Dispose()
     {
-        FileSystemWatcher? w;
+        FileSystemWatcher[] open;
         lock (gate)
         {
             disposed = true;
-            w = watcher;
+            open = [.. watchers];
         }
-        w?.Dispose();
+        foreach (var w in open) w.Dispose();
     }
 
     private void Load(CancellationToken cancel)
     {
-        Watch();
+        if (ranks != null)
+        {
+            string[] folders;
+            lock (gate) folders = [.. ranks.Keys.Select(p => Path.GetDirectoryName(p) ?? "").Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxWatched)];
+            foreach (var dir in folders)
+            {
+                cancel.ThrowIfCancellationRequested();
+                Watch(dir);
+            }
+            return;
+        }
+        Watch(Folder);
         var batch = new List<FolderEntry>();
         var clock = Stopwatch.StartNew();
         foreach (var entry in MediaFolder.Scan(Folder, Recursive))
@@ -120,7 +157,7 @@ public sealed class FolderModel : IDisposable
         Raise();
     }
 
-    private void Watch()
+    private void Watch(string dir)
     {
         var w = new FileSystemWatcher
         {
@@ -132,6 +169,13 @@ public sealed class FolderModel : IDisposable
         w.Deleted += (_, e) => Removed(e.FullPath);
         w.Renamed += (_, e) =>
         {
+            if (ranks != null)
+            {
+                lock (gate)
+                {
+                    if (ranks.TryGetValue(e.OldFullPath, out var rank)) ranks[e.FullPath] = rank;
+                }
+            }
             Removed(e.OldFullPath);
             Added(e.FullPath);
         };
@@ -144,11 +188,11 @@ public sealed class FolderModel : IDisposable
                 w.Dispose();
                 return;
             }
-            watcher = w;
+            watchers.Add(w);
         }
         try
         {
-            w.Path = Folder;
+            w.Path = dir;
             w.EnableRaisingEvents = true;
         }
         catch (Exception e) when (e is IOException or ArgumentException or PlatformNotSupportedException)
@@ -159,7 +203,11 @@ public sealed class FolderModel : IDisposable
 
     private void Added(string path)
     {
-        lock (gate) removedWhileLoading.Remove(path);
+        lock (gate)
+        {
+            removedWhileLoading.Remove(path);
+            if (ranks != null && !ranks.ContainsKey(path)) return;
+        }
         try
         {
             var attributes = File.GetAttributes(path);
@@ -177,6 +225,12 @@ public sealed class FolderModel : IDisposable
 
         var kind = MediaFormats.KindOf(path);
         if (MediaFormats.IsPlayable(kind)) Merge([new FolderEntry(path, kind)]);
+    }
+
+    // for files deleted here: the folder of a list may not be watched
+    public void Forget(IEnumerable<string> gone)
+    {
+        foreach (var path in gone) Removed(path);
     }
 
     private void Removed(string path)
@@ -206,15 +260,19 @@ public sealed class FolderModel : IDisposable
         List<FolderEntry> fresh;
         try
         {
-            fresh = MediaFolder.Scan(Folder, Recursive).ToList();
+            string[]? listed = null;
+            if (ranks != null) lock (gate) listed = [.. ranks.Keys];
+            fresh = listed != null
+                ? listed.Where(File.Exists).Select(p => new FolderEntry(p, MediaFormats.KindOf(p))).ToList()
+                : MediaFolder.Scan(Folder, Recursive).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             fresh = [];
         }
-        fresh.Sort(ByPath);
         lock (gate)
         {
+            fresh.Sort(InOrder);
             if (disposed) return;
             paths = new HashSet<string>(fresh.Select(e => e.Path), StringComparer.OrdinalIgnoreCase);
             all = [.. fresh];
@@ -226,9 +284,9 @@ public sealed class FolderModel : IDisposable
     private void Merge(List<FolderEntry> batch)
     {
         if (batch.Count == 0) return;
-        batch.Sort(ByPath);
         lock (gate)
         {
+            batch.Sort(InOrder);
             if (disposed) return;
             var fresh = batch.FindAll(e => !removedWhileLoading.Contains(e.Path) && paths.Add(e.Path));
             if (fresh.Count == 0) return;
@@ -238,18 +296,19 @@ public sealed class FolderModel : IDisposable
         Raise();
     }
 
-    private static FolderEntry[] MergeSorted(FolderEntry[] a, List<FolderEntry> b)
+    private FolderEntry[] MergeSorted(FolderEntry[] a, List<FolderEntry> b)
     {
         var result = new FolderEntry[a.Length + b.Count];
         int i = 0, j = 0, k = 0;
         while (i < a.Length && j < b.Count)
-            result[k++] = ByPath(a[i], b[j]) <= 0 ? a[i++] : b[j++];
+            result[k++] = InOrder(a[i], b[j]) <= 0 ? a[i++] : b[j++];
         while (i < a.Length) result[k++] = a[i++];
         while (j < b.Count) result[k++] = b[j++];
         return result;
     }
 
-    private static int ByPath(FolderEntry a, FolderEntry b) => MediaFolder.NameOrder(a.Path, b.Path);
+    private int InOrder(FolderEntry a, FolderEntry b) =>
+        ranks != null ? ranks[a.Path].CompareTo(ranks[b.Path]) : MediaFolder.NameOrder(a.Path, b.Path);
 
     private FolderEntry[] Filtered()
     {

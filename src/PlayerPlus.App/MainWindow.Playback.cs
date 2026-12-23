@@ -96,9 +96,9 @@ public partial class MainWindow
     }
 
     // repeating the folder goes on to the next song whatever the switch says
-    private bool PlaysOn => SongShown
+    private bool PlaysOn => !InPreview && (SongShown
         ? App.Settings.Current.SongAutoNext || App.Settings.Current.Repeat == RepeatMode.All
-        : App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video;
+        : App.Settings.Current.AutoNext && state.Mode == ChromeMode.Video);
 
     internal void ToggleAutoNext()
     {

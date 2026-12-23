@@ -4,7 +4,7 @@ using PlayerPlus.Core.Instance;
 
 namespace PlayerPlus.App;
 
-internal sealed class InstanceServer(string pipeName, Action<OpenRequest> onRequest) : IDisposable
+internal sealed class InstanceServer(string pipeName, Func<OpenRequest, Task<bool>> onRequest) : IDisposable
 {
     private readonly CancellationTokenSource stop = new();
 
@@ -23,7 +23,7 @@ internal sealed class InstanceServer(string pipeName, Action<OpenRequest> onRequ
             NamedPipeServerStream server;
             try
             {
-                server = new NamedPipeServerStream(pipeName, PipeDirection.In, NamedPipeServerStream.MaxAllowedServerInstances,
+                server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             }
             catch (IOException)
@@ -49,7 +49,7 @@ internal sealed class InstanceServer(string pipeName, Action<OpenRequest> onRequ
     {
         await using var _ = server.ConfigureAwait(false);
         using var buffer = new MemoryStream();
-        var chunk = new byte[4096];
+        var chunk = new byte[65536];
         try
         {
             int n;
@@ -66,6 +66,18 @@ internal sealed class InstanceServer(string pipeName, Action<OpenRequest> onRequ
         }
 
         var request = OpenRequest.Parse(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
-        if (request != null) onRequest(request);
+        if (request == null) return;
+        var accepted = await onRequest(request).ConfigureAwait(false);
+        if (!request.WantsReply) return;
+        try
+        {
+            await server.WriteAsync(PeerMessages.Reply(accepted), ct).ConfigureAwait(false);
+            // closing right away would throw the line away
+            server.WaitForPipeDrain();
+        }
+        catch (Exception e) when (e is IOException or OperationCanceledException)
+        {
+            // the client didn't wait
+        }
     }
 }
